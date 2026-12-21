@@ -29,9 +29,8 @@ def test_every_base_image_is_pinned_by_digest():
 def test_runs_as_fixed_non_root_uid():
     users = re.findall(r"^USER\s+(\S+)", _dockerfile(), flags=re.MULTILINE)
     assert users, "Dockerfile must set USER as the final runtime user"
-    assert users[-1].isdigit() and int(users[-1]) != 0, (
-        f"final USER must be a numeric non-root UID, got {users[-1]!r}"
-    )
+    assert users[-1].isdigit(), f"final USER must be a numeric UID, got {users[-1]!r}"
+    assert int(users[-1]) != 0, "final USER must not be root"
 
 
 def test_exposes_port_8000_and_uses_data_volume():
@@ -57,11 +56,13 @@ def test_healthcheck_uses_stdlib_not_curl():
 
 
 def test_single_worker_gunicorn_server():
-    text = _dockerfile()
-    assert "gunicorn" in text
-    assert "--workers 1" in text
-    assert "--threads 1" in text
-    assert "mfb.wsgi:application" in text
+    cmd_lines = [line for line in _dockerfile().splitlines() if line.startswith("CMD [")]
+    assert len(cmd_lines) == 1, "Dockerfile needs exactly one CMD in exec form"
+    argv = re.findall(r'"([^"]*)"', cmd_lines[0])
+    assert argv[0] == "gunicorn"
+    assert argv[argv.index("--workers") + 1] == "1"
+    assert argv[argv.index("--threads") + 1] == "1"
+    assert argv[-1] == "mfb.wsgi:application"
 
 
 def test_dependencies_installed_from_lockfile_without_dev_group():
@@ -95,8 +96,8 @@ def test_env_example_lists_variables_without_values():
         for line in lines
         if "=" in line and not line.lstrip().startswith("#")
     }
-    assert "MFB_SECRET_KEY" in assignments and assignments["MFB_SECRET_KEY"] == ""
-    assert "MFB_ALLOWED_HOSTS" in assignments and assignments["MFB_ALLOWED_HOSTS"] == ""
+    assert assignments.get("MFB_SECRET_KEY") == ""
+    assert assignments.get("MFB_ALLOWED_HOSTS") == ""
     assert assignments.get("MFB_DEBUG") == "0"
 
 
