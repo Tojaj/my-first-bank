@@ -1,0 +1,7 @@
+# Lint settings for tools/ only (web-spec/ keeps ruff defaults). app/pyproject.toml is the
+# nearest config for app/ and keeps its own settings; keep these two in step.
+target-version = "py313"
+line-length = 100
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "PT", "DJ", "RUF", "S"]

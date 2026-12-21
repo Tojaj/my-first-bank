@@ -44,7 +44,8 @@ select = ["E", "F", "I", "B", "UP", "SIM", "C4", "PT", "DJ", "RUF", "S"]
 "tests/**" = ["S101"]
 
 [tool.pyright]
-include = ["domain", "mfb", "persistence", "web", "tests"]
+include = ["domain", "mfb", "persistence", "web", "tests", "../tools"]
+extraPaths = ["../tools"]
 pythonVersion = "3.13"
 typeCheckingMode = "basic"
 strict = ["domain"]

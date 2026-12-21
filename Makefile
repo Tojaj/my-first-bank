@@ -22,8 +22,8 @@ doctor: ## Verify tools and hooks, print a fix for each failure
 	[ $$fail -eq 0 ] && echo "doctor: ok"; exit $$fail
 
 check: ## Inner loop: format, lint, types, import contracts, unit tests
-	$(UV_RUN) ruff format --check .
-	$(UV_RUN) ruff check .
+	$(UV_RUN) ruff format --check . ../tools
+	$(UV_RUN) ruff check . ../tools
 	$(UV_RUN) pyright
 	$(UV_RUN) lint-imports
 	$(UV_RUN) pytest tests/unit -q
@@ -32,8 +32,8 @@ test: ## Full test suite with coverage (ARGS passed to pytest)
 	$(UV_RUN) pytest --cov $(ARGS)
 
 fix: ## Apply ruff format and safe lint fixes
-	$(UV_RUN) ruff format .
-	$(UV_RUN) ruff check --fix .
+	$(UV_RUN) ruff format . ../tools
+	$(UV_RUN) ruff check --fix . ../tools
 
 spec: ## Validate the web specification schema and fixtures, report rules without tests
 	$(UV_RUN) python ../web-spec/tools/validate.py --schema ../web-spec/schema/mfb-backup.schema.json --dir ../web-spec/schema/fixtures
