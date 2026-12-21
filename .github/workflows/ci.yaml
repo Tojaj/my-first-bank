@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Run pre-commit hooks on all files
+        run: uvx --from pre-commit==4.7.0 pre-commit run --all-files --show-diff-on-failure
+
+  type-check:
+    name: type-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install locked dependencies
+        working-directory: app
+        run: uv sync --locked
+      - name: pyright
+        working-directory: app
+        run: uv run pyright
+      - name: import-linter
+        working-directory: app
+        run: uv run lint-imports
+
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install locked dependencies
+        working-directory: app
+        run: uv sync --locked
+      - name: Test suite with coverage
+        run: make test
+
+  spec:
+    name: spec
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install locked dependencies
+        working-directory: app
+        run: uv sync --locked
+      - name: Validate web specification
+        run: make spec
+
+  commit-messages:
+    name: commit-messages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Check every commit against Conventional Commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          status=0
+          for sha in $(git rev-list --reverse "$BASE_SHA..$HEAD_SHA"); do
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/commit-msg"
+            echo "Checking $sha"
+            if ! uvx --from pre-commit==4.7.0 pre-commit run conventional-pre-commit \
+                --hook-stage commit-msg --commit-msg-filename "$RUNNER_TEMP/commit-msg"; then
+              echo "::error::Commit $sha does not follow Conventional Commits"
+              status=1
+            fi
+          done
+          exit $status
+
+  pr-title:
+    name: pr-title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check PR title format
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PATTERN: '^(feat|fix|docs|test|refactor|perf|build|ci|chore|revert)(\((domain|persistence|web|auth|time|io|deploy|ci|spec|repo)\))?!?: .+'
+        run: |
+          if printf '%s\n' "$PR_TITLE" | grep -Eq "$PATTERN"; then
+            echo "PR title is valid: $PR_TITLE"
+          else
+            echo "::error::PR title must match Conventional Commits, e.g. 'ci(ci): add CI workflow': $PR_TITLE"
+            exit 1
+          fi
+
+  ci:
+    name: CI
+    if: always()
+    needs: [lint, type-check, tests, spec, commit-messages, pr-title]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      LINT: ${{ needs.lint.result }}
+      TYPE_CHECK: ${{ needs.type-check.result }}
+      TESTS: ${{ needs.tests.result }}
+      SPEC: ${{ needs.spec.result }}
+      COMMIT_MESSAGES: ${{ needs.commit-messages.result }}
+      PR_TITLE: ${{ needs.pr-title.result }}
+    steps:
+      - name: Fail unless every job succeeded or was skipped
+        run: |
+          status=0
+          for result in "$LINT" "$TYPE_CHECK" "$TESTS" "$SPEC" "$COMMIT_MESSAGES" "$PR_TITLE"; do
+            case "$result" in
+              success|skipped) ;;
+              *) status=1 ;;
+            esac
+          done
+          echo "lint=$LINT type-check=$TYPE_CHECK tests=$TESTS spec=$SPEC commit-messages=$COMMIT_MESSAGES pr-title=$PR_TITLE"
+          exit $status
