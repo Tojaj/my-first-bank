@@ -1,0 +1,869 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/mfb/mfb-backup.schema.json",
+  "title": "Portable bank backup (data.json) — binding only together with SCH-005 and the domain checks of tools/validate.py",
+  "description": "Schema of the portable data.json. The root is always an activated bank (SCH-005). Cross-consistency (ID bindings, order, cycle base, interest calculation, limits) is verified by domain validation (the application plus the tools/validate.py helper within a defined scope), not by the schema. Key order on export follows this schema (SCH-004).",
+  "$defs": {
+    "UuidV4Lower": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "description": "UUID v4 canonically in lowercase according to SCH-003. Nil, parentheses, URN, and uppercase are rejected."
+    },
+    "CycleId": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "description": "cycleId is the decimal UTC millisecond value of the cycle's scheduledFor (TIM-017 point 3). Equality with scheduledFor is verified by domain validation, not by shape alone."
+    },
+    "OperationId": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        {
+          "type": "string",
+          "pattern": "^interest:[1-9][0-9]*$"
+        }
+      ],
+      "description": "UUID for regular operations, interest:<cycleId> for interest ones according to TIM-017 point 8. The prefix interest: is reserved."
+    },
+    "ScheduleDay": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 7,
+      "description": "Day of week 1-7 according to ISO 8601, 1 is Monday and 7 is Sunday according to SCH-008."
+    },
+    "LocalTime": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+      "description": "Local time HH:mm according to SCH-001. Textual and seconds forms are rejected."
+    },
+    "LocalDate": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+      "description": "Calendar date of the cycle YYYY-MM-DD. Without restriction to the input expiry range; the actual calendar is verified by domain validation."
+    },
+    "DateString": {
+      "type": "string",
+      "pattern": "^(20[0-9]{2}|2100)-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+      "description": "Calendar date of the matching expiry 2000-01-01 to 2100-12-31. Strict futurity on save and the actual calendar are verified by domain validation according to OPR-020 and section 5."
+    },
+    "ZoneId": {
+      "type": "string",
+      "pattern": "^[A-Za-z_]+(/[A-Za-z_0-9+-]+)+$",
+      "description": "IANA identifier Area/Location[/Subarea...] according to SCH-001. Only the shape, including multi-level zones such as America/Argentina/Buenos_Aires; the existence of the zone is verified by domain validation according to TIM-001."
+    },
+    "RateUnits": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 520000,
+      "description": "Rate in units of 0.01 percentage points per the bank ratePeriod (TIM-022). Per-period maxima 10000 (week), 40000 (month), 520000 (year) are domain rules checked against ratePeriod. An individual 0 is a valid value, not inheritance."
+    },
+    "RatePeriod": {
+      "enum": [
+        "week",
+        "month",
+        "year"
+      ],
+      "description": "Period in which all rates of the bank are quoted (TIM-022). Fixed at activation."
+    },
+    "CoefficientHundredths": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "description": "Matching coefficient in hundredths 0.01 to 10.00 according to OPR-012. Zero is invalid."
+    },
+    "MoneyHalersNonNegative": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999999999,
+      "description": "Halers from 0 to MAX_MONEY_HALERS according to DAT-015."
+    },
+    "MoneyHalersPositive": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9999999999,
+      "description": "Positive halers 0.01 Kc to MAX."
+    },
+    "BalanceDelta": {
+      "type": "integer",
+      "minimum": -9999999999,
+      "maximum": 9999999999,
+      "description": "Balance change in halers, range +-MAX according to DAT-015. Zero is not admissible: every item changes the balance (OPR-007)."
+    },
+    "NameString": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "pattern": "^[^\u0000-\u001f]*$",
+      "description": "Profile or envelope name 1-30 characters after trimming. Trimming and emptiness after trimming are verified by domain validation according to section 5."
+    },
+    "NameAtTime": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "pattern": "^[^\u0000-\u001f]*$",
+      "description": "The period envelope name valid at posting according to DAT-004."
+    },
+    "DescriptionString": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[^\u0000-\u001f]*$",
+      "description": "Envelope label 0-200 characters after trimming. An empty string is allowed."
+    },
+    "NoteString": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[^\u0000-\u001f]*$",
+      "description": "Note 0-200 characters after trimming according to section 5. Empty is allowed. Immutability according to DAT-002."
+    },
+    "RateSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "inherited"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "rateUnits"
+          ],
+          "properties": {
+            "type": {
+              "const": "custom"
+            },
+            "rateUnits": {
+              "$ref": "#/$defs/RateUnits"
+            }
+          }
+        }
+      ]
+    },
+    "Profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "archived",
+        "defaultEnvelopeId"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "name": {
+          "$ref": "#/$defs/NameString"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "Reversible archiving of the profile according to OPR-026. On archiving it requires a zero total of all envelopes."
+        },
+        "defaultEnvelopeId": {
+          "$ref": "#/$defs/UuidV4Lower",
+          "description": "Immutable ID of the default Savings envelope according to OPR-022. Restore preserves the same ID."
+        }
+      }
+    },
+    "Envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "profileId",
+        "name",
+        "description",
+        "targetAmountHalers",
+        "rateSource",
+        "archived",
+        "isDefault"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "profileId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "name": {
+          "$ref": "#/$defs/NameString"
+        },
+        "description": {
+          "$ref": "#/$defs/DescriptionString"
+        },
+        "targetAmountHalers": {
+          "anyOf": [
+            {
+              "type": "null",
+              "description": "Without a target according to OPR-023."
+            },
+            {
+              "$ref": "#/$defs/MoneyHalersPositive"
+            }
+          ]
+        },
+        "rateSource": {
+          "$ref": "#/$defs/RateSource"
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "Reversible archiving of the envelope at zero according to OPR-024. The archive is read-only."
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "Immutable default role by ID according to OPR-022. Not to be confused with the name; renaming is allowed."
+        }
+      }
+    },
+    "MatchingRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "matchingId",
+        "envelopeId",
+        "coefficientHundredths",
+        "minDepositHalers",
+        "budget",
+        "expiresDate",
+        "expiresAtUtcMs",
+        "status",
+        "createdAtUtcMs"
+      ],
+      "properties": {
+        "matchingId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "envelopeId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "coefficientHundredths": {
+          "$ref": "#/$defs/CoefficientHundredths"
+        },
+        "minDepositHalers": {
+          "$ref": "#/$defs/MoneyHalersNonNegative",
+          "description": "Minimum from the final allocation to the envelope according to OPR-010. The value 0 means no minimum according to OPR-014, it is not a sentinel."
+        },
+        "budget": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "budgetType"
+              ],
+              "properties": {
+                "budgetType": {
+                  "const": "uncapped"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "budgetType",
+                "totalBudgetHalers"
+              ],
+              "properties": {
+                "budgetType": {
+                  "const": "capped"
+                },
+                "totalBudgetHalers": {
+                  "$ref": "#/$defs/MoneyHalersPositive"
+                }
+              }
+            }
+          ]
+        },
+        "expiresDate": {
+          "anyOf": [
+            {
+              "type": "null",
+              "description": "Without a time end according to OPR-014."
+            },
+            {
+              "$ref": "#/$defs/DateString"
+            }
+          ]
+        },
+        "expiresAtUtcMs": {
+          "anyOf": [
+            {
+              "type": "null",
+              "description": "Null exactly when expiresDate is null."
+            },
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9223372036854775807
+            }
+          ]
+        },
+        "status": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state"
+              ],
+              "properties": {
+                "state": {
+                  "const": "active"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state",
+                "terminationReason",
+                "recognizedAtUtcMs"
+              ],
+              "properties": {
+                "state": {
+                  "const": "terminated"
+                },
+                "terminationReason": {
+                  "type": "string",
+                  "enum": [
+                    "disabledByParent",
+                    "disabledArchivedEnvelope",
+                    "disabledArchivedProfile",
+                    "expired",
+                    "exhausted"
+                  ]
+                },
+                "recognizedAtUtcMs": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9223372036854775807
+                }
+              }
+            }
+          ]
+        },
+        "createdAtUtcMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807,
+          "description": "The moment the rule is saved. Used to check the strict futurity of the end according to OPR-020."
+        }
+      }
+    },
+    "ItemType": {
+      "type": "string",
+      "enum": [
+        "CHILD_DEPOSIT",
+        "PARENT_BONUS",
+        "MATCHING",
+        "INTEREST",
+        "WITHDRAWAL",
+        "TRANSFER",
+        "CORRECTION"
+      ]
+    },
+    "CorrectionCategory": {
+      "type": "string",
+      "enum": [
+        "ownDeposits",
+        "bonuses",
+        "interests",
+        "withdrawals",
+        "none"
+      ],
+      "description": "Category of a correction according to DAT-003. none is a separately recognizable unclassified correction."
+    },
+    "Item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "itemId",
+        "operationId",
+        "childId",
+        "envelopeId",
+        "envelopeNameAtTime",
+        "type",
+        "balanceDeltaHalers",
+        "note"
+      ],
+      "properties": {
+        "itemId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "operationId": {
+          "$ref": "#/$defs/OperationId"
+        },
+        "childId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "envelopeId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "envelopeNameAtTime": {
+          "$ref": "#/$defs/NameAtTime"
+        },
+        "type": {
+          "$ref": "#/$defs/ItemType"
+        },
+        "balanceDeltaHalers": {
+          "$ref": "#/$defs/BalanceDelta"
+        },
+        "note": {
+          "$ref": "#/$defs/NoteString"
+        },
+        "correctionCategory": {
+          "$ref": "#/$defs/CorrectionCategory"
+        },
+        "correctionRefItemId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "matchingId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "matchingReason": {
+          "type": "string",
+          "enum": [
+            "inactive",
+            "expired",
+            "belowMinimum",
+            "exhausted",
+            "zeroNoItem",
+            "capped",
+            "applied"
+          ],
+          "description": "Matching outcome of a CHILD_DEPOSIT item whose envelope had a rule (OPR-017). Present together with matchingId."
+        },
+        "sourceDepositItemId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "cycleId": {
+          "$ref": "#/$defs/CycleId"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "MATCHING"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "matchingId",
+              "sourceDepositItemId"
+            ],
+            "not": {
+              "required": [
+                "matchingReason"
+              ]
+            }
+          },
+          "else": {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "CHILD_DEPOSIT"
+                }
+              }
+            },
+            "then": {
+              "dependentRequired": {
+                "matchingId": [
+                  "matchingReason"
+                ],
+                "matchingReason": [
+                  "matchingId"
+                ]
+              },
+              "not": {
+                "required": [
+                  "sourceDepositItemId"
+                ]
+              }
+            },
+            "else": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "matchingId"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "sourceDepositItemId"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "matchingReason"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "INTEREST"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "cycleId"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "cycleId"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "CORRECTION"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "correctionCategory"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "correctionCategory"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "CORRECTION"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "correctionRefItemId"
+            ]
+          },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "CORRECTION"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "not": {
+                  "const": "CORRECTION"
+                }
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "correctionCategory"
+                  ]
+                },
+                {
+                  "required": [
+                    "correctionRefItemId"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "Operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationId",
+        "operationSequence",
+        "postedAtUtcMs",
+        "items"
+      ],
+      "properties": {
+        "operationId": {
+          "$ref": "#/$defs/OperationId"
+        },
+        "operationSequence": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Canonical immutable order according to DAT-013. Greater than all previous, gaps allowed."
+        },
+        "postedAtUtcMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807,
+          "description": "The actual posting time. The planned cycle deadline is on the INTEREST entry linked to the cycle, not a substitute for order."
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Item"
+          },
+          "description": "All entries of one atomic operation according to DAT-010. A transfer has exactly two TRANSFER sides with an equally large opposite delta; domain validation verifies this."
+        }
+      }
+    },
+    "NextCycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cycleId",
+        "requestedLocalDate",
+        "requestedLocalTime",
+        "scheduledFor",
+        "zoneId",
+        "utcOffsetSeconds"
+      ],
+      "properties": {
+        "cycleId": {
+          "$ref": "#/$defs/CycleId"
+        },
+        "requestedLocalDate": {
+          "$ref": "#/$defs/LocalDate"
+        },
+        "requestedLocalTime": {
+          "$ref": "#/$defs/LocalTime"
+        },
+        "scheduledFor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "zoneId": {
+          "$ref": "#/$defs/ZoneId"
+        },
+        "utcOffsetSeconds": {
+          "type": "integer",
+          "minimum": -9223372036854775807,
+          "maximum": 9223372036854775807
+        }
+      },
+      "description": "The persistent next cycle according to TIM-017 point 5. cycleId must equal the decimal scheduledFor; domain validation verifies this."
+    },
+    "CycleBreakdownRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "childId",
+        "envelopeId",
+        "baseHalers",
+        "rateUnits",
+        "rateSourceKind",
+        "interestHalers",
+        "capped",
+        "carryAfter"
+      ],
+      "properties": {
+        "childId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "envelopeId": {
+          "$ref": "#/$defs/UuidV4Lower"
+        },
+        "baseHalers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999999999
+        },
+        "rateUnits": {
+          "$ref": "#/$defs/RateUnits"
+        },
+        "rateSourceKind": {
+          "type": "string",
+          "enum": [
+            "global",
+            "individual"
+          ]
+        },
+        "interestHalers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9999999999
+        },
+        "capped": {
+          "type": "boolean",
+          "description": "True when the interest was limited to the headroom under TIM-023."
+        },
+        "carryAfter": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 519999,
+          "description": "Unpaid sub-haler remainder after this cycle, in 1/D haler where D is 10 000 (week), 130 000 (month) or 520 000 (year); always below D. TIM-022 point 4."
+        }
+      }
+    },
+    "CompletedCycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cycleId",
+        "scheduledFor",
+        "actualProcessedAtUtcMs",
+        "rows"
+      ],
+      "properties": {
+        "cycleId": {
+          "$ref": "#/$defs/CycleId"
+        },
+        "scheduledFor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807,
+          "description": "Binding scheduled deadline; preserved when zone rules are updated according to TIM-020."
+        },
+        "actualProcessedAtUtcMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807,
+          "description": "The actual processing and posting time according to TIM-004, distinguished from the planned deadline."
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CycleBreakdownRow"
+          },
+          "description": "Immutable complete breakdown of the assessed envelopes including zero results according to TIM-024. An empty breakdown means that the cycle had no envelope to assess."
+        }
+      }
+    },
+    "BankConfigurationSchedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scheduleDay",
+        "scheduleLocalTime",
+        "nextCycle",
+        "completedCycles"
+      ],
+      "properties": {
+        "scheduleDay": {
+          "$ref": "#/$defs/ScheduleDay"
+        },
+        "scheduleLocalTime": {
+          "$ref": "#/$defs/LocalTime"
+        },
+        "nextCycle": {
+          "$ref": "#/$defs/NextCycle"
+        },
+        "completedCycles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompletedCycle"
+          }
+        }
+      }
+    },
+    "BankConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bankZoneId",
+        "ratePeriod",
+        "globalRateUnits",
+        "activatedAt",
+        "schedule"
+      ],
+      "properties": {
+        "bankZoneId": {
+          "$ref": "#/$defs/ZoneId"
+        },
+        "ratePeriod": {
+          "$ref": "#/$defs/RatePeriod"
+        },
+        "globalRateUnits": {
+          "$ref": "#/$defs/RateUnits"
+        },
+        "activatedAt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9223372036854775807
+        },
+        "schedule": {
+          "$ref": "#/$defs/BankConfigurationSchedule"
+        }
+      }
+    },
+    "Root": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bankConfiguration",
+        "profiles",
+        "envelopes",
+        "matchingRules",
+        "operations"
+      ],
+      "properties": {
+        "bankConfiguration": {
+          "$ref": "#/$defs/BankConfiguration"
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Profile"
+          }
+        },
+        "envelopes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Envelope"
+          }
+        },
+        "matchingRules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MatchingRule"
+          }
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Operation"
+          },
+          "description": "Sorting by operationSequence according to SCH-004 point 5."
+        }
+      }
+    }
+  },
+  "$ref": "#/$defs/Root"
+}
