@@ -49,3 +49,8 @@ def test_allowed_hosts_from_env():
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "['a.local', 'b.local']"
+
+
+def test_in_process_tests_use_test_only_secret_key():
+    assert os.environ.get("MFB_SECRET_KEY")
+    assert os.environ.get("MFB_DEBUG") != "1"

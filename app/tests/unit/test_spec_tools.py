@@ -181,3 +181,10 @@ def test_real_spec_dat_017_is_found_and_names_gateway(rule_id):
 def test_real_spec_coverage_runs_and_exits_0(capsys):
     assert rule_coverage.main() == 0
     assert "rules without tests" in capsys.readouterr().out.lower()
+
+
+def test_cli_prints_range_heading_for_a_member_of_the_range(tmp_path, capsys):
+    code = spec_rule.main(["TIM-013"], spec_path=_write_spec(tmp_path))
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "### TIM-011 to TIM-016 — Removed" in out
