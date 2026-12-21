@@ -57,3 +57,11 @@ repos:
         additional_dependencies: [jsonschema==4.26.0]
         pass_filenames: false
         always_run: true
+
+      - id: pre-push-make-check
+        name: make check (pre-push)
+        entry: make check
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

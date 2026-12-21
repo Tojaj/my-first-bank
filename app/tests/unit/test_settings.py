@@ -6,10 +6,12 @@ from pathlib import Path
 APP_DIR = Path(__file__).resolve().parents[2]
 
 
-def _settings_value(expr: str, **env: str) -> subprocess.CompletedProcess[str]:
+def _settings_value(
+    expr: str, env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
     clean = {k: v for k, v in os.environ.items() if not k.startswith("MFB_")}
     clean["DJANGO_SETTINGS_MODULE"] = "mfb.settings"
-    clean.update(env)
+    clean.update(env or {})
     return subprocess.run(  # noqa: S603
         [sys.executable, "-c", f"from django.conf import settings; print({expr})"],
         cwd=APP_DIR,
@@ -27,7 +29,7 @@ def test_secret_key_required_without_debug():
 
 
 def test_debug_allows_dev_key():
-    result = _settings_value("bool(settings.SECRET_KEY)", MFB_DEBUG="1")
+    result = _settings_value("bool(settings.SECRET_KEY)", {"MFB_DEBUG": "1"})
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "True"
 
@@ -35,16 +37,15 @@ def test_debug_allows_dev_key():
 def test_db_path_from_env():
     result = _settings_value(
         "settings.DATABASES['default']['NAME']",
-        MFB_SECRET_KEY="x",
-        MFB_DB_PATH="/tmp/x.sqlite3",  # noqa: S108
+        {"MFB_SECRET_KEY": "x", "MFB_DB_PATH": "/tmp/x.sqlite3"},  # noqa: S108
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "/tmp/x.sqlite3"
+    assert result.stdout.strip() == "/tmp/x.sqlite3"  # noqa: S108
 
 
 def test_allowed_hosts_from_env():
     result = _settings_value(
-        "settings.ALLOWED_HOSTS", MFB_SECRET_KEY="x", MFB_ALLOWED_HOSTS="a.local,b.local"
+        "settings.ALLOWED_HOSTS", {"MFB_SECRET_KEY": "x", "MFB_ALLOWED_HOSTS": "a.local,b.local"}
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "['a.local', 'b.local']"

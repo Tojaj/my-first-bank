@@ -23,7 +23,7 @@ package = false
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "mfb.settings"
 testpaths = ["tests"]
-addopts = "--strict-markers"
+addopts = "--strict-markers -p tests.dev_env"
 pythonpath = ["."]
 
 [tool.coverage.run]
@@ -51,6 +51,7 @@ strict = ["domain"]
 
 [tool.importlinter]
 root_packages = ["mfb", "domain", "persistence", "web"]
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "domain is plain Python"
