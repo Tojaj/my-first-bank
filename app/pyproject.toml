@@ -5,7 +5,7 @@ description = "My First Bank: teaches kids saving and compound interest."
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "django>=6.1,<6.2",
-    "gunicorn>=27.0.1",
+    "gunicorn>=27.0.1,<28",
 ]
 
 [dependency-groups]
