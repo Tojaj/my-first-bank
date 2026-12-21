@@ -1,0 +1,46 @@
+name: Agent task
+description: Self-contained work order for an implementing agent
+labels: []
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal and scenario
+      description: One sentence plus the user scenario this closes.
+    validations: {required: true}
+  - type: textarea
+    id: rules
+    attributes:
+      label: Spec rules (context pack)
+      description: Rule IDs with verbatim text pasted.
+    validations: {required: true}
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and test cases
+      description: Checklist of observable behaviors; for sonnet/haiku tiers list inputs and expected outputs.
+    validations: {required: true}
+  - type: textarea
+    id: files
+    attributes:
+      label: Files to touch / must not touch
+    validations: {required: true}
+  - type: textarea
+    id: scope
+    attributes:
+      label: Out of scope and dependencies
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Tier
+      options: [tier:opus, tier:sonnet, tier:haiku]
+    validations: {required: true}
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Definition of done
+      options:
+        - label: Red commit with failing tests, then green commits
+        - label: CI green, no skipped or weakened tests
+        - label: No new dependency without approval
+        - label: Docs updated if behavior or commands changed

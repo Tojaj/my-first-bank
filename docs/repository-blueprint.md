@@ -1,0 +1,91 @@
+# Repository blueprint for `my-first-bank`
+
+Status: proposal. High-level plan of what the implementation repository should
+contain and when. Companion to `development-strategy.md` and
+`engineering-environment.md`. Items are created during M0 unless a milestone is given.
+
+Inspired by the owner's [ExOShell](https://github.com/Tojaj/ExOShell) repository; choices
+here are made on their merits, not copied.
+
+## 1. Root files
+
+| File | Purpose | Notes |
+|---|---|---|
+| `README.md` | What it is, three-command quick start, links | Owner and contributor entry point |
+| `LICENSE` | GPL-3.0 for code; spec text and docs under the same license unless decided otherwise | |
+| `CONTRIBUTING.md` | Workflow for humans and agents | Exists; copied over |
+| `AGENTS.md` | Agent entry point | Per `engineering-environment.md` §6 |
+| `SECURITY.md` | How to report a vulnerability, supported versions, scope | Private advisory link; only latest `main` or release supported; scope points to the threat model; states the LAN/VPN-only exposure |
+| `ARCHITECTURE.md`, `THREAT_MODEL.md` | Mental model and security model | At the root, so GitHub and readers find them (see §2) |
+| `AGENTS.local.md` | Per-machine agent notes | Git-ignored; AGENTS.md says to load it if present |
+| `CODE_OF_CONDUCT.md` | [Contributor Covenant](https://www.contributor-covenant.org/) 3.0, standard text with the enforcement contact filled in | Enforcement contact is the private security reporting channel; M0, since the repo is public |
+| `CHANGELOG.md` | Generated from Conventional Commits | M6, with releases |
+| `Makefile`, `pyproject.toml`, `uv.lock` | Tooling | Layout in the strategy |
+| `.github/` | Workflows, templates, CODEOWNERS, Dependabot | §3 |
+
+## 2. Documentation
+
+Stored in `docs/` as plain Markdown next to the code, so agents read it without a build.
+
+| Document | Content | Size target |
+|---|---|---|
+| `ARCHITECTURE.md` (root) | Overview, invariants, components and trust, key flows (a write through the gateway, the tick, import/export), repository map; Mermaid diagram; ADR links | 1-2 pages |
+| `THREAT_MODEL.md` (root) | Assets (ledger, parent credentials, backups), trust assumptions, adversaries (child, other household member, LAN attacker, supply chain; out of scope listed), boundaries and controls table, threats and residual risks table with spec rule IDs, "keeping this current" | 1-2 pages, table-driven |
+| `docs/adr/` | Decisions with front matter (`status`, `date`, `topics`) and an `AGENTS.md` for ADR authoring, | one per decision |
+| `docs/spec/` | The normative spec, schema, fixtures (moved from `web-spec/` or kept in place) | as is |
+| `docs/runbook.md` | Deploy and update on the Pi, rollback to a pinned digest, backup and restore, reset a forgotten password | M6 |
+| `docs/GLOSSARY.md` | Terminology | exists |
+| `docs/` user guide | Get started, daily use, reference; becomes the site | M6 |
+
+Threat model and architecture are written as short living documents and updated in
+the same PR as the change they describe; reviewers check that box in the PR template.
+
+**Documentation site (M6).** Zensical: `zensical.toml`, version pinned in
+`requirements-docs.txt`, `zensical build --clean --strict` in CI, published to
+GitHub Pages through `actions/deploy-pages`; pull requests upload the built site as
+a 7-day preview artifact. Zensical is pre-1.0 (built by the Material for MkDocs
+team), so content stays plain Markdown. The site holds the user guide and the
+reference; the ~310 KB spec stays in the repo, not the site. The repository and the Pages
+site are public, so the threat model and runbook are published; write them
+accordingly (no private infrastructure details, reserved example domains).
+
+## 3. GitHub configuration
+
+Workflows (actions pinned by commit SHA with version comment, `permissions: {}` at top and least privilege per job, concurrency groups, job timeouts):
+
+| Workflow | Trigger | Does |
+|---|---|---|
+| `ci.yaml` | PR, push to `main` | Separate parallel jobs so a failure names its cause: `lint` (pre-commit hooks: ruff, actionlint, zizmor, shellcheck, gitleaks), `type-check`, `tests` (coverage floor), `spec` (both validators and rule coverage), `commit-messages` (every commit follows Conventional Commits, skipped on push), `pr-title` (title format, protected-path check), `docker-smoke`; plus one aggregate job `CI` that fails unless all succeed. Only `CI` is the required status check |
+| `codeql.yaml` | PR, weekly | CodeQL for Python |
+| `dependency-review.yaml` | PR | Blocks vulnerable or disallowed new dependencies |
+| `nightly.yaml` | cron | Mutation tests on `domain/`, rule coverage report |
+| `image.yaml` | PR (paths), push to `main` (M6) | Build, run tests inside the image, push to GHCR only from `main` and only after tests pass, tags `main` and `sha-<12>`; multi-arch (ARM64, AMD64); add SBOM and provenance |
+| `docs.yaml` | docs paths (M6) | Strict build on PRs with preview artifact; deploy to Pages from `main` |
+| `release.yaml` | `main` (M6) | Release PR and changelog from Conventional Commits (release-please or similar) |
+
+The default branch is `main`. The specification was imported at the handover (see the strategy).
+
+Repository settings, applied once (the repository is public, so CodeQL, dependency review, secret scanning and private advisories are available at no cost):
+
+- Branch ruleset on `main`: PR required, required checks, linear history, no force-push, code owner review for protected paths.
+- Squash merge only, PR title as commit, auto-delete merged branches.
+- Private vulnerability reporting (private advisories) on; secret scanning and push protection on; Dependabot alerts and security updates on.
+- `dependabot.yaml` for `uv`/pip, GitHub Actions and Docker, with a cooldown (for example 7 days) and a low open-PR limit; all dependency ecosystems the repo uses stay enabled.
+- Hooks and CI lint to adopt: `actionlint`, `zizmor` (workflow security), `shellcheck`, `gitleaks`.
+- Labels and milestones from the strategy; issue forms (`task`, `spec-question`, `bug`); PR template; CODEOWNERS.
+- Discussions off (the issue tracker is the single channel); Actions allowed from this repo and pinned third-party actions only.
+- GHCR package visibility and retention decided with the first image (M6).
+
+## 4. Supply-chain and secrets hygiene
+
+Lockfile committed; dependencies pinned and added by issue; base image pinned by
+digest; non-root container; no secrets in repo or image (env file on the Pi);
+gitleaks in hooks and CI; deploy uses a pinned image digest per the spec.
+
+## 5. Sequencing
+
+| When | Items |
+|---|---|
+| M0 | README, LICENSE, CONTRIBUTING, AGENTS.md, SECURITY.md, CODE_OF_CONDUCT.md, ARCHITECTURE (first cut), THREAT_MODEL (first cut), `ci.yaml` with the aggregate gate, hooks, Dependabot, repo settings, private advisories |
+| M1-M5 | Keep ARCHITECTURE and THREAT_MODEL current per PR; CodeQL, dependency review, nightly mutation |
+| M6 | runbook, image workflow with attestations, release automation, docs site, changelog |
