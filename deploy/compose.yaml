@@ -1,0 +1,17 @@
+# Raspberry Pi: cp deploy/env.example deploy/.env, fill in the values, then
+#   docker compose -f deploy/compose.yaml up -d --build
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: mfb:latest
+    env_file: .env
+    ports:
+      - "${MFB_BIND:-127.0.0.1}:8000:8000"
+    volumes:
+      - mfb-data:/data
+    restart: unless-stopped
+
+volumes:
+  mfb-data:

@@ -93,6 +93,19 @@ jobs:
       - name: Validate web specification
         run: make spec
 
+  docker-smoke:
+    name: docker-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, run and smoke-check the image (amd64; arm64 is verified on the Pi)
+        run: make docker-smoke
+
   commit-messages:
     name: commit-messages
     if: github.event_name == 'pull_request'
@@ -148,7 +161,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [lint, type-check, tests, spec, commit-messages, pr-title]
+    needs: [lint, type-check, tests, spec, docker-smoke, commit-messages, pr-title]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -157,17 +170,18 @@ jobs:
       TYPE_CHECK: ${{ needs.type-check.result }}
       TESTS: ${{ needs.tests.result }}
       SPEC: ${{ needs.spec.result }}
+      DOCKER_SMOKE: ${{ needs.docker-smoke.result }}
       COMMIT_MESSAGES: ${{ needs.commit-messages.result }}
       PR_TITLE: ${{ needs.pr-title.result }}
     steps:
       - name: Fail unless every job succeeded or was skipped
         run: |
           status=0
-          for result in "$LINT" "$TYPE_CHECK" "$TESTS" "$SPEC" "$COMMIT_MESSAGES" "$PR_TITLE"; do
+          for result in "$LINT" "$TYPE_CHECK" "$TESTS" "$SPEC" "$DOCKER_SMOKE" "$COMMIT_MESSAGES" "$PR_TITLE"; do
             case "$result" in
               success|skipped) ;;
               *) status=1 ;;
             esac
           done
-          echo "lint=$LINT type-check=$TYPE_CHECK tests=$TESTS spec=$SPEC commit-messages=$COMMIT_MESSAGES pr-title=$PR_TITLE"
+          echo "lint=$LINT type-check=$TYPE_CHECK tests=$TESTS spec=$SPEC docker-smoke=$DOCKER_SMOKE commit-messages=$COMMIT_MESSAGES pr-title=$PR_TITLE"
           exit $status

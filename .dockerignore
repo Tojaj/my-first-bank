@@ -1,0 +1,16 @@
+# Keep the build context small and free of secrets, git data and local state.
+.git
+.github
+.venv
+app/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.hypothesis
+**/.coverage
+web-spec
+docs
+app/var
+**/.env
+deploy/.env
+**/*.sqlite3

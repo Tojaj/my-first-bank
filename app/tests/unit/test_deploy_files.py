@@ -1,0 +1,119 @@
+"""Static checks for the container files (issue #7). No Docker daemon needed."""
+
+import re
+import tomllib
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEPLOY = REPO_ROOT / "deploy"
+
+
+def _read(path: Path) -> str:
+    assert path.is_file(), f"missing {path.relative_to(REPO_ROOT)}: create it as the issue requires"
+    return path.read_text(encoding="utf-8")
+
+
+def _dockerfile() -> str:
+    return _read(DEPLOY / "Dockerfile")
+
+
+def test_every_base_image_is_pinned_by_digest():
+    froms = re.findall(r"^FROM\s+(\S+)", _dockerfile(), flags=re.MULTILINE)
+    assert froms, "Dockerfile has no FROM line"
+    for image in froms:
+        assert re.fullmatch(r"python:3\.13-slim@sha256:[0-9a-f]{64}", image), (
+            f"base image {image!r} must be python:3.13-slim pinned with @sha256:<digest>"
+        )
+
+
+def test_runs_as_fixed_non_root_uid():
+    users = re.findall(r"^USER\s+(\S+)", _dockerfile(), flags=re.MULTILINE)
+    assert users, "Dockerfile must set USER as the final runtime user"
+    assert users[-1].isdigit(), f"final USER must be a numeric UID, got {users[-1]!r}"
+    assert int(users[-1]) != 0, "final USER must not be root"
+
+
+def test_exposes_port_8000_and_uses_data_volume():
+    text = _dockerfile()
+    assert re.search(r"^EXPOSE\s+8000\s*$", text, flags=re.MULTILINE)
+    assert "MFB_DB_PATH=/data/db.sqlite3" in text
+    assert re.search(r"^VOLUME\s+\[?\"?/data", text, flags=re.MULTILINE)
+
+
+def test_no_secret_is_baked_into_the_image():
+    text = _dockerfile()
+    assert not re.search(r"^(ARG|ENV)\s+.*MFB_SECRET_KEY", text, flags=re.MULTILINE), (
+        "MFB_SECRET_KEY must come from the runtime environment only"
+    )
+
+
+def test_healthcheck_uses_stdlib_not_curl():
+    text = _dockerfile()
+    assert re.search(r"^HEALTHCHECK\s", text, flags=re.MULTILINE), "missing HEALTHCHECK"
+    assert "/healthz" in text
+    assert "urllib" in text
+    assert "curl" not in text
+
+
+def test_single_worker_gunicorn_server():
+    cmd_lines = [line for line in _dockerfile().splitlines() if line.startswith("CMD [")]
+    assert len(cmd_lines) == 1, "Dockerfile needs exactly one CMD in exec form"
+    argv = re.findall(r'"([^"]*)"', cmd_lines[0])
+    assert argv[0] == "gunicorn"
+    assert argv[argv.index("--workers") + 1] == "1"
+    assert argv[argv.index("--threads") + 1] == "1"
+    assert argv[-1] == "mfb.wsgi:application"
+
+
+def test_dependencies_installed_from_lockfile_without_dev_group():
+    text = _dockerfile()
+    assert "uv sync --locked --no-dev" in text
+
+
+def test_dockerignore_excludes_repo_and_build_noise():
+    lines = {
+        line.strip()
+        for line in _read(REPO_ROOT / ".dockerignore").splitlines()
+        if line.strip() and not line.startswith("#")
+    }
+    for pattern in (".git", "web-spec", "docs", "app/var", ".venv"):
+        assert any(line.rstrip("/") == pattern for line in lines), (
+            f".dockerignore must exclude {pattern!r}"
+        )
+
+
+def test_compose_has_one_service_with_volume_and_env_file():
+    text = _read(DEPLOY / "compose.yaml")
+    assert text.count("image:") + text.count("build:") >= 1
+    assert "env_file" in text
+    assert "/data" in text
+
+
+def test_compose_port_bind_address_is_configurable():
+    text = _read(DEPLOY / "compose.yaml")
+    assert '"${MFB_BIND:-127.0.0.1}:8000:8000"' in text
+
+
+def test_env_example_lists_variables_without_values():
+    lines = _read(DEPLOY / "env.example").splitlines()
+    assignments = {
+        line.split("=", 1)[0]: line.split("=", 1)[1]
+        for line in lines
+        if "=" in line and not line.lstrip().startswith("#")
+    }
+    assert assignments.get("MFB_SECRET_KEY") == ""
+    assert assignments.get("MFB_ALLOWED_HOSTS") == ""
+    assert assignments.get("MFB_DEBUG") == "0"
+
+
+def test_gunicorn_is_the_only_new_runtime_dependency():
+    pyproject = tomllib.loads(_read(REPO_ROOT / "app" / "pyproject.toml"))
+    deps = pyproject["project"]["dependencies"]
+    names = sorted(re.split(r"[<>=!~\[ ]", dep, maxsplit=1)[0] for dep in deps)
+    assert names == ["django", "gunicorn"]
+
+
+def test_make_ci_runs_docker_smoke():
+    makefile = _read(REPO_ROOT / "Makefile")
+    assert re.search(r"^docker-smoke:.*##", makefile, flags=re.MULTILINE)
+    assert re.search(r"^ci:.*\bdocker-smoke\b", makefile, flags=re.MULTILINE)

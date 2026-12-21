@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor check test fix spec rule ci
+.PHONY: help setup doctor check test fix spec rule docker-smoke ci
 
 UV_RUN := cd app && uv run
 
@@ -47,5 +47,24 @@ rule: ## Print one spec rule: make rule ID=OPR-011
 	@test -n "$(ID)" || { echo "usage: make rule ID=OPR-011 (or run tools/spec_rule.py --list)"; exit 2; }
 	$(UV_RUN) python ../tools/spec_rule.py "$(ID)"
 
-ci: check test spec ## Everything CI runs
+docker-smoke: ## Build the image, run it, check /healthz, UID and the healthcheck
+	@set -eu; \
+	name=mfb-smoke; port=18000; \
+	trap 'docker stop $$name >/dev/null 2>&1 || true' EXIT; \
+	docker build -f deploy/Dockerfile -t mfb:smoke .; \
+	docker run -d --rm --name $$name -e MFB_SECRET_KEY=smoke-only-throwaway \
+	  -e MFB_ALLOWED_HOSTS=localhost -p 127.0.0.1:$$port:8000 mfb:smoke >/dev/null; \
+	for i in $$(seq 1 30); do \
+	  status=$$(docker inspect -f '{{.State.Health.Status}}' $$name); \
+	  [ "$$status" = healthy ] && break; sleep 2; \
+	done; \
+	[ "$$(docker inspect -f '{{.State.Health.Status}}' $$name)" = healthy ] \
+	  || { echo "docker-smoke: container not healthy"; docker logs $$name; exit 1; }; \
+	body=$$(curl -fsS -H 'Host: localhost' http://127.0.0.1:$$port/healthz); \
+	[ "$$body" = ok ] || { echo "docker-smoke: /healthz returned '$$body', expected 'ok'"; exit 1; }; \
+	uid=$$(docker exec $$name id -u); \
+	[ "$$uid" != 0 ] || { echo "docker-smoke: process runs as root"; exit 1; }; \
+	echo "docker-smoke: ok (uid $$uid)"
+
+ci: check test spec docker-smoke ## Everything CI runs
 	pre-commit run --all-files
