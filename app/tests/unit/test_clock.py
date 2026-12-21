@@ -22,7 +22,7 @@ def test_tim_010_fake_clock_advance() -> None:
     clock = FakeClock(1_700_000_000_000)
     clock.advance(60_000)
     assert clock.now_utc_ms() == 1_700_000_060_000
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="ms >= 0"):
         clock.advance(-1)
 
 
@@ -44,7 +44,7 @@ def test_sch_001_instant_roundtrip() -> None:
 
 
 def test_sch_001_instant_rejects_naive() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="naive"):
         datetime_to_utc_ms(datetime(2026, 3, 29, 1, 0))
 
 
