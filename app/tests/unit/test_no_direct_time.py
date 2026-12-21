@@ -42,3 +42,23 @@ def test_tim_010_scanner_detects_violations() -> None:
     assert _violations("from datetime import datetime\ndatetime.utcnow()") == ["datetime.utcnow"]
     assert _violations("from time import time") == ["time.time"]
     assert _violations("x = 1") == []
+
+
+def test_tim_010_scanner_detects_monotonic_and_nanosecond_clocks() -> None:
+    assert _violations("import time\ntime.time_ns()") == ["time.time_ns"]
+    assert _violations("import time\ntime.monotonic()") == ["time.monotonic"]
+    assert _violations("import time\ntime.monotonic_ns()") == ["time.monotonic_ns"]
+
+
+def test_tim_010_scanner_detects_today_methods() -> None:
+    assert _violations("import datetime\ndatetime.datetime.today()") == ["datetime.today"]
+    assert _violations("from datetime import date\ndate.today()") == ["date.today"]
+    assert _violations("import datetime\ndatetime.date.today()") == ["date.today"]
+
+
+def test_tim_010_scanner_follows_aliased_imports() -> None:
+    assert _violations("import time as t\nt.time()") == ["time.time"]
+    assert _violations("from datetime import datetime as dt\ndt.now()") == ["datetime.now"]
+    assert _violations("from datetime import date as d\nd.today()") == ["date.today"]
+    assert _violations("from time import time as now_ts") == ["time.time"]
+    assert _violations("import datetime as dtm\ndtm.datetime.utcnow()") == ["datetime.utcnow"]
