@@ -7,18 +7,35 @@ and in `web-spec/` applies.
 
 ## Setup after cloning
 
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.13.
+
 ```bash
-pip install pre-commit
-pre-commit install && pre-commit install --hook-type commit-msg
-pip install -r web-spec/tools/requirements.txt
+make setup    # locked dependencies, git hooks, then a doctor check
+make check    # inner loop: format, lint, types, import contracts, unit tests
+make ci       # everything CI runs; before opening a PR
 ```
+
+`make help` lists all targets.
+
+## Bring your own agent
+
+Any agent or model can contribute; the same git hooks and CI apply to all of them.
+
+1. Point your tool at `AGENTS.md` (`CLAUDE.md` only redirects to it).
+2. Run `make setup`.
+3. Pick an issue labelled `ready`.
+4. Work test-first and run `make check` after every edit.
+5. Finish with `make ci`, then open a PR that closes the issue and carries the `Assisted-by:` trailer.
 
 ## Commits
 
 We use Conventional Commits:
 
-- `type(scope): description in the imperative mood` — types e.g. `feat`, `fix`, `docs`, `chore`;
-  scope is optional (e.g. `repo`, `agents`, `spec`). Message text in English.
+- `type(scope): description in the imperative mood`, message text in English.
+- Types: `feat fix docs test refactor perf build ci chore revert`.
+- Scopes: `domain persistence web auth time io deploy ci spec repo`.
+- The squash-merge commit is the PR title, so the PR title follows the same format.
+- Show TDD in history: a `test(scope): ...` red commit first, then `feat` or `fix`.
 - Body concise: motivation and reasons, not a description of what the diff contains; title line
   separated from the body by a blank line, body wrapped at 75 columns.
 
@@ -58,7 +75,7 @@ Leave bypassing via `--no-verify` for emergencies.
 ## Validating the specifications
 
 ```bash
-python3 web-spec/tools/validate.py --schema web-spec/schema/mfb-backup.schema.json --dir web-spec/schema/fixtures
+make spec
 ```
 
 ## Pull requests
