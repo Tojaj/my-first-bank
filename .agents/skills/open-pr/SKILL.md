@@ -13,6 +13,6 @@ Rules for commits and PRs are in `CONTRIBUTING.md`; this is the order of work.
 4. Start the PR body with `Closes #n`, where `n` is the issue number. One issue per PR.
 5. End the PR body with the trailer `Assisted-by: AGENT_NAME: MODEL_NAME MODEL_VERSION`, using the real tool and model version. Put the same trailer at the end of each commit body.
 6. Use a PR title in Conventional Commits form, for example `feat(domain): add interest accrual`. The squash-merge commit takes this title.
-7. Open the PR as a draft. Push the branch with `git push -u origin <branch>`, retrying network errors with backoff.
+7. Push the branch first with `git push -u origin <branch>`, retrying network errors with backoff. Then open the PR as a draft; the branch must exist on the remote before the PR can be created.
 8. Once CI is green, mark the PR ready for review. Never merge the PR and never push to `main`; the owner merges.
 9. If CI fails for a reason you cannot fix, leave the PR as a draft and comment on it with what failed.
