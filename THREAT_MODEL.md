@@ -1,0 +1,68 @@
+# Threat model
+
+Short, table-driven security model for a household aid, not a banking platform. Scope follows the
+spec guardrail: protect against real data loss, wrong amounts and double posting, and against
+casual misuse inside the home. Rule IDs point to `web-spec/`. This repository is public, so no
+private infrastructure details appear here.
+
+## Assets
+
+| Asset | Why it matters |
+|---|---|
+| Ledger and bank configuration | The family's data; wrong or lost amounts break trust |
+| Parent credentials (Argon2id hashes), sessions | Gate write access and export |
+| Backups (ZIP) | Contain the full bank unencrypted (SPR-007) |
+| `SECRET_KEY`, `tokenKey` | Session signing, request-token signing (TIM-018) |
+
+## Trust assumptions
+
+- Reachable only from the home LAN or a VPN overlay; plain HTTP in the MVP (NFR1.2, SPR-011 pt. 6).
+  Public exposure and HTTPS are outside the MVP and need a new decision.
+- The operator owns the Pi: OS updates, NTP, volume backup, disk encryption (SPR-011 pt. 6, TIM-010).
+- One worker process, so serialization in memory is sound (TIM-021).
+- The application does not defend against someone who can read the host or the env file.
+
+## Adversaries
+
+| Adversary | In scope | Notes |
+|---|---|---|
+| Child (curious, fast fingers) | Yes | Child view is read-only; no writes without write mode |
+| Other household member on the LAN | Yes | Needs the parent password |
+| Attacker on the LAN/VPN | Partly | Guessing and CSRF yes; sniffing HTTP is a known limit |
+| Malicious or damaged backup file | Yes | Hostile ZIP/JSON, import validation |
+| Supply chain (dependencies, actions, images) | Yes | Pinning and review |
+| Internet attacker, host compromise, physical theft | No | Outside the model |
+
+## Boundaries and controls
+
+| Boundary | Controls | Rules |
+|---|---|---|
+| Browser to server | Server sessions (HttpOnly, SameSite=Lax), CSRF on all writes, anonymous users see only sign-in | NFR2.3, section 6 |
+| Child view to write mode | Write mode 15 min after password; export, import, bank deletion need verification within 5 min | section 6 pt. 4 |
+| Sign-in | Argon2id, 10+ characters, persistent throttling (5 failures: 15 min, then 60 min) | section 6 pt. 2, 6 |
+| Repeated or forged submits | Signed one-time tokens, stored results, 30-day expiry | TIM-018 |
+| Concurrent writes | One gateway, one transaction per atomic range | DAT-016, DAT-017 |
+| Import | Limited ZIP profile, size and depth limits, SHA-256, full validation, confirmation, snapshot, atomic replace | SPR-001, SPR-025, SPR-026 |
+| Secrets | Environment only, not in repo, image or backup | SPR-011, section 6 pt. 2 |
+| Build and dependencies | Lockfile, SHA-pinned actions, least-privilege workflows, gitleaks, zizmor, Dependabot with cooldown, non-root image | `docs/repository-blueprint.md` |
+
+## Threats and residual risks
+
+| Threat | Mitigation | Residual risk |
+|---|---|---|
+| Password guessing | Throttling, Argon2id | Weak chosen passwords |
+| Stolen active session | Child view after 15 min, fresh check for export and import | Theft within a session on HTTP LAN (section 6 pt. 7) |
+| Traffic sniffing on LAN | VPN overlay recommended | Plain HTTP exposes cookies and passwords on an untrusted LAN |
+| Copied database | Hashes only, no `SECRET_KEY` or sessions inside | Offline guessing of weak passwords |
+| Unencrypted backup copied | Operator keeps it safe | Full bank readable by whoever holds the ZIP (SPR-007 pt. 6) |
+| Hostile import file | Strict limits, validation, snapshot, atomic switch | Consistent but forged content passes (checksum is not authenticity) |
+| Clock set back or forward | Settlement guard never repeats cycles | Early cycle on a fast clock is not detected (TIM-010) |
+| Double posting by repeat or crash | Tokens, one transaction per range | Operational failure leaves state unverified, not wrong (DAT-014) |
+| Forgotten password | Operator resets via Django CLI | No self-service recovery by design (section 6 pt. 8) |
+| Compromised dependency or action | Pinning, review, Dependabot cooldown | Zero-day in a pinned version |
+
+## Keeping this current
+
+Update this file in the PR that changes a boundary, a control or an assumption: authentication,
+sessions, import or export, deployment, a new dependency or workflow. The PR template has a
+checkbox. Report vulnerabilities as described in `SECURITY.md`.
