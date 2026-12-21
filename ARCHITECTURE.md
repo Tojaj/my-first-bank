@@ -1,0 +1,82 @@
+# Architecture
+
+Mental model for contributors and agents. The specification in `web-spec/` decides every domain
+rule; this file only explains how the code is organized and which invariants keep it correct.
+Update it in the same PR as the change it describes.
+
+## Overview
+
+My First Bank is a Django monolith in one container, one worker process, on a Raspberry Pi 5
+(NFR1.1, TIM-021). Data lives in one SQLite file on a volume (NFR2.1). The browser talks to it
+over the home LAN or a VPN only (NFR1.2). Pages are server-rendered templates with HTMX; there is
+no JS build. One household, one bank; children are profiles, not accounts.
+
+## Invariants
+
+1. **The domain core is plain Python.** `app/domain/` imports no Django and does no I/O.
+   `import-linter` fails the build otherwise (`app/pyproject.toml`).
+2. **Time is injected.** Domain code reads time only through `domain.clock.Clock` (TIM-010).
+   A test scans `domain/` for direct `time`/`datetime` calls.
+3. **One write path.** Every domain write, from a web request or the tick, goes through
+   `DomainWriteGateway`, serialized in the single process (DAT-017). Each atomic range is one
+   `transaction.atomic()` (DAT-016).
+4. **No stored balances.** Balances and metrics are `SUM` queries over immutable ledger items
+   (DAT-001, DAT-002, DAT-016).
+5. **Writes are idempotent.** One signed one-time request token per form (TIM-018); interest
+   cycles use the deterministic `cycleId` (TIM-017).
+6. **Unverified means read-only.** `app_state.isReady` is false until the startup check passes;
+   an inconsistent ledger stays read-only (DAT-012, DAT-014, DAT-017).
+7. **Secrets come from the environment**, never from the repo or image (`MFB_SECRET_KEY`).
+
+## Components and trust
+
+```mermaid
+flowchart LR
+    B[Browser on LAN/VPN] -->|HTTP| W[web: views, forms, templates]
+    W --> D[domain services]
+    T[tick: about every minute] --> D
+    D --> G[DomainWriteGateway]
+    G --> P[persistence: models, migrations]
+    P --> S[(SQLite on volume)]
+    D -.-> C[Clock]
+```
+
+- `web/` only parses input and calls domain services; it never touches models directly.
+- `domain/` holds rules, formulas and the `Clock`. It is the only place money and time logic lives.
+- `persistence/` owns models and the gateway; it must not import `web`.
+- The tick runs in the same process, shares the gateway and respects `isReady` (TIM-021).
+- Trust boundaries and controls are in [THREAT_MODEL.md](THREAT_MODEL.md).
+
+## Key flows
+
+**A parent write.** Form carries a signed token, the view calls a domain service, the service
+asks the gateway to run one transaction: verify `isReady`, token, permissibility and money limits
+(DAT-015), settle due cycles first (TIM-002), append items, store the result. Repeating the request
+returns the stored result (TIM-018).
+
+**The tick.** Every minute, at start and before each write: load the plan from the database,
+settle due cycles oldest first, each in its own transaction with `cycleId` as identity, only when
+`scheduledFor` is due and after the latest completed cycle (TIM-010, TIM-021). Errors are logged
+and retried next tick.
+
+**Startup.** Set `isReady=false`, run the startup check, reconcile due cycles, then set
+`isReady=true` (DAT-012, DAT-017).
+
+**Export and import.** Export is a ZIP with `data.json` and `manifest.json` (SHA-256), no
+credentials (SPR-007, SPR-011). Import validates the whole candidate first, asks for confirmation
+with fresh password verification, snapshots the current state, then replaces all domain tables in
+one transaction and replaces `tokenKey` (SPR-001, SPR-025, SPR-026, TIM-018).
+
+## Repository map
+
+| Path | Content |
+|---|---|
+| `app/domain/`, `app/persistence/`, `app/web/`, `app/mfb/` | Layers above; `mfb` is settings, urls, wsgi |
+| `app/tests/{unit,integration,e2e,contract,scenarios}` | Tests by layer; names carry rule IDs |
+| `web-spec/` | Normative spec, JSON schema, fixtures, validator (protected path) |
+| `tools/` | `spec_rule.py` prints one rule, `rule_coverage.py` lists untested rules |
+| `deploy/` | Dockerfile, compose, env example (M0) |
+| `docs/` | ADRs, development strategy, engineering environment |
+| `Makefile` | The only gate interface: `make check`, `make test`, `make ci` |
+
+Related: `docs/development-strategy.md`, `docs/engineering-environment.md`, `docs/adr/`.
