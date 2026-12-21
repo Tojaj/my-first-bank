@@ -1,0 +1,28 @@
+name: Spec question
+description: Report an ambiguity or contradiction in the web specification
+labels: [spec-question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this when a rule can be read in more than one way. Do not guess the domain rule;
+        the owner decides it.
+  - type: input
+    id: rules
+    attributes:
+      label: Rule IDs
+      description: Comma-separated, for example OPR-011, TIM-021.
+      placeholder: OPR-011
+    validations: {required: true}
+  - type: textarea
+    id: ambiguous
+    attributes:
+      label: What is ambiguous
+      description: Quote the sentence or sentences verbatim and say what is unclear.
+    validations: {required: true}
+  - type: textarea
+    id: readings
+    attributes:
+      label: Possible readings
+      description: At least two readings, each with its consequence for money or time.
+    validations: {required: true}

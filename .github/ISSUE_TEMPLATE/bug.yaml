@@ -1,0 +1,37 @@
+name: Bug report
+description: Report a defect in the app or its tooling
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste passwords, secret keys, tokens or a child's data (names, balances,
+        account details). Replace them with placeholders before you submit.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps, starting from a clean state.
+      placeholder: "1. Open ...\n2. Click ..."
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations: {required: true}
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Optional. The commit SHA or image tag you ran.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Optional. Trim them and remove anything secret or personal first.
+      render: text
