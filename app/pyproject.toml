@@ -1,0 +1,65 @@
+[project]
+name = "mfb"
+version = "0.1.0"
+description = "My First Bank: teaches kids saving and compound interest."
+requires-python = ">=3.13,<3.14"
+dependencies = ["django>=6.1,<6.2"]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-django",
+    "pytest-cov",
+    "hypothesis",
+    "pyright",
+    "ruff",
+    "import-linter",
+    "jsonschema==4.26.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "mfb.settings"
+testpaths = ["tests"]
+addopts = "--strict-markers"
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["mfb", "domain", "persistence", "web"]
+
+[tool.coverage.report]
+fail_under = 85
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "PT", "DJ", "RUF", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# Assertions are how pytest tests express expectations.
+"tests/**" = ["S101"]
+
+[tool.pyright]
+include = ["domain", "mfb", "persistence", "web", "tests"]
+pythonVersion = "3.13"
+typeCheckingMode = "basic"
+strict = ["domain"]
+
+[tool.importlinter]
+root_packages = ["mfb", "domain", "persistence", "web"]
+
+[[tool.importlinter.contracts]]
+name = "domain is plain Python"
+type = "forbidden"
+source_modules = ["domain"]
+forbidden_modules = ["django", "persistence", "web", "mfb"]
+
+[[tool.importlinter.contracts]]
+name = "persistence does not import web"
+type = "forbidden"
+source_modules = ["persistence"]
+forbidden_modules = ["web"]

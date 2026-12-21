@@ -64,3 +64,6 @@ dmypy.json
 # IDEs
 .idea/
 .vscode/
+
+# App runtime data
+app/var/
