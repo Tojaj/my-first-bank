@@ -1,0 +1,26 @@
+# AGENTS.md (app)
+
+Local rules for `app/`; general rules are in `../AGENTS.md`. Commands run from the repository root.
+
+## Layering
+
+- `domain/`: plain Python, strict pyright. No Django, no I/O, no imports of `persistence`,
+  `web` or `mfb`. `import-linter` enforces this (`make check`).
+- `persistence/`: Django models and repositories. Must not import `web`.
+- `web/`: thin views and templates; call services, never models directly.
+- `mfb/`: project settings and WSGI.
+
+## Time
+
+Read time only through an injected `domain.clock.Clock` (`now_utc_ms()` returns int UTC ms).
+Tests use `FakeClock`. Never call `time.time`, `datetime.now` or similar in `domain/`.
+
+## Tests
+
+- `tests/unit/` fast, no database; `tests/integration/` database; `tests/contract/` schema and
+  fixtures; `tests/scenarios/` end-to-end domain scenarios; `tests/e2e/` the running app.
+- Tests mirror source paths: `domain/clock.py` is tested in `tests/unit/test_clock.py`.
+- Name tests with the rule ID: `test_tim_010_fake_clock_advance`, so `-k tim_010` finds them.
+- Run one: `make test ARGS="tests/unit/test_clock.py::test_name -x -q"`. Paths in `ARGS` are
+  relative to `app/`; `make` already runs inside `app/` through `uv`.
+- Red commit (failing test) first, then the green commit. Paste the red output in the PR.

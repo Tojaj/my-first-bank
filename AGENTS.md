@@ -1,34 +1,62 @@
 # AGENTS.md
 
-`web-spec/` is the **normative** specification (web, Python/Django on Raspberry Pi 5). The original Android
-specification is archived in `Tojaj/my-first-bank-specs`; load it only when comparing versions.
+## What this is
 
-In case of conflict, the web specification decides for the domain and this file for the workflow. The current status is kept in
-`web-spec/revision-status.md` (not normative); domain rules must never be copied into this file or into the revision status.
-
-Required reading before working in `web-spec/`: first `web-spec/AGENTS.md`, then `web-spec/revision-status.md` §1.
+My First Bank teaches kids saving and compound interest. Django + SQLite in one container on a
+Raspberry Pi 5. Architecture: a plain-Python domain core (`app/domain/`) under a thin web layer.
+`web-spec/` is the **normative** domain specification; this file decides the workflow.
+If `AGENTS.local.md` exists (git-ignored), load it too.
 
 ## Commands
 
+Run from the repository root. Use the narrowest command first and widen at the end.
+
 ```bash
-pre-commit install && pre-commit install --hook-type commit-msg   # once after cloning
-python3 web-spec/tools/validate.py --schema web-spec/schema/mfb-backup.schema.json --dir web-spec/schema/fixtures
+make setup                                    # once: locked deps, git hooks, doctor
+make check                                    # inner loop, run after every edit
+make fix                                      # apply ruff format and safe lint fixes
+make test ARGS="tests/unit/test_clock.py -x -q"   # one file; paths are relative to app/
+make test ARGS="-k tim_010"                   # tests of one rule ID (names carry it as tim_010)
+make test ARGS="--lf"                         # re-run last failures
+make rule ID=OPR-011                          # print one spec rule
+make spec                                     # validate schema, list rules without tests
+make ci                                       # everything CI runs; before opening a PR
 ```
 
-Validator dependencies: `pip install -r web-spec/tools/requirements.txt`.
+Targets are listed by `make help`; `tools/spec_rule.py --list` lists all rule IDs.
 
-## Commits
+## Non-negotiables
 
-Conventional Commits:
+- Do not edit `web-spec/` or `docs/adr/` unless the issue says so (CODEOWNERS enforces review).
+- Never weaken, skip or delete a test to get green. Write the failing test first (TDD).
+- No new dependency without owner approval in the issue; no secrets anywhere.
+- No bare `# noqa` or `# type: ignore`; give a reason.
+- Do not guess a domain rule. Comment `SPEC-QUESTION: ...` on the issue, label it
+  `spec-question`, and stop.
+- Never read the whole spec (~310 KB). Use `make rule ID=...`.
+- One issue per PR, `Closes #n`, fill `.github/pull_request_template.md`.
+- Never merge or push to `main`; the owner merges.
 
-- `type(scope): description in the imperative mood` — types e.g. `feat`, `fix`, `docs`, `chore`; commit message text in English.
-- Body concise: motivation and reasons, not a description of the diff; wrap at 75 columns, title line separated by a blank line.
+## Non-obvious things
 
-Secrets, env files and build artifacts are handled by `.gitignore` and pre-commit hooks — they do not belong in the repository
-and must not be added as manual exceptions until agreed.
+- Domain code reads time only via `domain.clock.Clock`; a test scans `app/domain/` for `time`/`datetime` calls.
+- `import-linter` fails the build if `domain` imports Django, `persistence` or `web`.
+- Money and time are integers (halers, UTC milliseconds), never floats.
+- Test names carry the rule ID: `test_tim_010_...`; `make spec` reports rules with no test.
+- `make test` enforces 85% coverage; `make docker-smoke` needs Docker.
+- Secrets come from `MFB_*` environment variables, never from the repo or image.
 
 ## Attribution
 
-An agent that creates a commit or PR description with AI assistance appends at the end of the message body (separated by a blank
-line) the trailer `Assisted-by: AGENT_NAME: MODEL_NAME MODEL_VERSION` with the actual tool name and version of the
-model. A human who commits alone without AI does not add the trailer.
+When AI assisted, end every commit message body and PR description (after a blank line) with
+`Assisted-by: AGENT_NAME: MODEL_NAME MODEL_VERSION`, using the actual tool and model version.
+A human committing alone adds nothing. Trailers a tool adds by default may stay but must not
+replace or conflict with `Assisted-by`.
+
+## Pointers
+
+- Workflow, commit types and scopes, PR rules: `CONTRIBUTING.md`.
+- Mental model and invariants: `ARCHITECTURE.md`; threats: `THREAT_MODEL.md`.
+- Rules for `app/`: `app/AGENTS.md`; for the spec: `web-spec/AGENTS.md`.
+- Strategy and quality gates: `docs/development-strategy.md`, `docs/engineering-environment.md`.
+- Questions: `SPEC-QUESTION` on the issue, or `@claude` on a PR.
