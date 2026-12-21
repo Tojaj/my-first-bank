@@ -92,6 +92,14 @@ def test_range_and_pair_headings_are_listed_as_removed():
     assert {"TIM-011", "SPR-012"} <= removed
 
 
+def test_range_heading_records_every_id_in_the_range():
+    rules = spec_rule.parse_rules(FIXTURE_SPEC)
+    for rule_id in ("TIM-011", "TIM-013", "TIM-016", "SPR-012", "SPR-013"):
+        rule = spec_rule.find_rule(rules, rule_id)
+        assert rule is not None, f"{rule_id} missing from a range heading"
+        assert rule.title == "Removed"
+
+
 def test_find_rule_is_case_insensitive():
     rules = spec_rule.parse_rules(FIXTURE_SPEC)
     assert spec_rule.find_rule(rules, "dat-017") is not None
