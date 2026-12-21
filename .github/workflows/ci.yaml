@@ -87,9 +87,7 @@ jobs:
         working-directory: app
         run: uv sync --locked
       - name: Validate web specification
-        run: |
-          echo "Deliberate failure to prove the CI gate turns red"
-          exit 1
+        run: make spec
 
   commit-messages:
     name: commit-messages
