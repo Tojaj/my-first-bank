@@ -89,6 +89,11 @@ def test_compose_has_one_service_with_volume_and_env_file():
     assert "/data" in text
 
 
+def test_compose_port_bind_address_is_configurable():
+    text = _read(DEPLOY / "compose.yaml")
+    assert '"${MFB_BIND:-127.0.0.1}:8000:8000"' in text
+
+
 def test_env_example_lists_variables_without_values():
     lines = _read(DEPLOY / "env.example").splitlines()
     assignments = {
