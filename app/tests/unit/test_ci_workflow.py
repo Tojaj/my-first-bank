@@ -19,7 +19,9 @@ def _job(name: str) -> str:
 
 
 def test_dependency_review_runs_only_on_pull_request():
-    assert re.search(r"^    if: github\.event_name == 'pull_request'\s*$", _job("dependency-review"), re.M)
+    assert re.search(
+        r"^    if: github\.event_name == 'pull_request'\s*$", _job("dependency-review"), re.M
+    )
 
 
 def test_dependency_review_is_read_only_and_has_a_timeout():
