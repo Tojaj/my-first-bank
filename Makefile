@@ -8,13 +8,17 @@ help: ## List targets
 
 setup: ## Install locked dependencies and git hooks, then run doctor
 	cd app && uv sync --locked
-	pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
+	@if command -v pre-commit >/dev/null; then \
+	  pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push; \
+	else \
+	  echo "pre-commit not installed: hooks skipped"; \
+	fi
 	@$(MAKE) --no-print-directory doctor
 
 doctor: ## Verify tools and hooks, print a fix for each failure
 	@fail=0; \
 	command -v uv >/dev/null || { echo "missing uv: https://docs.astral.sh/uv/getting-started/installation/"; fail=1; }; \
-	command -v python3.13 >/dev/null || { echo "missing python3.13: uv python install 3.13"; fail=1; }; \
+	uv python find 3.13 >/dev/null 2>&1 || { echo "missing python3.13: uv python install 3.13"; fail=1; }; \
 	command -v pre-commit >/dev/null || { echo "missing pre-commit: uv tool install pre-commit"; fail=1; }; \
 	for h in pre-commit commit-msg pre-push; do \
 	  grep -qs pre-commit "$$(git rev-parse --git-path hooks)/$$h" || { echo "hook $$h not installed: run make setup"; fail=1; }; \
