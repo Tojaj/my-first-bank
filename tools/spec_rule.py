@@ -30,7 +30,9 @@ _HEADING_RULE = re.compile(
 )
 _ANY_HEADING = re.compile(r"^#{1,3}\s")
 # `1. **LOC-001 (Specification language):** text`
-_BOLD_RULE = re.compile(r"^\d+\.\s+\*\*(?P<id>[A-Z]{3}-\d{3})\s*(?:\((?P<title>[^)]*)\))?:?\s*\*\*")
+_BOLD_RULE = re.compile(
+    r"^\d+\.\s+\*\*(?P<id>[A-Z]{3}-\d{3})\s*(?:\((?P<title>[^)]*)\))?:?\s*\*\*"
+)
 
 
 @dataclass(frozen=True)
@@ -80,11 +82,15 @@ def find_rule(rules: list[Rule], rule_id: str) -> Rule | None:
 
 
 def main(argv: list[str] | None = None, spec_path: Path = DEFAULT_SPEC) -> int:
-    parser = argparse.ArgumentParser(description="Print one rule of the web specification.")
+    parser = argparse.ArgumentParser(
+        description="Print one rule of the web specification."
+    )
     parser.add_argument(
         "rule_id", nargs="?", help="rule ID, for example OPR-011 (case-insensitive)"
     )
-    parser.add_argument("--list", action="store_true", help="list every rule ID with its title")
+    parser.add_argument(
+        "--list", action="store_true", help="list every rule ID with its title"
+    )
     args = parser.parse_args(argv)
 
     rules = parse_rules(spec_path.read_text(encoding="utf-8"))
@@ -97,7 +103,10 @@ def main(argv: list[str] | None = None, spec_path: Path = DEFAULT_SPEC) -> int:
         return 2
     rule = find_rule(rules, args.rule_id)
     if rule is None:
-        print(f"Rule {args.rule_id.strip().upper()} not found; try --list", file=sys.stderr)
+        print(
+            f"Rule {args.rule_id.strip().upper()} not found; try --list",
+            file=sys.stderr,
+        )
         return 1
     print("\n".join(rule.lines))
     return 0
