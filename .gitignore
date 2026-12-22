@@ -67,3 +67,6 @@ dmypy.json
 
 # App runtime data
 app/var/
+
+# Mutation test working copy (make mutation)
+app/mutants/

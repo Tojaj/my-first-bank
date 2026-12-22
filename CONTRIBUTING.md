@@ -15,7 +15,7 @@ make check    # inner loop: format, lint, types, import contracts, unit tests
 make ci       # everything CI runs; before opening a PR
 ```
 
-`make help` lists all targets.
+`make help` lists all targets. `make mutation` mutation-tests `domain/`; CI runs it nightly.
 
 ## Bring your own agent
 
