@@ -3,7 +3,7 @@ Closes #
 ## Motivation and review notes
 
 ## Red-test evidence
-<!-- Paste the failing output of the red commit. -->
+<!-- Paste the output of the new tests failing before the change. -->
 
 ## Spec rules covered
 <!-- IDs, e.g. OPR-011, TIM-021 -->

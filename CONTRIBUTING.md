@@ -25,7 +25,7 @@ Any agent or model can contribute; the same git hooks and CI apply to all of the
 2. Run `make setup`.
 3. Pick an issue labelled `ready`.
 4. Work test-first and run `make check` after every edit.
-5. Finish with `make ci`, then open a PR that closes the issue and carries the `Assisted-by:` trailer.
+5. Finish with `make ci`, then open a PR that closes the issue and carries the `Assisted-by:` trailer, as a single commit.
 
 ## Commits
 
@@ -34,8 +34,8 @@ We use Conventional Commits:
 - `type(scope): description in the imperative mood`, message text in English.
 - Types: `feat fix docs test refactor perf build ci chore revert`.
 - Scopes: `domain persistence web auth time io deploy ci spec repo`.
-- The squash-merge commit is the PR title, so the PR title follows the same format.
-- Show TDD in history: a `test(scope): ...` red commit first, then `feat` or `fix`.
+- A PR holds one commit when it is handed to the owner, and its title line equals the PR title.
+  The squash merge takes that title and body, so they are what `main` keeps.
 - Body concise: motivation and reasons, not a description of what the diff contains; title line
   separated from the body by a blank line, body wrapped at 75 columns.
 
@@ -79,6 +79,25 @@ make spec
 ```
 
 ## Pull requests
+
+Commit in as many steps as you like while working. Before handing the PR to the owner, combine
+them into one commit with one clean message and one set of trailers, then update your own PR
+branch with `git push --force-with-lease`. Review fixes may be separate commits while the review
+is open; combine them the same way once it passes. Never force-push a branch you do not own.
+
+```bash
+git fetch origin main
+git reset --soft "$(git merge-base HEAD origin/main)"
+git commit                      # one message for the whole change
+git push --force-with-lease
+```
+
+A branch does not have to be up to date with `main`. Rebase it (do not merge `main` into it) only
+to resolve a conflict or when it needs something from `main`. CI also runs on `main`, which
+catches two PRs that break each other; fixing a red `main` comes before other work.
+
+Work test-first and show the failing test output in the PR description; it needs no commit of
+its own.
 
 The PR description states the motivation for the change and the implications for reviewers. If the PR was created with AI
 assistance, it includes the same `Assisted-by:` trailer as a commit message.

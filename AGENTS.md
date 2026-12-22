@@ -35,6 +35,8 @@ Targets are listed by `make help`; `tools/spec_rule.py --list` lists all rule ID
   `spec-question`, and stop.
 - Never read the whole spec (~310 KB). Use `make rule ID=...`.
 - One issue per PR, `Closes #n`, fill `.github/pull_request_template.md`.
+- One commit per PR when it goes to the owner; see `CONTRIBUTING.md`.
+- A red CI run on `main` is fixed before other work.
 - Never merge or push to `main`; the owner merges.
 
 ## Non-obvious things

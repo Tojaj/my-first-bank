@@ -40,7 +40,7 @@ body:
     attributes:
       label: Definition of done
       options:
-        - label: Red commit with failing tests, then green commits
+        - label: Failing-test evidence in the PR, and one commit at hand-off
         - label: CI green, no skipped or weakened tests
         - label: No new dependency without approval
         - label: Docs updated if behavior or commands changed

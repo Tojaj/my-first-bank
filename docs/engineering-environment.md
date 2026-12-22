@@ -74,9 +74,10 @@ Lint rules are adopted by changing config in a PR, never by an agent adding
 - Types: `feat fix docs test refactor perf build ci chore revert`.
   Scopes are the `area:*` names: `domain persistence web auth time io deploy ci
   spec repo`. The hook and CONTRIBUTING list them so nobody guesses.
-- **Squash merge uses the PR title as the commit**, so CI checks the PR title
-  against the same Conventional Commits pattern.
-- TDD shows in history: `test(scope): ...` red commit first, then `feat|fix`.
+- **One commit per PR** at hand-off. Squash merge takes the PR title as the
+  subject and that commit's body, so CI checks the PR title against the same
+  Conventional Commits pattern.
+- TDD shows in the PR description, as the output of the tests failing first.
 - `Assisted-by: AGENT: MODEL VERSION` trailer stays as in `AGENTS.md`; a hook
   validates its format when present, it is never invented by a script.
 - One issue per PR, linked with `Closes #n`; PR template stays.
