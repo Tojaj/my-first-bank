@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from domain.bank_store import BankStore
 from domain.ledger import LedgerView, PlannedItem, PostedOperation
 from domain.requests import FormKind
 
@@ -15,6 +16,7 @@ class WriteContext:
     # The one time of the whole request; a command must not read the clock again.
     now_utc_ms: int
     ledger: LedgerView
+    bank: BankStore
 
 
 # Returns the items to post. Must not write anything itself.
