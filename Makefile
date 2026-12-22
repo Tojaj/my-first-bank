@@ -47,6 +47,10 @@ rule: ## Print one spec rule: make rule ID=OPR-011
 	@test -n "$(ID)" || { echo "usage: make rule ID=OPR-011 (or run tools/spec_rule.py --list)"; exit 2; }
 	$(UV_RUN) python ../tools/spec_rule.py "$(ID)"
 
+new-adr: ## Create the next numbered ADR: make new-adr TITLE="Use X for Y"
+	@test -n "$(TITLE)" || { echo 'usage: make new-adr TITLE="Use X for Y"'; exit 2; }
+	python3 tools/new_adr.py "$(TITLE)"
+
 docker-smoke: ## Build the image, run it, check /healthz, UID and the healthcheck
 	@set -eu; \
 	name=mfb-smoke; port=18000; \
