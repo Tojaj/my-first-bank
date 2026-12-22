@@ -48,3 +48,7 @@ class TextLengthError(DomainError):
         self.length = length
         self.minimum = minimum
         self.maximum = maximum
+
+
+class InvalidRequestToken(DomainError):
+    """The request token does not verify; the reason is deliberately not given (TIM-018)."""
