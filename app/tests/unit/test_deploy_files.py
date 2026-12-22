@@ -129,7 +129,9 @@ def test_make_ci_runs_container_smoke():
 
 def test_podman_is_preferred_over_docker():
     makefile = _read(REPO_ROOT / "Makefile")
-    assert re.search(r"^CONTAINER \?= .*command -v podman.*echo podman.*echo docker", makefile, re.M)
+    assert re.search(
+        r"^CONTAINER \?= .*command -v podman.*echo podman.*echo docker", makefile, re.M
+    )
 
 
 def test_ci_smoke_tests_both_engines():

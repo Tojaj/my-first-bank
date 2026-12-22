@@ -168,7 +168,7 @@ Create a straightforward web application running on a home Raspberry Pi 5 (in a 
 
 ### **4.1 Architecture and Platform**
 
-> * **NFR1.1 Platform:** A Python/Django web application (templates + HTMX, without a JS build step) running in a single Docker container on a Raspberry Pi 5 (ARM64). Domain logic lives in a plain-Python service layer outside the views; views/templates only call domain services.
+> * **NFR1.1 Platform:** A Python/Django web application (templates + HTMX, without a JS build step) running in a single OCI container (Podman, or Docker) on a Raspberry Pi 5 (ARM64). Domain logic lives in a plain-Python service layer outside the views; views/templates only call domain services.
 > * **NFR1.2 Server on its own Pi, no public cloud:** The application requires neither public internet nor a cloud service. The client (browser) connects to the server on the Pi only via the home LAN or a VPN overlay. If the Pi, container or network is unavailable, the data is safe at rest and, after return, subsequent settlement takes place according to TIM-002. Operational host mechanisms (volume backup, image update, NTP) are ensured by the Pi operator outside the application.
 
 ### **4.2 Security and Data**
@@ -1580,7 +1580,7 @@ Approved examples for section 7:
 
 This consolidated web specification replaces the original two-document Android specification for the purposes of implementing the web version. No product choices blocking the MVP's common flows remain open (the terminology ambiguities listed in `revision-status.md` §6 do not change any rule and are resolved separately); the remaining items are implementation/operational decisions outside the normative contract:
 
-1. The concrete repository/GHCR namespace name, image naming strategy and access token for the Pi will be determined when the repository is deployed (decision: GitHub Actions buildx, ARM64+AMD64, SHA/semver tags, pinned digest on the Pi). The specification only requires that the image contain no secrets and that, after transitioning from a local build, the Pi download the image from GHCR.
+1. The concrete repository/GHCR namespace name, image naming strategy and access token for the Pi will be determined when the repository is deployed (decision: GitHub Actions multi-arch build, ARM64+AMD64, SHA/semver tags, pinned digest on the Pi). The specification only requires that the image contain no secrets and that, after transitioning from a local build, the Pi download the image from GHCR.
 2. The operating deployment manual (Compose project, env file on the Pi outside the repository, first parent account via Django CLI, recommended host backup of the SQLite volume outside the Pi according to SPR-011 point 6) is part of the implementation delivery, not the domain specification.
 3. Exact visual design, CSS/HTMX components and exact texts of banners are not standardized; structural content is determined by sections 5 and 7 and the respective DAT/TIM/OPR/SPR/SCH requirements.
 
