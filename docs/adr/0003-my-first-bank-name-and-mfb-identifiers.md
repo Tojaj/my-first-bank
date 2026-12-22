@@ -1,3 +1,8 @@
+---
+status: accepted
+date: 2026-12-21
+---
+
 # The project is named My First Bank; `drb` identifiers became `mfb`
 
 The project's primary name is now the English **My First Bank**;

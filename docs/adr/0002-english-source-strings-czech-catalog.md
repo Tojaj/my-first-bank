@@ -1,3 +1,8 @@
+---
+status: accepted
+date: 2026-12-21
+---
+
 # English source strings with a complete Czech catalog via Django gettext
 
 All user-visible strings are written in code as English source strings
