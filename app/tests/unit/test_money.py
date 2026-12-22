@@ -13,6 +13,7 @@ from domain.errors import (
 from domain.money import (
     MAX_MONEY_HALERS,
     parse_hundredths,
+    require_non_negative_amount,
     require_positive_amount,
     require_signed_amount,
 )
@@ -95,6 +96,19 @@ def test_opr_005_positive_amount_refuses(halers: int) -> None:
         require_positive_amount(halers)
     error = caught.value
     assert (error.amount, error.minimum, error.maximum) == (halers, 1, 9_999_999_999)
+
+
+@pytest.mark.parametrize("halers", [0, 1, 9_999_999_999])
+def test_opr_005_non_negative_amount_passes(halers: int) -> None:
+    assert require_non_negative_amount(halers) == halers
+
+
+@pytest.mark.parametrize("halers", [-1, 10_000_000_000])
+def test_opr_005_non_negative_amount_refuses(halers: int) -> None:
+    with pytest.raises(AmountOutOfRangeError) as caught:
+        require_non_negative_amount(halers)
+    error = caught.value
+    assert (error.amount, error.minimum, error.maximum) == (halers, 0, 9_999_999_999)
 
 
 @pytest.mark.parametrize("halers", [1, -1, 9_999_999_999, -9_999_999_999])

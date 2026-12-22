@@ -1,0 +1,168 @@
+"""Rules for the operations of a parent (issue #42), without a database."""
+
+from collections.abc import Sequence
+from dataclasses import replace
+from typing import Any, cast
+
+import pytest
+
+from domain.bank_store import BankStore
+from domain.deposits import DepositLine, DepositPart
+from domain.errors import (
+    AllocationExceedsTotal,
+    AmountOutOfRangeError,
+    DomainError,
+    EnvelopeArchived,
+    EnvelopeOfAnotherProfile,
+    MoneyLimitExceeded,
+    ProfileArchived,
+    SummaryChanged,
+    TextLengthError,
+    UnknownId,
+)
+from domain.gateway import Change, Plan, WriteContext
+from domain.ledger import EnvelopeState, ItemType, PlannedItem, PostedOperation
+from domain.money import MAX_MONEY_HALERS
+from domain.operations import LedgerService
+from domain.requests import FormKind
+
+POSTED = PostedOperation("operation", 1, 0, ())
+LEGO_AND_SAVINGS = [DepositLine("lego", 30), DepositLine("savings", 70, 70)]
+
+
+class FakeLedger:
+    """`LedgerView` and `WriteGateway` that only record the planned items."""
+
+    def __init__(self, *envelopes: EnvelopeState) -> None:
+        self.envelopes = {envelope.id: envelope for envelope in envelopes}
+        self.requests: list[tuple[FormKind, str]] = []
+        self.planned: list[PlannedItem] = []
+
+    def change(self, envelope_id: str, **values: Any) -> None:
+        self.envelopes[envelope_id] = replace(self.envelopes[envelope_id], **values)
+
+    def envelope(self, envelope_id: str) -> EnvelopeState:
+        if envelope_id not in self.envelopes:
+            raise UnknownId(unknown_id=envelope_id)
+        return self.envelopes[envelope_id]
+
+    def default_envelope(self, profile_id: str) -> EnvelopeState:
+        for envelope in self.envelopes.values():
+            if envelope.profile_id == profile_id and envelope.is_default:
+                return envelope
+        raise UnknownId(unknown_id=profile_id)
+
+    def item_envelope_id(self, item_id: str) -> str:
+        raise NotImplementedError
+
+    def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation:
+        self.requests.append((kind, token))
+        # The operations need no bank store.
+        context = WriteContext(now_utc_ms=0, ledger=self, bank=cast(BankStore, None))
+        self.planned.extend(plan(context))
+        return POSTED
+
+    def execute_change(self, kind: FormKind, token: str, change: Change) -> dict[str, Any]:
+        raise NotImplementedError
+
+
+def envelope(id: str, profile_id: str = "eva", *, is_default: bool = False) -> EnvelopeState:
+    return EnvelopeState(id, profile_id, id, is_default, False, False, 0)
+
+
+@pytest.fixture
+def ledger() -> FakeLedger:
+    """Eva has Lego and her default envelope; Jan has only his."""
+    return FakeLedger(
+        envelope("lego"),
+        envelope("savings", is_default=True),
+        envelope("jan's savings", "jan", is_default=True),
+    )
+
+
+def deposit(
+    ledger: FakeLedger,
+    total: int = 100,
+    parts: Sequence[tuple[str, int]] = (("lego", 30),),
+    note: str = "",
+    confirmed: Sequence[DepositLine] = LEGO_AND_SAVINGS,
+) -> PostedOperation:
+    entered = [DepositPart(*part) for part in parts]
+    return LedgerService(ledger).deposit("t", "eva", total, entered, note, confirmed)
+
+
+def refuse(ledger: FakeLedger, error: type[DomainError], **values: Any) -> Any:
+    """Check that the deposit raises `error` and plans nothing; return the error."""
+    with pytest.raises(error) as raised:
+        deposit(ledger, **values)
+    assert ledger.planned == []
+    return raised.value
+
+
+def test_dat_010_deposit_plans_one_item_per_envelope(ledger: FakeLedger):
+    assert deposit(ledger, note=" Birthday ") is POSTED
+    assert ledger.requests == [(FormKind.DEPOSIT, "t")]
+    assert ledger.planned == [
+        PlannedItem("lego", ItemType.CHILD_DEPOSIT, 30, "Birthday"),
+        PlannedItem("savings", ItemType.CHILD_DEPOSIT, 70, "Birthday"),
+    ]
+
+
+def test_opr_002_invalid_allocation_plans_nothing(ledger: FakeLedger):
+    assert refuse(ledger, AllocationExceedsTotal, total=20).excess_halers == 10
+    refuse(ledger, AmountOutOfRangeError, total=0, parts=())
+    refuse(ledger, AmountOutOfRangeError, parts=[("lego", 40), ("lego", -10)])
+
+
+def test_dat_010_envelope_of_another_child_is_refused(ledger: FakeLedger):
+    parts = [("lego", 30), ("jan's savings", 1)]
+    error = refuse(ledger, EnvelopeOfAnotherProfile, parts=parts)
+    assert error.envelope_id == "jan's savings"
+
+
+def test_dat_004_unknown_ids_are_refused(ledger: FakeLedger):
+    refuse(ledger, UnknownId, parts=[("x", 1)])
+    with pytest.raises(UnknownId):
+        LedgerService(ledger).deposit("t", "x", 1, [], "", [])
+
+
+def test_opr_003_zero_part_of_an_archived_envelope_is_ignored(ledger: FakeLedger):
+    ledger.change("lego", archived=True)
+    deposit(ledger, parts=[("lego", 0)], confirmed=[DepositLine("savings", 100, 100)])
+    assert ledger.planned == [PlannedItem("savings", ItemType.CHILD_DEPOSIT, 100)]
+
+
+def test_fr3_5_long_note_is_refused(ledger: FakeLedger):
+    refuse(ledger, TextLengthError, note="x" * 201)
+
+
+@pytest.mark.parametrize(
+    "confirmed",
+    [
+        [],
+        [DepositLine("savings", 100, 100)],
+        [DepositLine("lego", 31), DepositLine("savings", 69, 69)],
+        # The amounts agree, but not how much of them is automatic.
+        [DepositLine("lego", 30), DepositLine("savings", 70)],
+    ],
+)
+def test_dat_011_changed_summary_carries_the_current_one(
+    ledger: FakeLedger, confirmed: list[DepositLine]
+):
+    error = refuse(ledger, SummaryChanged, confirmed=confirmed)
+    assert error.current == tuple(LEGO_AND_SAVINGS)
+
+
+def test_dat_011_changed_balance_needs_no_new_confirmation(ledger: FakeLedger):
+    ledger.change("savings", balance_halers=5)
+    deposit(ledger)
+    assert len(ledger.planned) == 2
+
+
+def test_dat_011_inadmissible_deposit_is_not_offered_for_confirmation(ledger: FakeLedger):
+    ledger.change("lego", balance_halers=MAX_MONEY_HALERS)
+    assert refuse(ledger, MoneyLimitExceeded, confirmed=[]).envelope_id == "lego"
+    ledger.change("lego", archived=True)
+    assert refuse(ledger, EnvelopeArchived, confirmed=[]).envelope_id == "lego"
+    ledger.change("lego", profile_archived=True)
+    assert refuse(ledger, ProfileArchived, confirmed=[]).profile_id == "eva"

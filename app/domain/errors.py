@@ -99,6 +99,22 @@ class MoneyLimitExceeded(DomainError):
         self.envelope_id = envelope_id
 
 
+class AllocationExceedsTotal(DomainError):
+    """The parts of a deposit add up to `excess_halers` more than its total (OPR-002)."""
+
+    def __init__(self, *, excess_halers: int) -> None:
+        super().__init__(excess_halers)
+        self.excess_halers = excess_halers
+
+
+class EnvelopeOfAnotherProfile(DomainError):
+    """The envelope belongs to another child than the operation (DAT-010)."""
+
+    def __init__(self, *, envelope_id: str) -> None:
+        super().__init__(envelope_id)
+        self.envelope_id = envelope_id
+
+
 class InvalidRequestToken(DomainError):
     """The request token does not verify; the reason is deliberately not given (TIM-018)."""
 

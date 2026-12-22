@@ -38,6 +38,11 @@ def require_positive_amount(halers: int) -> int:
     return _require_range(halers, 1)
 
 
+def require_non_negative_amount(halers: int) -> int:
+    """Return the amount if it is from 0 to the maximum (DAT-015, OPR-005)."""
+    return _require_range(halers, 0)
+
+
 def require_signed_amount(halers: int) -> int:
     """Return the amount if it is non-zero and its size is within the maximum (DAT-015)."""
     if halers == 0:
