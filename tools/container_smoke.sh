@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Start deploy/compose.yaml under Podman or Docker and check /healthz, the UID and the healthcheck.
+# Start deploy/compose.yaml under Podman or Docker and check /healthz, the UID, the
+# healthcheck, the migrated database and a restart on the same volume.
 # Usage: make container-smoke [CONTAINER=podman|docker] [COMPOSE="podman-compose"]
 set -euo pipefail
 
@@ -41,18 +42,35 @@ healthy() {
   fi
 }
 
-ok=0
-for _ in $(seq 1 30); do
-  if healthy; then
-    ok=1
-    break
-  fi
-  sleep 2
-done
-[ "$ok" = 1 ] || fail "container not healthy"
+wait_healthy() {
+  for _ in $(seq 1 30); do
+    if healthy; then
+      return 0
+    fi
+    sleep 2
+  done
+  fail "container not healthy $1"
+}
+
+# Fails when the entrypoint did not migrate /data/db.sqlite3.
+# mode=rw: never create the file by checking it.
+has_app_state() {
+  "$engine" exec "$container" python -c "import sqlite3; sqlite3.connect('file:/data/db.sqlite3?mode=rw', uri=True).execute('SELECT * FROM app_state')"
+}
+
+wait_healthy "after the first start"
 
 body=$(curl -fsS -H 'Host: localhost' "http://127.0.0.1:$MFB_PORT/healthz")
 [ "$body" = ok ] || fail "/healthz returned '$body', expected 'ok'"
 uid=$("$engine" exec "$container" id -u)
 [ "$uid" != 0 ] || fail "process runs as root"
+has_app_state || fail "/data/db.sqlite3 has no app_state table"
+
+# Leave a mark in the database to prove that the restart keeps it.
+"$engine" exec "$container" python -c "import sqlite3; db = sqlite3.connect('/data/db.sqlite3'); db.execute('CREATE TABLE smoke_mark (x)'); db.commit()"
+"$engine" restart "$container" >/dev/null
+wait_healthy "after a restart"
+has_app_state || fail "app_state is gone after a restart"
+"$engine" exec "$container" python -c "import sqlite3; sqlite3.connect('/data/db.sqlite3').execute('SELECT * FROM smoke_mark')" ||
+  fail "the restart did not keep the database"
 echo "container-smoke ($engine): ok (uid $uid)"
