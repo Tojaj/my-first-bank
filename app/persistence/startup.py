@@ -38,11 +38,29 @@ class StartupResult:
     findings: tuple[Finding, ...] = ()
 
 
+# Whether the last check in this process passed. `is_ready` alone does not prove that: if the
+# database refuses the write that withdraws it, it stays true from the previous run.
+_passed_in_this_process = False
+
+
+def startup_check_passed() -> bool:
+    """Whether the last startup check of this very process passed; writes require it."""
+    return _passed_in_this_process
+
+
 def run_startup_check() -> StartupResult:
     """Check the ledger and set `is_ready` to the outcome; bank data is only read.
 
     A database error is logged, not raised, so that the server can start and show the state.
     """
+    global _passed_in_this_process
+    _passed_in_this_process = False
+    result = _check_and_store()
+    _passed_in_this_process = result.status is StartupStatus.PASSED
+    return result
+
+
+def _check_and_store() -> StartupResult:
     findings: list[Finding] = []
     try:
         ensure_app_state()

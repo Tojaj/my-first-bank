@@ -1,0 +1,49 @@
+"""The only way to change the bank, as the domain services see it (DAT-017)."""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from domain.ledger import LedgerView, PlannedItem, PostedOperation
+from domain.requests import FormKind
+
+
+@dataclass(frozen=True)
+class WriteContext:
+    """What a command may use; valid only during the call, inside its transaction."""
+
+    # The one time of the whole request; a command must not read the clock again.
+    now_utc_ms: int
+    ledger: LedgerView
+
+
+# Returns the items to post. Must not write anything itself.
+type Plan = Callable[[WriteContext], Sequence[PlannedItem]]
+# Performs a change that posts no items and returns a small JSON object describing its result.
+type Change = Callable[[WriteContext], dict[str, Any]]
+
+
+class WriteGateway(Protocol):
+    """Runs one write at a time, each in one transaction, and each request at most once.
+
+    A repeated token returns the stored result; the plan or change is then not called. Any
+    exception means that nothing of this request was stored and its token can be used again.
+    Raises `BankNotReady`, `InvalidRequestToken`, `SettlementPending` and whatever the command
+    raises.
+    """
+
+    def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation: ...
+
+    def execute_change(self, kind: FormKind, token: str, change: Change) -> dict[str, Any]: ...
+
+
+class DueCycleSettler(Protocol):
+    """Settles interest cycles before a write (TIM-002)."""
+
+    def settle_due(self, now_utc_ms: int) -> None:
+        """Settle every cycle scheduled at or before `now_utc_ms`, or raise.
+
+        The gateway calls this while it holds its lock but outside a transaction, because each
+        cycle is stored on its own and stays settled if the write that follows is refused.
+        """
+        ...
