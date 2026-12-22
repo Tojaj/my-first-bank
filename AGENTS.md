@@ -58,5 +58,6 @@ replace or conflict with `Assisted-by`.
 - Workflow, commit types and scopes, PR rules: `CONTRIBUTING.md`.
 - Mental model and invariants: `ARCHITECTURE.md`; threats: `THREAT_MODEL.md`.
 - Rules for `app/`: `app/AGENTS.md`; for the spec: `web-spec/AGENTS.md`.
+- Playbooks: `.agents/skills/` (`tdd-slice` for each change, `open-pr` before a PR).
 - Strategy and quality gates: `docs/development-strategy.md`, `docs/engineering-environment.md`.
 - Questions: `SPEC-QUESTION` on the issue, or `@claude` on a PR.
