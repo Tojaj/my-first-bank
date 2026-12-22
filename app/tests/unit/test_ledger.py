@@ -275,6 +275,14 @@ def test_dat_010_transfer_accepted():
             [item(ItemType.TRANSFER, -300), item(ItemType.CHILD_DEPOSIT, 300, "b")],
             id="mixed with another type",
         ),
+        pytest.param(
+            [*transfer(-300, 200), item(ItemType.TRANSFER, 100, "b")],
+            id="three sides in two envelopes",
+        ),
+        pytest.param(
+            [item(ItemType.CHILD_DEPOSIT, 300, "b"), item(ItemType.TRANSFER, -300)],
+            id="mixed with the transfer last",
+        ),
     ],
 )
 def test_dat_010_transfer_shape(items: list[PlannedItem]):
