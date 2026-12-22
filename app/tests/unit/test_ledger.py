@@ -259,6 +259,10 @@ def test_dat_010_unknown_envelope_rejected():
         check_operation(FakeLedger(), [item(ItemType.CHILD_DEPOSIT, 1)])
 
 
+def test_dat_010_unknown_id_error_carries_the_id():
+    assert UnknownId(unknown_id="missing").unknown_id == "missing"
+
+
 def test_dat_010_transfer_accepted():
     check_operation(FakeLedger(envelope(balance=300), envelope("b")), transfer(-300, 300))
 
