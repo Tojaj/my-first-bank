@@ -32,9 +32,12 @@ pythonpath = ["."]
 
 [tool.coverage.run]
 source = ["mfb", "domain", "persistence", "web"]
+branch = true
 
 [tool.coverage.report]
 fail_under = 85
+# Without decimals 94.6% would be rounded up and pass the 95% limit.
+precision = 2
 
 [tool.ruff]
 target-version = "py313"

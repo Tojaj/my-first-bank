@@ -40,6 +40,7 @@ check: ## Inner loop: format, lint, types, import contracts, unit tests
 
 test: ## Full test suite with coverage (ARGS passed to pytest)
 	$(UV_RUN) pytest $(ARGS) --cov
+	$(if $(strip $(ARGS)),,$(UV_RUN) coverage report --include="domain/*" --fail-under=95)
 
 fix: ## Apply ruff format and safe lint fixes
 	$(UV_RUN) ruff format . ../tools
