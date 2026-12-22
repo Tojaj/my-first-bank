@@ -166,3 +166,51 @@ def test_dat_011_inadmissible_deposit_is_not_offered_for_confirmation(ledger: Fa
     assert refuse(ledger, EnvelopeArchived, confirmed=[]).envelope_id == "lego"
     ledger.change("lego", profile_archived=True)
     assert refuse(ledger, ProfileArchived, confirmed=[]).profile_id == "eva"
+
+
+# Bonus, withdrawal and transfer (issue #43)
+
+
+def test_opr_006_bonus_plans_one_item(ledger: FakeLedger):
+    assert LedgerService(ledger).bonus("t", "lego", 50, " Good marks ") is POSTED
+    assert ledger.requests == [(FormKind.BONUS, "t")]
+    assert ledger.planned == [PlannedItem("lego", ItemType.PARENT_BONUS, 50, "Good marks")]
+
+
+def test_opr_007_withdrawal_plans_one_negative_item(ledger: FakeLedger):
+    assert LedgerService(ledger).withdraw("t", "lego", 50, " New set ") is POSTED
+    assert ledger.requests == [(FormKind.WITHDRAWAL, "t")]
+    assert ledger.planned == [PlannedItem("lego", ItemType.WITHDRAWAL, -50, "New set")]
+
+
+def test_dat_010_transfer_plans_the_source_first(ledger: FakeLedger):
+    assert LedgerService(ledger).transfer("t", "savings", "lego", 50) is POSTED
+    assert ledger.requests == [(FormKind.TRANSFER, "t")]
+    assert ledger.planned == [
+        PlannedItem("savings", ItemType.TRANSFER, -50),
+        PlannedItem("lego", ItemType.TRANSFER, 50),
+    ]
+
+
+@pytest.mark.parametrize("amount", [0, -1, MAX_MONEY_HALERS + 1])
+def test_opr_007_amount_out_of_range_plans_nothing(ledger: FakeLedger, amount: int):
+    service = LedgerService(ledger)
+    for post in (
+        lambda: service.bonus("t", "lego", amount, ""),
+        lambda: service.withdraw("t", "lego", amount, ""),
+        # A negative amount must not move the money the other way.
+        lambda: service.transfer("t", "savings", "lego", amount),
+    ):
+        with pytest.raises(AmountOutOfRangeError) as raised:
+            post()
+        # As the parent entered it, not with the sign of the balance change.
+        assert (raised.value.amount, raised.value.minimum) == (amount, 1)
+    assert ledger.planned == []
+
+
+def test_fr3_5_long_note_of_bonus_or_withdrawal_is_refused(ledger: FakeLedger):
+    service = LedgerService(ledger)
+    for post in (service.bonus, service.withdraw):
+        with pytest.raises(TextLengthError):
+            post("t", "lego", 1, "x" * 201)
+    assert ledger.planned == []
