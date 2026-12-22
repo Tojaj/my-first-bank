@@ -47,12 +47,20 @@ def test_no_secret_is_baked_into_the_image():
     )
 
 
-def test_healthcheck_uses_stdlib_not_curl():
-    text = _dockerfile()
-    assert re.search(r"^HEALTHCHECK\s", text, flags=re.MULTILINE), "missing HEALTHCHECK"
+def test_healthcheck_is_in_compose_and_uses_stdlib_not_curl():
+    # Podman builds OCI images by default, which drop a Dockerfile HEALTHCHECK.
+    assert not re.search(r"^HEALTHCHECK\s", _dockerfile(), flags=re.MULTILINE)
+    text = _read(DEPLOY / "compose.yaml")
+    assert re.search(r"^\s+healthcheck:\s*$", text, flags=re.MULTILINE), "missing healthcheck"
     assert "/healthz" in text
     assert "urllib" in text
-    assert "curl" not in text
+    assert "curl" not in text.split("healthcheck:")[1]
+
+
+def test_compose_restarts_after_reboot_under_podman():
+    # podman-restart.service only picks up restart-policy=always on some versions.
+    text = _read(DEPLOY / "compose.yaml")
+    assert re.search(r"^\s+restart: always\s*$", text, flags=re.MULTILINE)
 
 
 def test_single_worker_gunicorn_server():
@@ -91,7 +99,7 @@ def test_compose_has_one_service_with_volume_and_env_file():
 
 def test_compose_port_bind_address_is_configurable():
     text = _read(DEPLOY / "compose.yaml")
-    assert '"${MFB_BIND:-127.0.0.1}:8000:8000"' in text
+    assert '"${MFB_BIND:-127.0.0.1}:${MFB_PORT:-8000}:8000"' in text
 
 
 def test_env_example_lists_variables_without_values():
@@ -113,7 +121,18 @@ def test_gunicorn_is_the_only_new_runtime_dependency():
     assert names == ["django", "gunicorn"]
 
 
-def test_make_ci_runs_docker_smoke():
+def test_make_ci_runs_container_smoke():
     makefile = _read(REPO_ROOT / "Makefile")
-    assert re.search(r"^docker-smoke:.*##", makefile, flags=re.MULTILINE)
-    assert re.search(r"^ci:.*\bdocker-smoke\b", makefile, flags=re.MULTILINE)
+    assert re.search(r"^container-smoke:.*##", makefile, flags=re.MULTILINE)
+    assert re.search(r"^ci:.*\bcontainer-smoke\b", makefile, flags=re.MULTILINE)
+
+
+def test_podman_is_preferred_over_docker():
+    makefile = _read(REPO_ROOT / "Makefile")
+    assert re.search(r"^CONTAINER \?= .*command -v podman.*echo podman.*echo docker", makefile, re.M)
+
+
+def test_ci_smoke_tests_both_engines():
+    ci = _read(REPO_ROOT / ".github" / "workflows" / "ci.yaml")
+    assert re.search(r"engine: \[podman, docker\]", ci)
+    assert "make container-smoke CONTAINER=" in ci
