@@ -10,11 +10,15 @@ Domain rules stay in the specification; this file only covers *how we build*.
 One human (the owner) works asynchronously through GitHub issues and PRs. Work
 is done by three tiers of agents:
 
-| Role | Model | Does | Never does |
-|---|---|---|---|
-| Coordinator | Opus 5.5 | Slices the spec into issues, writes acceptance tests-as-contracts, reviews PRs, keeps the backlog and `docs/` current, triages `spec-question`s | Implements features (except tiny unblockers) |
-| Core implementer | Sonnet 5.5 | Domain services, ledger, interest engine, time/tick, auth, import/export | Edits the spec or schema |
-| Mechanical implementer | Haiku 5.5 | Templates, forms, CSS, i18n catalog entries, Dockerfile/CI boilerplate, docs, fixtures | Touches money, time or ledger code |
+| Role | Label | Model and effort | Does |
+| --- | --- | --- | --- |
+| Coordinator and reviewer | none | Opus 5.6 | Slices the spec into issues, writes acceptance tests-as-contracts, reviews PRs in a separate thread from the implementer, keeps the backlog and `docs/` current, triages `spec-question`s |
+| Core implementer | `tier:opus` | Opus 5.6, low | Domain, ledger, persistence, interest, time, auth, import/export |
+| Mechanical implementer | `tier:sonnet` | Sonnet 5.6, medium | Templates, forms, CSS, Czech catalog, CI, deploy boilerplate, fixtures |
+| Trivial changes | `tier:haiku` | Haiku 5.5 | Text or config edits that the issue spells out word for word |
+
+Implementers never edit the spec or schema. Only the core tier touches money,
+time or ledger code. The coordinator implements only tiny unblockers.
 
 The owner is the only merger. Agents open PRs, never merge, never push to `main`.
 
@@ -140,18 +144,20 @@ guessing. Required sections (enforced by `.github/ISSUE_TEMPLATE/task.yaml`):
 
 1. **Goal** in one sentence and the user scenario it closes.
 2. **Spec rules** cited by ID, with verbatim text pasted (context pack).
-3. **Acceptance criteria** as a checklist of observable behaviors; for Sonnet and
-   Haiku tiers the coordinator also provides the list of test cases (inputs and
-   expected outputs) so the red commit is nearly dictated.
+3. **Acceptance criteria** as a checklist of observable behaviors; for every tier
+   the coordinator also provides the list of test cases (inputs and expected
+   outputs) so the red commit is nearly dictated.
 4. **Files and boundaries**: files to create or edit, and files that must not change.
 5. **Out of scope** and **depends on** (issue links).
 6. **Definition of done**: CI green, red/green visible, no new dependency without
    approval, no TODOs left, docs updated if behavior or commands changed.
 
 Tier assignment heuristic: anything touching money, time, atomicity, auth or
-import/export is at least Sonnet and gets an Opus review; UI wiring, templates,
-catalog strings, CI and docs may be Haiku. If a Haiku PR fails review twice, the
-coordinator re-tiers the issue instead of iterating a third time.
+import/export needs `tier:opus` (Opus 5.6, low) and gets an Opus review; UI wiring,
+templates, catalog strings, CI and deploy boilerplate may be `tier:sonnet` (Sonnet
+5.6, medium); `tier:haiku` only for trivial text or config edits. If a PR fails
+review twice, the coordinator moves the issue up a tier or to a higher effort
+instead of iterating a third time.
 
 Labels: `tier:*`, `area:*` (domain, persistence, web, auth, time, io, deploy, ci),
 `ready`, `blocked`, `spec-question`, `needs-owner`.
