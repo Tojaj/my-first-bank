@@ -39,7 +39,7 @@ check: ## Inner loop: format, lint, types, import contracts, unit tests
 	$(UV_RUN) pytest tests/unit -q
 
 test: ## Full test suite with coverage (ARGS passed to pytest)
-	$(UV_RUN) pytest --cov $(ARGS)
+	$(UV_RUN) pytest $(ARGS) --cov
 
 fix: ## Apply ruff format and safe lint fixes
 	$(UV_RUN) ruff format . ../tools
