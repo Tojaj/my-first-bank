@@ -12,7 +12,8 @@ env_file=$(mktemp)
 printf 'MFB_SECRET_KEY=smoke-only-throwaway\nMFB_ALLOWED_HOSTS=localhost\n' >"$env_file"
 export MFB_ENV_FILE=$env_file MFB_IMAGE=mfb:smoke MFB_PORT=18000 MFB_BIND=127.0.0.1
 
-run_compose() { "${compose[@]}" -p "$project" -f deploy/compose.yaml "$@"; }
+# Run from deploy/, as documented: podman-compose 1.3.0 fails with a relative -f path.
+run_compose() { (cd deploy && "${compose[@]}" -p "$project" "$@"); }
 
 cleanup() {
   run_compose down -v >/dev/null 2>&1 || true
