@@ -73,6 +73,13 @@ def test_single_worker_gunicorn_server():
     assert argv[-1] == "mfb.wsgi:application"
 
 
+def test_entrypoint_migrates_before_the_server_starts():
+    assert re.search(r'^ENTRYPOINT \["/srv/entrypoint\.sh"\]$', _dockerfile(), flags=re.MULTILINE)
+    script = _read(DEPLOY / "entrypoint.sh")
+    assert "set -e" in script
+    assert script.index("migrate --noinput") < script.index('exec "$@"')
+
+
 def test_dependencies_installed_from_lockfile_without_dev_group():
     text = _dockerfile()
     assert "uv sync --locked --no-dev" in text
