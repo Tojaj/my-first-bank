@@ -1,11 +1,21 @@
-"""Creating and editing profiles and envelopes (OPR-022, OPR-023)."""
+"""Creating, editing and archiving profiles and envelopes (OPR-022 to OPR-027)."""
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from domain.bank_store import EnvelopeSettings, ProfileState
-from domain.errors import BankNotActivated, EnvelopeArchived, ProfileArchived, SummaryChanged
+from domain.bank_store import EnvelopeSettings, OpenRule, ProfileState, TerminationReason
+from domain.errors import (
+    BalanceNotZero,
+    BankNotActivated,
+    DefaultEnvelopeProtected,
+    EnvelopeArchived,
+    NotArchived,
+    ProfileArchived,
+    SummaryChanged,
+)
 from domain.gateway import WriteContext, WriteGateway
+from domain.ledger import EnvelopeState
 from domain.money import require_positive_amount
 from domain.requests import FormKind
 from domain.text import clean_name, clean_note
@@ -82,6 +92,69 @@ class BankService:
 
         self._gateway.execute_change(FormKind.EDIT_ENVELOPE, token, change)
 
+    # Archiving ends matching rules for good. `confirmed_rule_ids` are the rules that the parent
+    # was told will end: every rule without a recorded end (`BankStore.open_rule`), also one that
+    # has expired since, because it ends either way.
+
+    def archive_envelope(
+        self, token: str, envelope_id: str, confirmed_rule_ids: frozenset[str]
+    ) -> None:
+        """Put away an empty envelope and end its matching rule (OPR-024, OPR-025)."""
+
+        def change(context: WriteContext) -> dict[str, Any]:
+            envelope = _require_active_envelope(context, envelope_id)
+            if envelope.is_default:
+                raise DefaultEnvelopeProtected(envelope_id=envelope_id)
+            _require_empty([envelope])
+            _end_rules(
+                context, [envelope_id], confirmed_rule_ids, TerminationReason.ARCHIVED_ENVELOPE
+            )
+            context.bank.set_envelope_archived(envelope_id, archived=True)
+            return {}
+
+        self._gateway.execute_change(FormKind.ARCHIVE_ENVELOPE, token, change)
+
+    def restore_envelope(self, token: str, envelope_id: str) -> None:
+        """Bring back an archived envelope; its ended rules stay ended (OPR-025)."""
+
+        def change(context: WriteContext) -> dict[str, Any]:
+            envelope = context.ledger.envelope(envelope_id)
+            _require_active_profile(context, envelope.profile_id)
+            if not envelope.archived:
+                raise NotArchived(active_id=envelope_id)
+            context.bank.set_envelope_archived(envelope_id, archived=False)
+            return {}
+
+        self._gateway.execute_change(FormKind.RESTORE_ENVELOPE, token, change)
+
+    def archive_profile(
+        self, token: str, profile_id: str, confirmed_rule_ids: frozenset[str]
+    ) -> None:
+        """Put away a child without money and end all its matching rules (OPR-026, OPR-027)."""
+
+        def change(context: WriteContext) -> dict[str, Any]:
+            _require_active_profile(context, profile_id)
+            envelope_ids = context.bank.envelope_ids(profile_id)
+            _require_empty(context.ledger.envelope(envelope_id) for envelope_id in envelope_ids)
+            _end_rules(
+                context, envelope_ids, confirmed_rule_ids, TerminationReason.ARCHIVED_PROFILE
+            )
+            context.bank.set_profile_archived(profile_id, archived=True)
+            return {}
+
+        self._gateway.execute_change(FormKind.ARCHIVE_PROFILE, token, change)
+
+    def restore_profile(self, token: str, profile_id: str) -> None:
+        """Bring back an archived child; separately archived envelopes stay archived (OPR-027)."""
+
+        def change(context: WriteContext) -> dict[str, Any]:
+            if not context.bank.profile(profile_id).archived:
+                raise NotArchived(active_id=profile_id)
+            context.bank.set_profile_archived(profile_id, archived=False)
+            return {}
+
+        self._gateway.execute_change(FormKind.RESTORE_PROFILE, token, change)
+
 
 def _require_activated(context: WriteContext) -> None:
     if not context.bank.is_activated():
@@ -95,12 +168,42 @@ def _require_active_profile(context: WriteContext, profile_id: str) -> ProfileSt
     return profile
 
 
-def _require_active_envelope(context: WriteContext, envelope_id: str) -> None:
+def _require_active_envelope(context: WriteContext, envelope_id: str) -> EnvelopeState:
     envelope = context.ledger.envelope(envelope_id)
     if envelope.profile_archived:
         raise ProfileArchived(profile_id=envelope.profile_id)
     if envelope.archived:
         raise EnvelopeArchived(envelope_id=envelope_id)
+    return envelope
+
+
+def _require_empty(envelopes: Iterable[EnvelopeState]) -> None:
+    balances = {
+        envelope.id: envelope.balance_halers for envelope in envelopes if envelope.balance_halers
+    }
+    if balances:
+        raise BalanceNotZero(balances_halers=balances)
+
+
+def _end_rules(
+    context: WriteContext,
+    envelope_ids: Iterable[str],
+    confirmed_rule_ids: frozenset[str],
+    reason: TerminationReason,
+) -> None:
+    """End the open rules of the envelopes, if they are the ones that the parent confirmed."""
+    found = (context.bank.open_rule(envelope_id) for envelope_id in envelope_ids)
+    rules = [rule for rule in found if rule is not None]
+    _require_unchanged(confirmed_rule_ids, frozenset(rule.id for rule in rules))
+    for rule in rules:
+        expired = _has_expired(rule, context.now_utc_ms)
+        context.bank.end_rule(
+            rule.id, TerminationReason.EXPIRED if expired else reason, context.now_utc_ms
+        )
+
+
+def _has_expired(rule: OpenRule, now_utc_ms: int) -> bool:
+    return rule.expires_at_utc_ms is not None and now_utc_ms >= rule.expires_at_utc_ms
 
 
 def _require_unchanged[Value](seen: Value, current: Value) -> None:

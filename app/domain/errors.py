@@ -82,6 +82,33 @@ class ProfileArchived(DomainError):
         self.profile_id = profile_id
 
 
+class NotArchived(DomainError):
+    """The envelope or profile to restore is not archived (OPR-024, OPR-026)."""
+
+    def __init__(self, *, active_id: str) -> None:
+        super().__init__(active_id)
+        self.active_id = active_id
+
+
+class DefaultEnvelopeProtected(DomainError):
+    """The default envelope cannot be archived on its own (OPR-022)."""
+
+    def __init__(self, *, envelope_id: str) -> None:
+        super().__init__(envelope_id)
+        self.envelope_id = envelope_id
+
+
+class BalanceNotZero(DomainError):
+    """Only what holds no money can be archived (OPR-024, OPR-026).
+
+    `balances_halers` has every envelope that must be emptied first, by its ID.
+    """
+
+    def __init__(self, *, balances_halers: dict[str, int]) -> None:
+        super().__init__(balances_halers)
+        self.balances_halers = balances_halers
+
+
 class InsufficientFunds(DomainError):
     """The operation would make an envelope balance negative (DAT-006)."""
 
