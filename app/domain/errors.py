@@ -113,3 +113,18 @@ class SettlementPending(DomainError):
     def __init__(self, *, scheduled_for_utc_ms: int) -> None:
         super().__init__(scheduled_for_utc_ms)
         self.scheduled_for_utc_ms = scheduled_for_utc_ms
+
+
+class BankNotActivated(DomainError):
+    """The bank has no saved settings and calendar yet, so it can hold nothing (SPR-029)."""
+
+
+class SummaryChanged(DomainError):
+    """What the parent confirmed no longer holds; `current` is what would be shown now.
+
+    The type of `current` is that of the confirmed value (OPR-029, DAT-011).
+    """
+
+    def __init__(self, *, current: object) -> None:
+        super().__init__(current)
+        self.current = current

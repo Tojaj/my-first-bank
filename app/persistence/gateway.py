@@ -12,6 +12,7 @@ from domain.errors import BankNotReady
 from domain.gateway import Change, DueCycleSettler, Plan, WriteContext
 from domain.ledger import PostedOperation
 from domain.requests import FormKind
+from persistence.bank import BankStore
 from persistence.ledger import LedgerStore
 from persistence.models import AppState, RequestResult
 from persistence.request_tokens import verify_token
@@ -39,6 +40,7 @@ class DomainWriteGateway:
         self._clock = clock
         self._settler = settler
         self._ledger = LedgerStore()
+        self._bank = BankStore()
 
     def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation:
         def post(request_id: str, context: WriteContext) -> PostedOperation:
@@ -91,7 +93,7 @@ class DomainWriteGateway:
                     request_id, original = check()
                     if original is not None:
                         return original
-                    return run(request_id, WriteContext(now, self._ledger))
+                    return run(request_id, WriteContext(now, self._ledger, self._bank))
             except IntegrityError:
                 original = find(request_id)
                 if original is None:
