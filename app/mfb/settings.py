@@ -18,12 +18,12 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("MFB_ALLOWED_HOSTS", "").split(",") if h.strip()]
 
+# django.contrib.auth, contenttypes and messages stay out until M3 chooses the user model:
+# the first `migrate` on the Pi would otherwise create auth_user, which is hard to replace.
 INSTALLED_APPS = [
-    "django.contrib.contenttypes",
     "django.contrib.sessions",
-    "django.contrib.auth",
-    "django.contrib.messages",
     "django.contrib.staticfiles",
+    "persistence.apps.PersistenceConfig",
 ]
 
 MIDDLEWARE = [
@@ -31,8 +31,6 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
-    "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -47,17 +45,30 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
-                "django.contrib.auth.context_processors.auth",
-                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
+if _db_path_from_env := os.environ.get("MFB_DB_PATH"):
+    DB_PATH = Path(_db_path_from_env)
+else:
+    DB_PATH = APP_DIR / "var" / "db.sqlite3"
+    DB_PATH.parent.mkdir(exist_ok=True)
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.environ.get("MFB_DB_PATH", str(APP_DIR / "var" / "db.sqlite3")),
+        "NAME": str(DB_PATH),
+        "OPTIONS": {
+            # Take the write lock at BEGIN: a transaction that reads first and writes later
+            # could otherwise fail with "database is locked" halfway through.
+            "transaction_mode": "IMMEDIATE",
+            # Django itself turns on PRAGMA foreign_keys (DAT-016 point 4).
+            "init_command": "PRAGMA journal_mode=WAL",
+        },
+        # A file, because an in-memory database cannot use WAL.
+        "TEST": {"NAME": str(DB_PATH.with_name(f"test_{DB_PATH.name}"))},
     }
 }
 

@@ -44,6 +44,9 @@ flowchart LR
 - `web/` only parses input and calls domain services; it never touches models directly.
 - `domain/` holds rules, formulas and the `Clock`. It is the only place money and time logic lives.
 - `persistence/` owns models and the gateway; it must not import `web`.
+- SQLite runs in WAL mode with foreign keys on, and transactions start with `BEGIN IMMEDIATE`
+  (DAT-016). `app_state` and `request_results` are local to the server: not part of the ledger or
+  of an export (DAT-017).
 - The tick runs in the same process, shares the gateway and respects `isReady` (TIM-021).
 - Trust boundaries and controls are in [THREAT_MODEL.md](THREAT_MODEL.md).
 
@@ -59,7 +62,9 @@ settle due cycles oldest first, each in its own transaction with `cycleId` as id
 `scheduledFor` is due and after the latest completed cycle (TIM-010, TIM-021). Errors are logged
 and retried next tick.
 
-**Startup.** Set `isReady=false`, run the startup check, reconcile due cycles, then set
+**Startup.** `deploy/entrypoint.sh` applies the Django migrations before the server starts. A failed
+migration stops the container with the error in its log and never deletes or recreates the database
+(SPR-031). Then the app sets `isReady=false`, runs the startup check, reconciles due cycles and sets
 `isReady=true` (DAT-012, DAT-017).
 
 **Export and import.** Export is a ZIP with `data.json` and `manifest.json` (SHA-256), no
@@ -75,7 +80,7 @@ one transaction and replaces `tokenKey` (SPR-001, SPR-025, SPR-026, TIM-018).
 | `app/tests/{unit,integration,e2e,contract,scenarios}` | Tests by layer; names carry rule IDs |
 | `web-spec/` | Normative spec, JSON schema, fixtures, validator (protected path) |
 | `tools/` | `spec_rule.py` prints one rule, `rule_coverage.py` lists untested rules |
-| `deploy/` | Dockerfile, compose, env example (M0) |
+| `deploy/` | Dockerfile, entrypoint (migrations), compose, env example |
 | `docs/` | ADRs, development strategy, engineering environment |
 | `Makefile` | The only gate interface: `make check`, `make test`, `make ci` |
 

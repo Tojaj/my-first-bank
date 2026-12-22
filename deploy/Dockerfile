@@ -35,6 +35,7 @@ RUN groupadd --system --gid 10001 mfb \
     && chown mfb:mfb /data
 
 COPY --from=builder /srv/app /srv/app
+COPY deploy/entrypoint.sh /srv/entrypoint.sh
 WORKDIR /srv/app
 
 VOLUME /data
@@ -43,4 +44,6 @@ USER 10001
 
 # The health check is in compose.yaml: Podman drops HEALTHCHECK from OCI images.
 
+# Applies migrations, then runs CMD.
+ENTRYPOINT ["/srv/entrypoint.sh"]
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "1", "mfb.wsgi:application"]
