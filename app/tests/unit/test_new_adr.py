@@ -45,7 +45,7 @@ def test_file_has_front_matter_then_title_and_adr_sections(tmp_path):
     path = new_adr.create_adr("Use X for Y", adr_dir)
     text = path.read_text(encoding="utf-8")
     assert text.startswith("---\n")
-    assert text.splitlines()[4] == "# Use X for Y"
+    assert text.splitlines()[5] == "# Use X for Y"
     assert "## Considered Options" in text
     assert "## Consequences" in text
 
@@ -68,13 +68,13 @@ def test_new_adr_has_optional_references_section_after_consequences(tmp_path):
     assert "## References" in text
     assert text.index("## Consequences") < text.index("## References")
     references_comment = text[text.index("## References") :]
-    assert "delete" in references_comment
+    assert "Delete" in references_comment
 
 
 def test_title_whitespace_is_collapsed_in_heading(tmp_path):
     adr_dir = _adr_dir(tmp_path)
     path = new_adr.create_adr("  Use   X\tfor Y  ", adr_dir)
-    assert path.read_text(encoding="utf-8").splitlines()[4] == "# Use X for Y"
+    assert path.read_text(encoding="utf-8").splitlines()[5] == "# Use X for Y"
 
 
 def test_existing_file_is_never_overwritten(tmp_path):
