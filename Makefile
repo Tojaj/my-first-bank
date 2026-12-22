@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor check test fix spec rule new-adr container-smoke ci
+.PHONY: help setup doctor check test fix spec rule new-adr container-smoke mutation ci
 
 UV_RUN := cd app && uv run
 
@@ -57,6 +57,12 @@ rule: ## Print one spec rule: make rule ID=OPR-011
 new-adr: ## Create the next numbered ADR: make new-adr TITLE="Use X for Y"
 	@test -n "$(TITLE)" || { echo 'usage: make new-adr TITLE="Use X for Y"'; exit 2; }
 	python3 tools/new_adr.py "$(TITLE)"
+
+mutation: ## Mutation tests of domain/ with its unit tests; survivors are listed, not failed
+	rm -rf app/mutants
+	$(UV_RUN) mutmut run
+	$(UV_RUN) mutmut export-cicd-stats
+	$(UV_RUN) mutmut results
 
 container-smoke: ## Run compose.yaml with Podman or Docker (CONTAINER=), check /healthz and UID
 	CONTAINER="$(CONTAINER)" COMPOSE="$(COMPOSE)" tools/container_smoke.sh

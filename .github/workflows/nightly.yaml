@@ -1,0 +1,59 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mutation:
+    name: mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install locked dependencies
+        working-directory: app
+        run: uv sync --locked
+      - name: Mutation tests of the domain core
+        run: make mutation
+      - name: Summarize killed and surviving mutants
+        working-directory: app
+        run: |
+          set -euo pipefail
+          stats=mutants/mutmut-cicd-stats.json
+          {
+            echo "## Mutation tests of domain/"
+            jq -r 'to_entries[] | "- \(.key): \(.value)"' "$stats"
+            echo
+            echo "### Mutants not killed"
+            echo '```'
+            uv run mutmut results
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Survivors are information. A run that killed nothing did not test anything.
+          jq -e '.killed > 0' "$stats" > /dev/null || { echo "::error::No mutant was killed"; exit 1; }
+      - name: Spec rules without tests
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: |
+          set -euo pipefail
+          {
+            echo "## Spec rules without tests"
+            echo '```'
+            uv run python ../tools/rule_coverage.py
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

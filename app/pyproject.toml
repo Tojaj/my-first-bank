@@ -19,6 +19,7 @@ dev = [
     "import-linter",
     "jsonschema==4.26.0",
     "django-stubs>=6.1.3,<6.2",
+    "mutmut==3.10.0",
 ]
 
 [tool.uv]
@@ -74,3 +75,23 @@ name = "persistence does not import web"
 type = "forbidden"
 source_modules = ["persistence"]
 forbidden_modules = ["web"]
+
+# Mutation tests of the domain core (make mutation, nightly.yaml).
+[tool.mutmut]
+source_paths = ["domain/"]
+# Unit tests of the domain only: the other unit tests check files outside app/, which
+# mutmut does not copy. test_mutation_setup.py keeps this list complete.
+pytest_add_cli_args_test_selection = [
+    "tests/unit/test_clock.py",
+    "tests/unit/test_ledger.py",
+    "tests/unit/test_money.py",
+    "tests/unit/test_requests.py",
+    "tests/unit/test_text.py",
+]
+# This one reads web-spec/, outside app/. It checks enum values, which mutmut does not mutate.
+pytest_add_cli_args = [
+    "--deselect=tests/unit/test_ledger.py::test_sch_005_enum_values_match_the_backup_schema",
+]
+# Django settings load during test collection, so their packages are copied too. Without
+# manage.py pytest-django would find the one in app/ and import the unmutated domain.
+also_copy = ["manage.py", "mfb/", "persistence/", "web/"]
