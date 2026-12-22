@@ -101,3 +101,15 @@ class MoneyLimitExceeded(DomainError):
 
 class InvalidRequestToken(DomainError):
     """The request token does not verify; the reason is deliberately not given (TIM-018)."""
+
+
+class BankNotReady(DomainError):
+    """The startup check has not passed, so the bank is read-only (DAT-014, DAT-017)."""
+
+
+class SettlementPending(DomainError):
+    """An interest cycle is due and must be settled before any other change (TIM-002)."""
+
+    def __init__(self, *, scheduled_for_utc_ms: int) -> None:
+        super().__init__(scheduled_for_utc_ms)
+        self.scheduled_for_utc_ms = scheduled_for_utc_ms

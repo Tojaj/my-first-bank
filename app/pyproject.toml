@@ -76,6 +76,14 @@ type = "forbidden"
 source_modules = ["persistence"]
 forbidden_modules = ["web"]
 
+[[tool.importlinter.contracts]]
+name = "web does not import the models"
+type = "forbidden"
+source_modules = ["web"]
+forbidden_modules = ["persistence.models"]
+# Through a service or the gateway it does, and may.
+allow_indirect_imports = true
+
 # Mutation tests of the domain core (make mutation, nightly.yaml).
 [tool.mutmut]
 source_paths = ["domain/"]

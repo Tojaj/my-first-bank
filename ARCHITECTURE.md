@@ -53,9 +53,16 @@ flowchart LR
 ## Key flows
 
 **A parent write.** Form carries a signed token, the view calls a domain service, the service
-asks the gateway to run one transaction: verify `isReady`, token, permissibility and money limits
-(DAT-015), settle due cycles first (TIM-002), append items, store the result. Repeating the request
-returns the stored result (TIM-018).
+passes a plan (items to post) or a change to the gateway (`domain/gateway.py`, implemented in
+`persistence/gateway.py`). Under one process-wide lock the gateway:
+
+1. reads the clock once; that time decides what is due and becomes the time of posting;
+2. verifies readiness (`isReady` and a startup check passed in this process) and the token, and
+   returns the stored result of a repeated request (TIM-018);
+3. settles due cycles, each in its own transaction (TIM-002). Until the interest engine exists,
+   `persistence/settlement.py` refuses the write instead;
+4. in one new transaction repeats step 2, checks permissibility and money limits (DAT-015), and
+   stores the change with its result.
 
 **The tick.** Every minute, at start and before each write: load the plan from the database,
 settle due cycles oldest first, each in its own transaction with `cycleId` as identity, only when
