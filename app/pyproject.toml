@@ -45,6 +45,8 @@ select = ["E", "F", "I", "B", "UP", "SIM", "C4", "PT", "DJ", "RUF", "S"]
 [tool.ruff.lint.per-file-ignores]
 # Assertions are how pytest tests express expectations.
 "tests/**" = ["S101"]
+# Django generates migrations with plain class attributes.
+"persistence/migrations/**" = ["RUF012"]
 
 [tool.pyright]
 include = ["domain", "mfb", "persistence", "web", "tests", "../tools"]
@@ -52,6 +54,9 @@ extraPaths = ["../tools"]
 pythonVersion = "3.13"
 typeCheckingMode = "basic"
 strict = ["domain"]
+# Django ships no type stubs, and types guessed from its source are wrong for models
+# (`objects` is unknown, a CharField value is not a str). Treat untyped libraries as Any.
+useLibraryCodeForTypes = false
 
 [tool.importlinter]
 root_packages = ["mfb", "domain", "persistence", "web"]

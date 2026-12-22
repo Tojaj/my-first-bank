@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -7,14 +8,14 @@ APP_DIR = Path(__file__).resolve().parents[2]
 
 
 def _settings_value(
-    expr: str, env: dict[str, str] | None = None
+    expr: str, env: dict[str, str] | None = None, app_dir: Path = APP_DIR
 ) -> subprocess.CompletedProcess[str]:
     clean = {k: v for k, v in os.environ.items() if not k.startswith("MFB_")}
     clean["DJANGO_SETTINGS_MODULE"] = "mfb.settings"
     clean.update(env or {})
     return subprocess.run(  # noqa: S603
         [sys.executable, "-c", f"from django.conf import settings; print({expr})"],
-        cwd=APP_DIR,
+        cwd=app_dir,
         env=clean,
         capture_output=True,
         text=True,
@@ -41,6 +42,26 @@ def test_db_path_from_env():
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == "/tmp/x.sqlite3"  # noqa: S108
+
+
+def test_default_db_directory_is_created(tmp_path: Path):
+    # Run a copy, so that the developer's own app/var stays untouched.
+    shutil.copytree(APP_DIR / "mfb", tmp_path / "mfb")
+    result = _settings_value(
+        "settings.DATABASES['default']['NAME']", {"MFB_SECRET_KEY": "x"}, app_dir=tmp_path
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == str(tmp_path / "var" / "db.sqlite3")
+    assert (tmp_path / "var").is_dir()
+
+
+def test_test_database_is_a_file_next_to_the_dev_database():
+    result = _settings_value(
+        "settings.DATABASES['default']['TEST']['NAME']",
+        {"MFB_SECRET_KEY": "x", "MFB_DB_PATH": "/tmp/x.sqlite3"},  # noqa: S108
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "/tmp/test_x.sqlite3"  # noqa: S108
 
 
 def test_allowed_hosts_from_env():
