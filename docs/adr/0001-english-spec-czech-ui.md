@@ -1,3 +1,8 @@
+---
+status: accepted
+date: 2026-12-21
+---
+
 # English is the normative specification language; the UI language is Czech
 
 The specification is maintained in English as the single normative source

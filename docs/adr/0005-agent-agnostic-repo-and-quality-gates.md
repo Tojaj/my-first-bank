@@ -1,3 +1,8 @@
+---
+status: accepted
+date: 2026-12-21
+---
+
 # The repository is agent-agnostic; quality gates are tool-enforced
 
 Agent guidance lives in `AGENTS.md` and `.agents/skills/` (vendor files only

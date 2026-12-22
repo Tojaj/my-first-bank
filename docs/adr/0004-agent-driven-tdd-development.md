@@ -1,3 +1,8 @@
+---
+status: accepted
+date: 2026-12-21
+---
+
 # Development is agent-driven, test-first and issue-based
 
 Implementation is done by cheaper agents working on small GitHub issues written
