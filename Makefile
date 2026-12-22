@@ -1,7 +1,13 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor check test fix spec rule docker-smoke ci
+.PHONY: help setup doctor check test fix spec rule new-adr container-smoke ci
 
 UV_RUN := cd app && uv run
+
+# Podman is preferred; Docker is used when Podman is absent.
+CONTAINER ?= $(shell command -v podman >/dev/null 2>&1 && echo podman || echo docker)
+# `podman compose` would hand over to docker-compose where both are installed, so use
+# podman-compose directly when it is there.
+COMPOSE ?= $(if $(filter podman,$(CONTAINER)),$(shell command -v podman-compose >/dev/null 2>&1 && echo podman-compose || echo podman compose),docker compose)
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/'
@@ -51,24 +57,8 @@ new-adr: ## Create the next numbered ADR: make new-adr TITLE="Use X for Y"
 	@test -n "$(TITLE)" || { echo 'usage: make new-adr TITLE="Use X for Y"'; exit 2; }
 	python3 tools/new_adr.py "$(TITLE)"
 
-docker-smoke: ## Build the image, run it, check /healthz, UID and the healthcheck
-	@set -eu; \
-	name=mfb-smoke; port=18000; \
-	trap 'docker stop $$name >/dev/null 2>&1 || true' EXIT; \
-	docker build -f deploy/Dockerfile -t mfb:smoke .; \
-	docker run -d --rm --name $$name -e MFB_SECRET_KEY=smoke-only-throwaway \
-	  -e MFB_ALLOWED_HOSTS=localhost -p 127.0.0.1:$$port:8000 mfb:smoke >/dev/null; \
-	for i in $$(seq 1 30); do \
-	  status=$$(docker inspect -f '{{.State.Health.Status}}' $$name); \
-	  [ "$$status" = healthy ] && break; sleep 2; \
-	done; \
-	[ "$$(docker inspect -f '{{.State.Health.Status}}' $$name)" = healthy ] \
-	  || { echo "docker-smoke: container not healthy"; docker logs $$name; exit 1; }; \
-	body=$$(curl -fsS -H 'Host: localhost' http://127.0.0.1:$$port/healthz); \
-	[ "$$body" = ok ] || { echo "docker-smoke: /healthz returned '$$body', expected 'ok'"; exit 1; }; \
-	uid=$$(docker exec $$name id -u); \
-	[ "$$uid" != 0 ] || { echo "docker-smoke: process runs as root"; exit 1; }; \
-	echo "docker-smoke: ok (uid $$uid)"
+container-smoke: ## Run compose.yaml with Podman or Docker (CONTAINER=), check /healthz and UID
+	CONTAINER="$(CONTAINER)" COMPOSE="$(COMPOSE)" tools/container_smoke.sh
 
-ci: check test spec docker-smoke ## Everything CI runs
+ci: check test spec container-smoke ## Everything CI runs
 	pre-commit run --all-files

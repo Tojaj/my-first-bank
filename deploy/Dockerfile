@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 #
 # One image for the Raspberry Pi 5 (linux/arm64). The base image is pinned by the
-# multi-arch index digest; refresh it deliberately with `docker buildx imagetools inspect`.
+# multi-arch index digest; refresh it deliberately with
+# `skopeo inspect --raw docker://docker.io/library/python:3.13-slim | sha256sum`.
 # Secrets are never built in: MFB_SECRET_KEY comes from the runtime environment only.
 
 FROM python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS builder
@@ -40,8 +41,6 @@ VOLUME /data
 EXPOSE 8000
 USER 10001
 
-# Host header must be allowed by MFB_ALLOWED_HOSTS (see deploy/env.example).
-HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
-    CMD ["python", "-c", "import sys, urllib.request as r; q = r.Request('http://127.0.0.1:8000/healthz', headers={'Host': 'localhost'}); sys.exit(0 if r.urlopen(q, timeout=4).read() == b'ok' else 1)"]
+# The health check is in compose.yaml: Podman drops HEALTHCHECK from OCI images.
 
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "1", "mfb.wsgi:application"]

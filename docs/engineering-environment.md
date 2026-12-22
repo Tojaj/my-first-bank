@@ -24,7 +24,7 @@ environments and the lockfile are managed with `uv`. CI runs exactly the same ta
 | `make test` | Full test suite with coverage | minutes |
 | `make fix` | Apply auto-fixes (ruff format and safe lint fixes) | seconds |
 | `make spec` | Both spec validators plus rule-ID/test traceability report | seconds |
-| `make ci` | Everything CI runs: `check`, `test`, `spec`, architecture, Docker smoke | minutes |
+| `make ci` | Everything CI runs: `check`, `test`, `spec`, architecture, container smoke (Podman or Docker) | minutes |
 | `make rule ID=OPR-011` | Print one rule from the spec (wraps `tools/spec_rule.py`) | seconds |
 | `make new-adr TITLE=...` | Scaffold an ADR with the next number | seconds |
 

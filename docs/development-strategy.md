@@ -129,7 +129,7 @@ Test strategy by layer:
 CI gates (GitHub Actions, required on `main`): ruff check+format, type check
 (pyright, strict, on `domain/`), pytest with coverage (domain core ≥ 95%
 lines and branches, rest ≥ 85%), the spec validator, pre-commit, gitleaks,
-Docker build smoke. Mutation testing (mutmut) on `domain/` runs nightly and is
+container smoke test (Podman and Docker). Mutation testing (mutmut) on `domain/` runs nightly and is
 reviewed by the coordinator; it is how we detect tests that agents wrote to pass
 rather than to protect.
 
