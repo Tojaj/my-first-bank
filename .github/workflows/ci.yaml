@@ -74,6 +74,18 @@ jobs:
       - name: Test suite with coverage
         run: make test
 
+  dependency-review:
+    name: dependency-review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+
   spec:
     name: spec
     runs-on: ubuntu-latest
@@ -161,7 +173,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [lint, type-check, tests, spec, docker-smoke, commit-messages, pr-title]
+    needs: [lint, type-check, tests, spec, docker-smoke, dependency-review, commit-messages, pr-title]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -171,17 +183,18 @@ jobs:
       TESTS: ${{ needs.tests.result }}
       SPEC: ${{ needs.spec.result }}
       DOCKER_SMOKE: ${{ needs.docker-smoke.result }}
+      DEPENDENCY_REVIEW: ${{ needs.dependency-review.result }}
       COMMIT_MESSAGES: ${{ needs.commit-messages.result }}
       PR_TITLE: ${{ needs.pr-title.result }}
     steps:
       - name: Fail unless every job succeeded or was skipped
         run: |
           status=0
-          for result in "$LINT" "$TYPE_CHECK" "$TESTS" "$SPEC" "$DOCKER_SMOKE" "$COMMIT_MESSAGES" "$PR_TITLE"; do
+          for result in "$LINT" "$TYPE_CHECK" "$TESTS" "$SPEC" "$DOCKER_SMOKE" "$DEPENDENCY_REVIEW" "$COMMIT_MESSAGES" "$PR_TITLE"; do
             case "$result" in
               success|skipped) ;;
               *) status=1 ;;
             esac
           done
-          echo "lint=$LINT type-check=$TYPE_CHECK tests=$TESTS spec=$SPEC docker-smoke=$DOCKER_SMOKE commit-messages=$COMMIT_MESSAGES pr-title=$PR_TITLE"
+          echo "lint=$LINT type-check=$TYPE_CHECK tests=$TESTS spec=$SPEC docker-smoke=$DOCKER_SMOKE dependency-review=$DEPENDENCY_REVIEW commit-messages=$COMMIT_MESSAGES pr-title=$PR_TITLE"
           exit $status
