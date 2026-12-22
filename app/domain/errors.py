@@ -97,3 +97,7 @@ class MoneyLimitExceeded(DomainError):
     def __init__(self, *, envelope_id: str) -> None:
         super().__init__(envelope_id)
         self.envelope_id = envelope_id
+
+
+class InvalidRequestToken(DomainError):
+    """The request token does not verify; the reason is deliberately not given (TIM-018)."""
