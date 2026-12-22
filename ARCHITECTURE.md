@@ -64,8 +64,11 @@ and retried next tick.
 
 **Startup.** `deploy/entrypoint.sh` applies the Django migrations before the server starts. A failed
 migration stops the container with the error in its log and never deletes or recreates the database
-(SPR-031). Then the app sets `isReady=false`, runs the startup check, reconciles due cycles and sets
-`isReady=true` (DAT-012, DAT-017).
+(SPR-031). Then `mfb/wsgi.py` runs `persistence/startup.py` once per process: it commits
+`isReady=false`, checks the ledger without changing it and sets `isReady=true` only if everything
+passed (DAT-012, DAT-013). Damage (`inconsistent`) and a database error (`incomplete`) are logged
+with IDs only; the server still starts, but writes stay blocked (DAT-014). Reconciling due cycles
+before `isReady=true` (DAT-017) comes with the interest engine.
 
 **Export and import.** Export is a ZIP with `data.json` and `manifest.json` (SHA-256), no
 credentials (SPR-007, SPR-011). Import validates the whole candidate first, asks for confirmation
