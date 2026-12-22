@@ -27,7 +27,7 @@ from domain.money import MAX_MONEY_HALERS
 from domain.operations import LedgerService
 from domain.requests import FormKind
 from persistence.ledger import LedgerStore
-from persistence.models import Envelope, Item, Operation, RequestResult
+from persistence.models import Item, Operation, RequestResult
 from persistence.request_tokens import issue_token
 
 pytestmark = pytest.mark.django_db
@@ -262,8 +262,7 @@ def test_dat_010_transfer_rejections(bank: Bank):
         transfer(bank, bank.savings, bank.lego, 100_001)
     assert over_balance.value.available_halers == 100_000
     assert over_balance.value.requested_halers == 100_001
-    # Directly, because archiving comes with #45.
-    Envelope.objects.filter(pk=bank.lego).update(archived=True)
+    bank.bank.archive_envelope(bank.token(FormKind.ARCHIVE_ENVELOPE), bank.lego, frozenset())
     with pytest.raises(EnvelopeArchived) as archived:
         transfer(bank, bank.savings, bank.lego, 1)
     assert archived.value.envelope_id == bank.lego

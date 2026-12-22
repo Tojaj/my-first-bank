@@ -1,6 +1,8 @@
 """Profiles and envelopes as the domain services read and store them."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Protocol
 
 
@@ -23,10 +25,28 @@ class EnvelopeSettings:
     goal_halers: int | None = None
 
 
+class TerminationReason(StrEnum):
+    """Why a matching rule ended for good (OPR-019); values as in the backup format."""
+
+    ARCHIVED_ENVELOPE = "disabledArchivedEnvelope"
+    ARCHIVED_PROFILE = "disabledArchivedProfile"
+    EXPIRED = "expired"
+
+
+@dataclass(frozen=True)
+class OpenRule:
+    """A matching rule without a recorded end. It may have expired already (OPR-019 point 4)."""
+
+    id: str
+    # None: no end. The rule holds only before this instant (OPR-013).
+    expires_at_utc_ms: int | None
+
+
 class BankStore(Protocol):
     """Stores what it is given; the services check the rules first.
 
-    Every method that takes an ID raises `UnknownId` if there is no such profile or envelope.
+    Every method that takes an ID raises `UnknownId` if there is no such profile, envelope
+    or rule.
     Whether an envelope is archived is in `LedgerView.envelope`.
     """
 
@@ -49,3 +69,21 @@ class BankStore(Protocol):
     def rename_profile(self, profile_id: str, name: str) -> None: ...
 
     def update_envelope(self, envelope_id: str, settings: EnvelopeSettings) -> None: ...
+
+    def envelope_ids(self, profile_id: str) -> Sequence[str]:
+        """Return the IDs of all envelopes of a child, archived ones included."""
+        ...
+
+    def set_profile_archived(self, profile_id: str, *, archived: bool) -> None:
+        """Change only the profile; its envelopes keep their own state (OPR-027)."""
+        ...
+
+    def set_envelope_archived(self, envelope_id: str, *, archived: bool) -> None: ...
+
+    def open_rule(self, envelope_id: str) -> OpenRule | None:
+        """Return the only rule of the envelope without a recorded end, if there is one."""
+        ...
+
+    def end_rule(self, matching_id: str, reason: TerminationReason, now_utc_ms: int) -> None:
+        """End an open rule for good. A rule that has ended is unknown here (OPR-019)."""
+        ...

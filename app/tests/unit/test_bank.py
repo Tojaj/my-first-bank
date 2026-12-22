@@ -7,13 +7,16 @@ from typing import Any
 import pytest
 
 from domain.bank import BankService, NewProfile
-from domain.bank_store import EnvelopeSettings, ProfileState
+from domain.bank_store import EnvelopeSettings, OpenRule, ProfileState, TerminationReason
 from domain.errors import (
     AmountOutOfRangeError,
+    BalanceNotZero,
     BankNotActivated,
     ControlCharacterError,
+    DefaultEnvelopeProtected,
     DomainError,
     EnvelopeArchived,
+    NotArchived,
     ProfileArchived,
     SummaryChanged,
     TextLengthError,
@@ -24,6 +27,7 @@ from domain.ledger import EnvelopeState, PostedOperation
 from domain.requests import FormKind
 
 LEGO = EnvelopeSettings("Lego", "Castle", 50_000)
+NOW = 1_000
 
 
 class FakeBank:
@@ -34,6 +38,9 @@ class FakeBank:
         self.profiles: dict[str, ProfileState] = {}
         self.settings: dict[str, EnvelopeSettings] = {}
         self.envelopes: dict[str, EnvelopeState] = {}
+        # Rules that have not ended, by envelope.
+        self.rules: dict[str, OpenRule] = {}
+        self.ended: dict[str, tuple[TerminationReason, int]] = {}
         self.requests: list[tuple[FormKind, str]] = []
 
     def is_activated(self) -> bool:
@@ -68,6 +75,27 @@ class FakeBank:
     def update_envelope(self, envelope_id: str, settings: EnvelopeSettings) -> None:
         self.settings[envelope_id] = settings
 
+    def envelope_ids(self, profile_id: str) -> list[str]:
+        return [e.id for e in self.envelopes.values() if e.profile_id == profile_id]
+
+    def set_profile_archived(self, profile_id: str, *, archived: bool) -> None:
+        self.profiles[profile_id] = replace(self.profiles[profile_id], archived=archived)
+        for envelope_id in self.envelope_ids(profile_id):
+            self.change(envelope_id, profile_archived=archived)
+
+    def set_envelope_archived(self, envelope_id: str, *, archived: bool) -> None:
+        self.change(envelope_id, archived=archived)
+
+    def open_rule(self, envelope_id: str) -> OpenRule | None:
+        return self.rules.get(envelope_id)
+
+    def end_rule(self, matching_id: str, reason: TerminationReason, now_utc_ms: int) -> None:
+        self.rules = {e: rule for e, rule in self.rules.items() if rule.id != matching_id}
+        self.ended[matching_id] = (reason, now_utc_ms)
+
+    def change(self, envelope_id: str, **fields: Any) -> None:
+        self.envelopes[envelope_id] = replace(self.envelopes[envelope_id], **fields)
+
     def envelope(self, envelope_id: str) -> EnvelopeState:
         if envelope_id not in self.envelopes:
             raise UnknownId(unknown_id=envelope_id)
@@ -84,7 +112,7 @@ class FakeBank:
 
     def execute_change(self, kind: FormKind, token: str, change: Change) -> dict[str, Any]:
         self.requests.append((kind, token))
-        return change(WriteContext(now_utc_ms=0, ledger=self, bank=self))
+        return change(WriteContext(now_utc_ms=NOW, ledger=self, bank=self))
 
 
 @pytest.fixture
@@ -112,10 +140,15 @@ def edit(service: BankService) -> None:
 
 def refuse(bank: FakeBank, action: Action, error: type[DomainError]) -> Any:
     """Check that the action raises `error` and changes nothing; return the error."""
-    before = (dict(bank.profiles), dict(bank.settings))
+
+    def state() -> tuple[dict[str, Any], ...]:
+        tables = (bank.profiles, bank.settings, bank.envelopes, bank.rules, bank.ended)
+        return tuple(dict(table) for table in tables)
+
+    before = state()
     with pytest.raises(error) as raised:
         action(BankService(bank))
-    assert (bank.profiles, bank.settings) == before
+    assert state() == before
     return raised.value
 
 
@@ -152,11 +185,19 @@ def test_tim_018_each_form_has_its_own_kind(bank: FakeBank):
     service.rename_profile("b", "profile 1", seen_name="Eva", name="E")
     service.create_envelope("c", "profile 1", LEGO)
     service.edit_envelope("d", "envelope 1", seen=LEGO, settings=LEGO)
+    service.archive_envelope("e", "envelope 1", frozenset())
+    service.restore_envelope("f", "envelope 1")
+    service.archive_profile("g", "profile 1", frozenset())
+    service.restore_profile("h", "profile 1")
     assert bank.requests == [
         (FormKind.CREATE_PROFILE, "a"),
         (FormKind.RENAME_PROFILE, "b"),
         (FormKind.CREATE_ENVELOPE, "c"),
         (FormKind.EDIT_ENVELOPE, "d"),
+        (FormKind.ARCHIVE_ENVELOPE, "e"),
+        (FormKind.RESTORE_ENVELOPE, "f"),
+        (FormKind.ARCHIVE_PROFILE, "g"),
+        (FormKind.RESTORE_PROFILE, "h"),
     ]
 
 
@@ -254,3 +295,124 @@ def test_opr_029_archiving_is_reported_before_changed_values(bank: FakeBank):
     refuse(bank, edit, EnvelopeArchived)
     bank.profiles["profile 1"] = ProfileState("profile 1", "Jan", archived=True)
     refuse(bank, rename, ProfileArchived)
+
+
+def archive(*rules: str) -> Action:
+    return lambda service: service.archive_envelope("t", "envelope 1", frozenset(rules))
+
+
+def archive_eva(*rules: str) -> Action:
+    return lambda service: service.archive_profile("t", "profile 1", frozenset(rules))
+
+
+def restore(service: BankService) -> None:
+    service.restore_envelope("t", "envelope 1")
+
+
+def restore_eva(service: BankService) -> None:
+    service.restore_profile("t", "profile 1")
+
+
+def test_opr_024_only_the_named_envelope_is_archived_and_restored(bank: FakeBank):
+    bank.add_envelope("profile 1", LEGO)
+    before = dict(bank.envelopes)
+    archive()(BankService(bank))
+    assert bank.envelopes == before | {"envelope 1": replace(before["envelope 1"], archived=True)}
+    restore(BankService(bank))
+    assert bank.envelopes == before
+
+
+def test_opr_024_archive_needs_zero_balance(bank: FakeBank):
+    bank.change("envelope 1", balance_halers=1)
+    bank.rules["envelope 1"] = OpenRule("rule", None)
+    # Reported before the changed summary, which would be confirmed in vain.
+    assert refuse(bank, archive(), BalanceNotZero).balances_halers == {"envelope 1": 1}
+
+
+def test_opr_022_default_envelope_cannot_be_archived(bank: FakeBank):
+    # With money too: emptying it would not help.
+    bank.change("envelope 1", is_default=True, balance_halers=1)
+    assert refuse(bank, archive(), DefaultEnvelopeProtected).envelope_id == "envelope 1"
+
+
+def test_opr_024_archived_envelope_is_not_archived_again(bank: FakeBank):
+    bank.change("envelope 1", archived=True)
+    refuse(bank, archive(), EnvelopeArchived)
+
+
+def test_opr_024_only_an_archived_envelope_is_restored(bank: FakeBank):
+    assert refuse(bank, restore, NotArchived).active_id == "envelope 1"
+
+
+def test_opr_026_profile_is_archived_and_restored(bank: FakeBank):
+    bank.add_envelope(bank.add_profile("Jan"), LEGO)
+    before = (dict(bank.profiles), dict(bank.envelopes))
+    archive_eva()(BankService(bank))
+    assert bank.profiles == before[0] | {"profile 1": ProfileState("profile 1", "Eva", True)}
+    # The separate state of the envelope is unchanged (OPR-027).
+    assert bank.envelopes["envelope 1"].archived is False
+    restore_eva(BankService(bank))
+    assert (bank.profiles, bank.envelopes) == before
+
+
+def test_opr_026_profile_needs_zero_in_every_envelope(bank: FakeBank):
+    for balance in (0, 1, 2):
+        envelope_id = bank.add_envelope("profile 1", LEGO)
+        bank.change(envelope_id, balance_halers=balance)
+    # Must not happen, but money may not disappear from sight even then.
+    bank.change("envelope 4", archived=True)
+    bank.change(bank.add_envelope(bank.add_profile("Jan"), LEGO), balance_halers=3)
+    bank.rules["envelope 1"] = OpenRule("rule", None)
+    error = refuse(bank, archive_eva(), BalanceNotZero)
+    assert error.balances_halers == {"envelope 3": 1, "envelope 4": 2}
+
+
+def test_opr_026_only_an_archived_profile_is_restored(bank: FakeBank):
+    assert refuse(bank, restore_eva, NotArchived).active_id == "profile 1"
+
+
+def test_opr_027_archived_profile_blocks_its_envelopes(bank: FakeBank):
+    bank.set_profile_archived("profile 1", archived=True)
+    refuse(bank, archive_eva(), ProfileArchived)
+    refuse(bank, archive(), ProfileArchived)
+    refuse(bank, restore, ProfileArchived)
+    bank.change("envelope 1", archived=True)
+    assert refuse(bank, restore, ProfileArchived).profile_id == "profile 1"
+
+
+@pytest.mark.parametrize(
+    ("expires_at", "expired"), [(None, False), (NOW + 1, False), (NOW, True), (NOW - 1, True)]
+)
+def test_opr_019_archiving_ends_rules_with_the_true_reason(
+    bank: FakeBank, expires_at: int | None, expired: bool
+):
+    bank.rules["envelope 1"] = OpenRule("rule", expires_at)
+    archive("rule")(BankService(bank))
+    reason = TerminationReason.EXPIRED if expired else TerminationReason.ARCHIVED_ENVELOPE
+    assert bank.ended == {"rule": (reason, NOW)}
+
+
+def test_opr_027_archiving_a_profile_ends_all_its_rules(bank: FakeBank):
+    bank.add_envelope("profile 1", LEGO)
+    bank.add_envelope("profile 1", LEGO)
+    bank.add_envelope(bank.add_profile("Jan"), LEGO)
+    bank.rules = {
+        "envelope 1": OpenRule("a", None),
+        "envelope 2": OpenRule("b", NOW),
+        "envelope 4": OpenRule("jan", None),
+    }
+    archive_eva("a", "b")(BankService(bank))
+    assert bank.ended == {
+        "a": (TerminationReason.ARCHIVED_PROFILE, NOW),
+        "b": (TerminationReason.EXPIRED, NOW),
+    }
+    assert set(bank.rules) == {"envelope 4"}
+
+
+@pytest.mark.parametrize("confirmed", [(), ("other",), ("rule", "other")])
+@pytest.mark.parametrize("action", [archive, archive_eva])
+def test_opr_029_other_rules_than_confirmed(
+    bank: FakeBank, action: Callable[..., Action], confirmed: tuple[str, ...]
+):
+    bank.rules["envelope 1"] = OpenRule("rule", None)
+    assert refuse(bank, action(*confirmed), SummaryChanged).current == frozenset({"rule"})

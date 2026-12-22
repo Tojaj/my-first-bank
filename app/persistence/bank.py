@@ -2,9 +2,9 @@
 
 import uuid
 
-from domain.bank_store import EnvelopeSettings, ProfileState
+from domain.bank_store import EnvelopeSettings, OpenRule, ProfileState, TerminationReason
 from domain.errors import UnknownId
-from persistence.models import BankConfiguration, Envelope, Profile
+from persistence.models import BankConfiguration, Envelope, MatchingRule, Profile
 
 
 class BankStore:
@@ -58,6 +58,37 @@ class BankStore:
         )
         if not updated:
             raise UnknownId(unknown_id=envelope_id)
+
+    def envelope_ids(self, profile_id: str) -> list[str]:
+        self.profile(profile_id)
+        envelopes = Envelope.objects.filter(profile_id=profile_id).order_by("id")
+        return list(envelopes.values_list("id", flat=True))
+
+    def set_profile_archived(self, profile_id: str, *, archived: bool) -> None:
+        if not Profile.objects.filter(id=profile_id).update(archived=archived):
+            raise UnknownId(unknown_id=profile_id)
+
+    def set_envelope_archived(self, envelope_id: str, *, archived: bool) -> None:
+        if not Envelope.objects.filter(id=envelope_id).update(archived=archived):
+            raise UnknownId(unknown_id=envelope_id)
+
+    def open_rule(self, envelope_id: str) -> OpenRule | None:
+        # At most one: the database has a unique constraint for it.
+        rule = MatchingRule.objects.filter(
+            envelope_id=envelope_id, termination_reason__isnull=True
+        ).first()
+        if rule is None:
+            # Raises for an unknown envelope.
+            self.envelope_settings(envelope_id)
+            return None
+        return OpenRule(id=rule.matching_id, expires_at_utc_ms=rule.expires_at_utc_ms)
+
+    def end_rule(self, matching_id: str, reason: TerminationReason, now_utc_ms: int) -> None:
+        ended = MatchingRule.objects.filter(
+            matching_id=matching_id, termination_reason__isnull=True
+        ).update(termination_reason=reason.value, recognized_at_utc_ms=_integer_or_none(now_utc_ms))
+        if not ended:
+            raise UnknownId(unknown_id=matching_id)
 
 
 def _integer_or_none(value: int | None) -> int | None:
