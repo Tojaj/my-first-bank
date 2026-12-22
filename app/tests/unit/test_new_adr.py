@@ -2,6 +2,7 @@
 
 import importlib
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -39,19 +40,41 @@ def test_slug_drops_punctuation_and_folds_accents(tmp_path):
     assert new_adr.slugify("  --Mixed__Case 42 -- ") == "mixed-case-42"
 
 
-def test_file_has_title_heading_and_adr_sections(tmp_path):
+def test_file_has_front_matter_then_title_and_adr_sections(tmp_path):
     adr_dir = _adr_dir(tmp_path)
     path = new_adr.create_adr("Use X for Y", adr_dir)
     text = path.read_text(encoding="utf-8")
-    assert text.startswith("# Use X for Y\n")
+    assert text.startswith("---\n")
+    assert text.splitlines()[5] == "# Use X for Y"
     assert "## Considered Options" in text
     assert "## Consequences" in text
+
+
+def test_new_adr_front_matter_is_accepted_and_dated_today(tmp_path):
+    adr_dir = _adr_dir(tmp_path)
+    path = new_adr.create_adr("Use X for Y", adr_dir)
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert lines[:4] == [
+        "---",
+        "status: accepted",
+        f"date: {date.today().isoformat()}",
+        "---",
+    ]
+
+
+def test_new_adr_has_optional_references_section_after_consequences(tmp_path):
+    adr_dir = _adr_dir(tmp_path)
+    text = new_adr.create_adr("Use X for Y", adr_dir).read_text(encoding="utf-8")
+    assert "## References" in text
+    assert text.index("## Consequences") < text.index("## References")
+    references_comment = text[text.index("## References") :]
+    assert "Delete" in references_comment
 
 
 def test_title_whitespace_is_collapsed_in_heading(tmp_path):
     adr_dir = _adr_dir(tmp_path)
     path = new_adr.create_adr("  Use   X\tfor Y  ", adr_dir)
-    assert path.read_text(encoding="utf-8").splitlines()[0] == "# Use X for Y"
+    assert path.read_text(encoding="utf-8").splitlines()[5] == "# Use X for Y"
 
 
 def test_existing_file_is_never_overwritten(tmp_path):

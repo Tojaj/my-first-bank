@@ -14,6 +14,7 @@ import argparse
 import re
 import sys
 import unicodedata
+from datetime import date
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -22,6 +23,11 @@ DEFAULT_ADR_DIR = REPO_ROOT / "docs" / "adr"
 _NUMBERED = re.compile(r"^(\d{4})-.*\.md$")
 
 TEMPLATE = """\
+---
+status: accepted
+date: {today}
+---
+
 # {title}
 
 <!-- Context and decision: what forces apply, what we decided and why. -->
@@ -33,6 +39,10 @@ TEMPLATE = """\
 ## Consequences
 
 <!-- What becomes easier, harder or required. -->
+
+## References
+
+<!-- Optional links. Delete this section if it is unused. -->
 """
 
 
@@ -57,7 +67,7 @@ def create_adr(title: str, adr_dir: Path = DEFAULT_ADR_DIR, number: int | None =
     path = adr_dir / f"{adr_number:04d}-{slug}.md"
     # Mode "x" fails if the file exists, so an existing decision is never overwritten.
     with path.open("x", encoding="utf-8") as handle:
-        handle.write(TEMPLATE.format(title=heading))
+        handle.write(TEMPLATE.format(title=heading, today=date.today().isoformat()))
     return path
 
 

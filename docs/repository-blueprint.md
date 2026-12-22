@@ -31,7 +31,7 @@ Stored in `docs/` as plain Markdown next to the code, so agents read it without 
 |---|---|---|
 | `ARCHITECTURE.md` (root) | Overview, invariants, components and trust, key flows (a write through the gateway, the tick, import/export), repository map; Mermaid diagram; ADR links | 1-2 pages |
 | `THREAT_MODEL.md` (root) | Assets (ledger, parent credentials, backups), trust assumptions, adversaries (child, other household member, LAN attacker, supply chain; out of scope listed), boundaries and controls table, threats and residual risks table with spec rule IDs, "keeping this current" | 1-2 pages, table-driven |
-| `docs/adr/` | Decisions with front matter (`status`, `date`, `topics`) and an `AGENTS.md` for ADR authoring, | one per decision |
+| `docs/adr/` | Decisions with front matter (`status`, `date`) and an `AGENTS.md` for ADR authoring, | one per decision |
 | `docs/spec/` | The normative spec, schema, fixtures (moved from `web-spec/` or kept in place) | as is |
 | `docs/runbook.md` | Deploy and update on the Pi, rollback to a pinned digest, backup and restore, reset a forgotten password | M6 |
 | `docs/GLOSSARY.md` | Terminology | exists |
