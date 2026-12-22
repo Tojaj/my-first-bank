@@ -6,6 +6,7 @@ from domain.deposits import DepositLine, DepositPart, allocate_deposit
 from domain.errors import EnvelopeOfAnotherProfile, SummaryChanged
 from domain.gateway import WriteContext, WriteGateway
 from domain.ledger import ItemType, PlannedItem, PostedOperation, check_operation
+from domain.money import require_positive_amount
 from domain.requests import FormKind
 from domain.text import clean_note
 
@@ -58,3 +59,42 @@ class LedgerService:
             return items
 
         return self._gateway.execute_operation(FormKind.DEPOSIT, token, plan)
+
+    # The impact of the next three follows from the input alone, so there is no changed summary
+    # to confirm (DAT-011). The amount is always positive; the operation gives it its sign.
+
+    def bonus(self, token: str, envelope_id: str, amount_halers: int, note: str) -> PostedOperation:
+        """Post a one-off bonus from the parent; it never triggers matching (OPR-006)."""
+
+        def plan(_context: WriteContext) -> list[PlannedItem]:
+            amount = require_positive_amount(amount_halers)
+            return [PlannedItem(envelope_id, ItemType.PARENT_BONUS, amount, clean_note(note))]
+
+        return self._gateway.execute_operation(FormKind.BONUS, token, plan)
+
+    def withdraw(
+        self, token: str, envelope_id: str, amount_halers: int, note: str
+    ) -> PostedOperation:
+        """Pay out money from one envelope (OPR-007)."""
+
+        def plan(_context: WriteContext) -> list[PlannedItem]:
+            amount = require_positive_amount(amount_halers)
+            return [PlannedItem(envelope_id, ItemType.WITHDRAWAL, -amount, clean_note(note))]
+
+        return self._gateway.execute_operation(FormKind.WITHDRAWAL, token, plan)
+
+    def transfer(
+        self, token: str, source_id: str, target_id: str, amount_halers: int
+    ) -> PostedOperation:
+        """Move money between two envelopes of one child (DAT-010); it has no note (FR3.5)."""
+
+        def plan(_context: WriteContext) -> list[PlannedItem]:
+            # A ledger item may have either sign, so only this stops a negative amount from
+            # moving the money the other way.
+            amount = require_positive_amount(amount_halers)
+            return [
+                PlannedItem(source_id, ItemType.TRANSFER, -amount),
+                PlannedItem(target_id, ItemType.TRANSFER, amount),
+            ]
+
+        return self._gateway.execute_operation(FormKind.TRANSFER, token, plan)

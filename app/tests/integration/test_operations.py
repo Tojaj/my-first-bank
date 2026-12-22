@@ -10,7 +10,11 @@ from domain.clock import FakeClock
 from domain.deposits import DepositLine, DepositPart
 from domain.errors import (
     AllocationExceedsTotal,
+    AmountOutOfRangeError,
+    EnvelopeArchived,
     EnvelopeOfAnotherProfile,
+    InsufficientFunds,
+    InvalidTransfer,
     MoneyLimitExceeded,
     SummaryChanged,
 )
@@ -20,7 +24,7 @@ from domain.money import MAX_MONEY_HALERS
 from domain.operations import LedgerService
 from domain.requests import FormKind
 from persistence.ledger import LedgerStore
-from persistence.models import Item, Operation, RequestResult
+from persistence.models import Envelope, Item, Operation, RequestResult
 from persistence.request_tokens import issue_token
 
 pytestmark = pytest.mark.django_db
@@ -166,3 +170,140 @@ def test_opr_002_refused_deposit_stores_nothing(bank: Bank):
         bank.deposit(100, DepositPart(other, 100), confirmed=[DepositLine(other, 100)])
     assert stored() == ([], [])
     assert RequestResult.objects.count() == requests
+
+
+# Bonus, withdrawal and transfer (issue #43)
+
+
+def bonus(bank: Bank, envelope_id: str, amount: int, note: str = "") -> PostedOperation:
+    return bank.service.bonus(bank.token(FormKind.BONUS), envelope_id, amount, note)
+
+
+def withdraw(bank: Bank, envelope_id: str, amount: int, note: str = "") -> PostedOperation:
+    return bank.service.withdraw(bank.token(FormKind.WITHDRAWAL), envelope_id, amount, note)
+
+
+def transfer(bank: Bank, source_id: str, target_id: str, amount: int) -> PostedOperation:
+    return bank.service.transfer(bank.token(FormKind.TRANSFER), source_id, target_id, amount)
+
+
+def summary(operation: PostedOperation) -> list[tuple[str, ItemType, int, str]]:
+    return [(item.envelope_id, item.type, item.delta_halers, item.note) for item in operation.items]
+
+
+def test_opr_006_bonus(bank: Bank):
+    bank.deposit_to_savings(100_000)
+    operation = bonus(bank, bank.savings, 50_000, "Good marks")
+
+    assert summary(operation) == [(bank.savings, ItemType.PARENT_BONUS, 50_000, "Good marks")]
+    ledger = LedgerStore()
+    assert ledger.find_operation(operation.operation_id) == operation
+    assert ledger.envelope_balance(bank.savings) == 150_000
+    assert ledger.envelope_metrics(bank.savings) == Metrics(100_000, 50_000, 0, 0, 0, 0)
+
+
+def test_opr_007_withdrawal(bank: Bank):
+    bank.deposit_to_savings(100_000)
+    operation = withdraw(bank, bank.savings, 30_000, "New set")
+
+    assert summary(operation) == [(bank.savings, ItemType.WITHDRAWAL, -30_000, "New set")]
+    ledger = LedgerStore()
+    assert ledger.find_operation(operation.operation_id) == operation
+    assert ledger.envelope_balance(bank.savings) == 70_000
+    assert ledger.envelope_metrics(bank.savings) == Metrics(100_000, 0, 0, 30_000, 0, 0)
+
+
+def test_opr_007_withdraw_whole_balance(bank: Bank):
+    bank.deposit_to_savings(100_000)
+    withdraw(bank, bank.savings, 100_000)
+    assert LedgerStore().envelope_balance(bank.savings) == 0
+
+
+def test_dat_006_withdrawal_over_balance(bank: Bank):
+    bank.deposit_to_savings(100_000)
+    before = stored()
+    with pytest.raises(InsufficientFunds) as raised:
+        withdraw(bank, bank.savings, 150_000)
+    assert (raised.value.available_halers, raised.value.requested_halers) == (100_000, 150_000)
+    assert stored() == before
+
+
+def test_dat_010_transfer(bank: Bank):
+    bank.deposit_to_savings(100_000)
+    operation = transfer(bank, bank.savings, bank.lego, 30_000)
+
+    assert summary(operation) == [
+        (bank.savings, ItemType.TRANSFER, -30_000, ""),
+        (bank.lego, ItemType.TRANSFER, 30_000, ""),
+    ]
+    ledger = LedgerStore()
+    assert ledger.find_operation(operation.operation_id) == operation
+    assert ledger.envelope_balance(bank.savings) == 70_000
+    assert ledger.envelope_balance(bank.lego) == 30_000
+    assert ledger.envelope_metrics(bank.savings) == Metrics(100_000, 0, 0, 0, -30_000, 0)
+    assert ledger.envelope_metrics(bank.lego) == Metrics(0, 0, 0, 0, 30_000, 0)
+    assert ledger.child_balance(bank.eva.profile_id) == 100_000
+    assert ledger.child_metrics(bank.eva.profile_id) == own_deposits(100_000)
+
+
+def test_dat_010_transfer_rejections(bank: Bank):
+    other = bank.create_profile("Jan").default_envelope_id
+    bank.deposit_to_savings(100_000)
+    before = stored()
+
+    with pytest.raises(InvalidTransfer):
+        transfer(bank, bank.savings, bank.savings, 1)
+    with pytest.raises(InvalidTransfer):
+        transfer(bank, bank.savings, other, 1)
+    with pytest.raises(InsufficientFunds) as over_balance:
+        transfer(bank, bank.savings, bank.lego, 100_001)
+    assert over_balance.value.available_halers == 100_000
+    assert over_balance.value.requested_halers == 100_001
+    # Directly, because archiving comes with #45.
+    Envelope.objects.filter(pk=bank.lego).update(archived=True)
+    with pytest.raises(EnvelopeArchived) as archived:
+        transfer(bank, bank.savings, bank.lego, 1)
+    assert archived.value.envelope_id == bank.lego
+
+    assert stored() == before
+
+
+def test_dat_015_transfer_target_over_limit(bank: Bank):
+    bank.deposit_to_savings(100)
+    bonus(bank, bank.lego, MAX_MONEY_HALERS)
+    before = stored()
+    with pytest.raises(MoneyLimitExceeded) as raised:
+        transfer(bank, bank.savings, bank.lego, 1)
+    assert raised.value.envelope_id == bank.lego
+    assert stored() == before
+
+
+@pytest.mark.parametrize("amount", [0, -1])
+def test_opr_007_zero_and_negative_rejected(bank: Bank, amount: int):
+    # Both have money, so only the amount can be the reason.
+    bank.deposit_to_savings(100)
+    bonus(bank, bank.lego, 100)
+    before = stored()
+    with pytest.raises(AmountOutOfRangeError):
+        bonus(bank, bank.savings, amount)
+    with pytest.raises(AmountOutOfRangeError):
+        withdraw(bank, bank.savings, amount)
+    with pytest.raises(AmountOutOfRangeError):
+        transfer(bank, bank.savings, bank.lego, amount)
+    assert stored() == before
+
+
+def test_tim_018_repeated_operation_returns_the_first_result(bank: Bank):
+    bank.deposit_to_savings(100)
+    service, token = bank.service, bank.token(FormKind.BONUS)
+    first = service.bonus(token, bank.savings, 10, "")
+    assert service.bonus(token, bank.savings, 0, "") == first
+    token = bank.token(FormKind.WITHDRAWAL)
+    # Repeated when the balance is no longer enough.
+    first = service.withdraw(token, bank.savings, 60, "")
+    assert service.withdraw(token, bank.savings, 60, "") == first
+    token = bank.token(FormKind.TRANSFER)
+    first = service.transfer(token, bank.savings, bank.lego, 50)
+    assert service.transfer(token, bank.savings, bank.lego, 0) == first
+    assert LedgerStore().envelope_balance(bank.savings) == 0
+    assert LedgerStore().envelope_balance(bank.lego) == 50
