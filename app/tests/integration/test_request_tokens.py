@@ -4,13 +4,13 @@ import logging
 import re
 
 import pytest
-from domain.errors import InvalidRequestToken
-from domain.requests import FormKind
-from persistence.request_tokens import issue_token, verify_token
 
 from domain.clock import FakeClock
+from domain.errors import InvalidRequestToken
+from domain.requests import FormKind
 from persistence.app_state import ensure_app_state
 from persistence.models import AppState
+from persistence.request_tokens import issue_token, verify_token
 
 pytestmark = pytest.mark.django_db
 
