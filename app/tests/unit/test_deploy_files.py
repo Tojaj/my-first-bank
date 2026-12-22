@@ -138,3 +138,17 @@ def test_ci_smoke_tests_both_engines():
     ci = _read(REPO_ROOT / ".github" / "workflows" / "ci.yaml")
     assert re.search(r"engine: \[podman, docker\]", ci)
     assert "make container-smoke CONTAINER=" in ci
+
+
+def test_compose_commands_run_from_the_deploy_directory():
+    # podman-compose 1.3.0 cannot open a relative -f path that points into a subdirectory.
+    header = _read(DEPLOY / "compose.yaml").split("services:")[0]
+    assert "-f deploy/compose.yaml" not in header
+    assert "cd deploy" in header
+    assert "-f deploy/compose.yaml" not in _read(REPO_ROOT / "tools" / "container_smoke.sh")
+
+
+def test_podman_restart_service_is_documented_as_optional():
+    lines = _read(DEPLOY / "compose.yaml").split("services:")[0].splitlines()
+    index = next(i for i, line in enumerate(lines) if "podman-restart.service" in line)
+    assert "Optional" in " ".join(lines[max(index - 2, 0) : index + 1])
