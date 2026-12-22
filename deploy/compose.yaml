@@ -1,9 +1,11 @@
 # Raspberry Pi (rootless Podman): install podman and podman-compose, then as your own user:
 #   cp deploy/env.example deploy/.env    # fill in the values
-#   loginctl enable-linger $USER         # keep containers running after logout and at boot
+#   loginctl enable-linger $USER         # keep containers running after logout
+#   cd deploy                            # podman-compose 1.3.0 fails with -f and a relative path
+#   podman compose up -d --build
+# Docker works too, also from deploy/: docker compose up -d --build
+# Optional, to start the app again after a reboot:
 #   systemctl --user enable podman-restart.service
-#   podman compose -f deploy/compose.yaml up -d --build
-# Docker works too: docker compose -f deploy/compose.yaml up -d --build
 services:
   web:
     build:
