@@ -3,9 +3,15 @@
 from collections.abc import Sequence
 
 from domain.deposits import DepositLine, DepositPart, allocate_deposit
-from domain.errors import EnvelopeOfAnotherProfile, SummaryChanged
+from domain.errors import EnvelopeOfAnotherProfile, ReferenceToAnotherEnvelope, SummaryChanged
 from domain.gateway import WriteContext, WriteGateway
-from domain.ledger import ItemType, PlannedItem, PostedOperation, check_operation
+from domain.ledger import (
+    CorrectionCategory,
+    ItemType,
+    PlannedItem,
+    PostedOperation,
+    check_operation,
+)
 from domain.money import require_positive_amount
 from domain.requests import FormKind
 from domain.text import clean_note
@@ -98,3 +104,38 @@ class LedgerService:
             ]
 
         return self._gateway.execute_operation(FormKind.TRANSFER, token, plan)
+
+    def correct(
+        self,
+        token: str,
+        envelope_id: str,
+        delta: int,
+        category: CorrectionCategory,
+        note: str,
+        ref_item_id: str | None = None,
+    ) -> PostedOperation:
+        """Post a correction that changes the balance by `delta` halers and nothing else (OPR-009).
+
+        `ref_item_id` only explains which posted item of the same envelope is being corrected. It
+        limits neither the amount, its sign nor the category (OPR-008).
+        """
+
+        def plan(context: WriteContext) -> list[PlannedItem]:
+            if (
+                ref_item_id is not None
+                and context.ledger.item_envelope_id(ref_item_id) != envelope_id
+            ):
+                raise ReferenceToAnotherEnvelope(item_id=ref_item_id)
+            item = PlannedItem(
+                envelope_id,
+                ItemType.CORRECTION,
+                delta,
+                clean_note(note),
+                correction_category=category,
+                correction_ref_item_id=ref_item_id,
+            )
+            # The store checks this again. Here, so that a plan is always admissible.
+            check_operation(context.ledger, [item])
+            return [item]
+
+        return self._gateway.execute_operation(FormKind.CORRECTION, token, plan)
