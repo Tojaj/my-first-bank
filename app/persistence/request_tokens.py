@@ -26,7 +26,7 @@ class _RequestTokenSigner(TimestampSigner):
             key=ensure_app_state().token_key,
             salt=f"mfb.request-token.{kind}",
             # Otherwise Django would also accept keys from settings.SECRET_KEY_FALLBACKS.
-            fallback_keys=(),
+            fallback_keys=[],
         )
         self._clock = clock
 
