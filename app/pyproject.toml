@@ -92,8 +92,10 @@ source_paths = ["domain/"]
 pytest_add_cli_args_test_selection = [
     "tests/unit/test_bank.py",
     "tests/unit/test_clock.py",
+    "tests/unit/test_deposits.py",
     "tests/unit/test_ledger.py",
     "tests/unit/test_money.py",
+    "tests/unit/test_operations.py",
     "tests/unit/test_requests.py",
     "tests/unit/test_text.py",
 ]
