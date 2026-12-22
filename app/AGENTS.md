@@ -23,4 +23,4 @@ Tests use `FakeClock`. Never call `time.time`, `datetime.now` or similar in `dom
 - Name tests with the rule ID: `test_tim_010_fake_clock_advance`, so `-k tim_010` finds them.
 - Run one: `make test ARGS="tests/unit/test_clock.py::test_name -x -q"`. Paths in `ARGS` are
   relative to `app/`; `make` already runs inside `app/` through `uv`.
-- Red commit (failing test) first, then the green commit. Paste the red output in the PR.
+- Write the failing test first and paste its output in the PR.

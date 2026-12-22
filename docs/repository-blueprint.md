@@ -67,7 +67,8 @@ The default branch is `main`. The specification was imported at the handover (se
 Repository settings, applied once (the repository is public, so CodeQL, dependency review, secret scanning and private advisories are available at no cost):
 
 - Branch ruleset on `main`: PR required, required checks, linear history, no force-push, code owner review for protected paths.
-- Squash merge only, PR title as commit, auto-delete merged branches.
+- Squash merge only, PR title as commit, auto-delete merged branches. One commit per PR.
+- Branches need not be up to date before merging; CI on `main` catches PRs that break each other.
 - Private vulnerability reporting (private advisories) on; secret scanning and push protection on; Dependabot alerts and security updates on.
 - `dependabot.yaml` for `uv`/pip, GitHub Actions and Docker, with a cooldown (for example 7 days) and a low open-PR limit; all dependency ecosystems the repo uses stay enabled.
 - Hooks and CI lint to adopt: `actionlint`, `zizmor` (workflow security), `shellcheck`, `gitleaks`.

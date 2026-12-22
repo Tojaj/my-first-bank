@@ -7,7 +7,7 @@ date: 2026-12-21
 
 Implementation is done by cheaper agents working on small GitHub issues written
 by a coordinator agent (Opus 5.5), with the human owner as sole merger. Every
-change is test-first (red commit, then green), and specification rules are
+change is test-first (red, then green), and specification rules are
 cited by ID in issues and tests. We accepted the overhead of writing detailed
 issues because the specification is too large (~500 KB) for a small model to
 hold, and because explicit work orders make agent output reviewable.

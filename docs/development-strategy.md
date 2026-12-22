@@ -28,12 +28,13 @@ The owner is the only merger. Agents open PRs, never merge, never push to `main`
    (`tier:opus`, `tier:sonnet`, `tier:haiku`) and an `area:*`.
 2. The owner starts the implementer by adding label `ready`; an issue without it
    is never picked up. `@claude` mentions are for feedback and questions.
-3. Implementer opens a draft PR on `claude/<issue>-<slug>`: first commit adds
-   failing tests (red), later commits make them pass (green).
+3. Implementer writes the failing tests (red), makes them pass (green) and opens a
+   draft PR on `claude/<issue>-<slug>` with the red output in its description.
 4. CI must be green. The coordinator reviews against the issue's acceptance
    criteria and the cited rules, then leaves a verdict comment.
-5. Owner merges (squash). Coordinator closes the loop: updates the epic
-   checklist and, at milestones only, `web-spec/revision-status.md`.
+5. Owner merges (squash). Coordinator closes the loop: checks that CI on `main`
+   is green (a red `main` is fixed first), updates the epic checklist and, at
+   milestones only, `web-spec/revision-status.md`.
 
 ### Escalation instead of guessing
 
@@ -98,17 +99,19 @@ Rules that keep agents productive:
   excluding tests and fixtures. Larger means the coordinator slices again.
 - **Specs are protected.** CODEOWNERS makes `web-spec/` and `docs/adr/` owner-reviewed;
 - Branches `claude/<issue>-<slug>`; Conventional Commits and the `Assisted-by:`
-  trailer per `AGENTS.md`; squash merge; linear history; delete branch on merge.
-- `main` protection: PR required, CI required, no force-push, up-to-date branch.
+  trailer per `AGENTS.md`; one commit per PR at hand-off; squash merge; linear
+  history; delete branch on merge.
+- `main` protection: PR required, CI required, no force-push. Branches need not be
+  up to date with `main`; CI on pushes to `main` catches PRs that break each other.
 
 ## 3. TDD procedure
 
-Per issue the implementer follows red, green, refactor, and the PR shows it:
+Per issue the implementer follows red, green, refactor:
 
-1. **Red commit** (`test(scope): …`): tests encoding the acceptance criteria,
-   run and shown failing for the right reason (quote the failure in the PR).
-2. **Green commit(s)** (`feat|fix(scope): …`): the minimum code to pass.
-3. **Refactor commit** (optional, tests untouched).
+1. **Red**: tests encoding the acceptance criteria, run and shown failing for the
+   right reason (quote the failure in the PR).
+2. **Green**: the minimum code to pass.
+3. **Refactor** (optional, tests untouched).
 4. Tests are never weakened, skipped or deleted to get green; changing a test the
    coordinator wrote requires a `SPEC-QUESTION`.
 
@@ -146,10 +149,10 @@ guessing. Required sections (enforced by `.github/ISSUE_TEMPLATE/task.yaml`):
 2. **Spec rules** cited by ID, with verbatim text pasted (context pack).
 3. **Acceptance criteria** as a checklist of observable behaviors; for every tier
    the coordinator also provides the list of test cases (inputs and expected
-   outputs) so the red commit is nearly dictated.
+   outputs) so the failing tests are nearly dictated.
 4. **Files and boundaries**: files to create or edit, and files that must not change.
 5. **Out of scope** and **depends on** (issue links).
-6. **Definition of done**: CI green, red/green visible, no new dependency without
+6. **Definition of done**: CI green, red evidence in the PR, no new dependency without
    approval, no TODOs left, docs updated if behavior or commands changed.
 
 Tier assignment heuristic: anything touching money, time, atomicity, auth or
