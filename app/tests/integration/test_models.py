@@ -67,6 +67,7 @@ def make_item(operation: Operation, envelope: Envelope, **fields: Any) -> Item:
     values = {
         "item_id": new_id(),
         "operation": operation,
+        "position": Item.objects.filter(operation=operation).count() + 1,
         "child_id": envelope.profile_id,
         "envelope": envelope,
         "envelope_name_at_time": envelope.name,
@@ -151,6 +152,17 @@ def test_dat_016_unique_ids():
         make_operation(1)
     with refused("items.item_id"):
         make_item(operation, envelope, item_id=item.item_id)
+
+
+def test_dat_010_item_position_is_unique_and_not_negative():
+    envelope = make_envelope()
+    operation = make_operation(1)
+    make_item(operation, envelope, position=1)
+    make_item(make_operation(2), envelope, position=1)
+    with refused("items.operation_id, items.position"):
+        make_item(operation, envelope, position=1)
+    with refused("position"):
+        make_item(operation, envelope, position=-1)
 
 
 def test_dat_016_links_are_protected_and_indexed():
