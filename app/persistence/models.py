@@ -261,6 +261,8 @@ class Item(PostedRow):
     item_id = models.CharField(max_length=ID_LENGTH, primary_key=True)
     operation = models.ForeignKey(Operation, on_delete=models.PROTECT, related_name="items")
     operation_id: str
+    # Order within the operation, from 1. Not exported: the order of the array carries it.
+    position = models.PositiveIntegerField()
     child = models.ForeignKey(Profile, on_delete=models.PROTECT, related_name="items")
     child_id: str
     envelope = models.ForeignKey(Envelope, on_delete=models.PROTECT, related_name="items")
@@ -364,6 +366,9 @@ class Item(PostedRow):
                 "zeroNoItem",
                 "capped",
                 "applied",
+            ),
+            models.UniqueConstraint(
+                fields=("operation", "position"), name="item_single_position_in_operation"
             ),
             models.UniqueConstraint(
                 fields=("envelope", "cycle"),
