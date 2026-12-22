@@ -115,6 +115,14 @@ class EnvelopeOfAnotherProfile(DomainError):
         self.envelope_id = envelope_id
 
 
+class ReferenceToAnotherEnvelope(DomainError):
+    """The correction refers to an item of another envelope (DAT-007)."""
+
+    def __init__(self, *, item_id: str) -> None:
+        super().__init__(item_id)
+        self.item_id = item_id
+
+
 class InvalidRequestToken(DomainError):
     """The request token does not verify; the reason is deliberately not given (TIM-018)."""
 

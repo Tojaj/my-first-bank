@@ -1,4 +1,4 @@
-"""Operations of a parent posted to the database (issue #42)."""
+"""Operations of a parent posted to the database (issues #42 and #44)."""
 
 from typing import Any
 
@@ -16,10 +16,13 @@ from domain.errors import (
     InsufficientFunds,
     InvalidTransfer,
     MoneyLimitExceeded,
+    ReferenceToAnotherEnvelope,
     SummaryChanged,
+    UnknownId,
+    ZeroAmountError,
 )
 from domain.gateway import WriteGateway
-from domain.ledger import ItemType, Metrics, PostedOperation
+from domain.ledger import CorrectionCategory, ItemType, Metrics, PlannedItem, PostedOperation
 from domain.money import MAX_MONEY_HALERS
 from domain.operations import LedgerService
 from domain.requests import FormKind
@@ -307,3 +310,127 @@ def test_tim_018_repeated_operation_returns_the_first_result(bank: Bank):
     assert service.transfer(token, bank.savings, bank.lego, 0) == first
     assert LedgerStore().envelope_balance(bank.savings) == 0
     assert LedgerStore().envelope_balance(bank.lego) == 50
+
+
+# Corrections (issue #44)
+
+
+class CorrectedBank(Bank):
+    """Posts to Lego, in Kč, and corrects what was posted."""
+
+    def __init__(self, gateway: WriteGateway, clock: FakeClock) -> None:
+        super().__init__(gateway, clock)
+        self.gateway = gateway
+
+    def post(self, item_type: ItemType, kc: int) -> str:
+        """Post one item and return its ID."""
+        operation = self.gateway.execute_operation(
+            FormKind.DEPOSIT,
+            self.token(),
+            lambda context: [PlannedItem(self.lego, item_type, kc * 100)],
+        )
+        return operation.items[0].item_id
+
+    def correct(
+        self, kc: int, category: CorrectionCategory, ref_item_id: str | None = None
+    ) -> PostedOperation:
+        token = self.token(FormKind.CORRECTION)
+        return self.service.correct(token, self.lego, kc * 100, category, "Typo", ref_item_id)
+
+    def lego_state(self) -> tuple[int, Metrics]:
+        ledger = LedgerStore()
+        return ledger.envelope_balance(self.lego), ledger.envelope_metrics(self.lego)
+
+
+@pytest.fixture
+def corrected(activated_gateway: WriteGateway, activated_bank: FakeClock) -> CorrectedBank:
+    return CorrectedBank(activated_gateway, activated_bank)
+
+
+def test_dat_003_fix_withdrawal(corrected: CorrectedBank):
+    corrected.post(ItemType.CHILD_DEPOSIT, 500)
+    withdrawal = corrected.post(ItemType.WITHDRAWAL, -100)
+    corrected.correct(40, CorrectionCategory.WITHDRAWALS, withdrawal)
+    assert corrected.lego_state() == (44_000, Metrics(50_000, 0, 0, 6_000, 0, 0))
+
+
+def test_dat_003_reduce_bonus(corrected: CorrectedBank):
+    corrected.post(ItemType.PARENT_BONUS, 500)
+    corrected.correct(-100, CorrectionCategory.BONUSES)
+    assert corrected.lego_state() == (40_000, Metrics(0, 40_000, 0, 0, 0, 0))
+
+
+def test_dat_003_unclassified(corrected: CorrectedBank):
+    corrected.correct(50, CorrectionCategory.NONE)
+    assert corrected.lego_state() == (5_000, Metrics(0, 0, 0, 0, 0, 5_000))
+
+
+def test_opr_008_amount_may_exceed_referenced_item(corrected: CorrectedBank):
+    first = corrected.post(ItemType.CHILD_DEPOSIT, 100)
+    corrected.post(ItemType.CHILD_DEPOSIT, 500)
+    corrected.correct(-200, CorrectionCategory.OWN_DEPOSITS, first)
+    assert corrected.lego_state() == (40_000, Metrics(40_000, 0, 0, 0, 0, 0))
+
+
+def test_opr_008_two_corrections_of_one_item(corrected: CorrectedBank):
+    deposit = corrected.post(ItemType.CHILD_DEPOSIT, 100)
+    first = corrected.correct(-10, CorrectionCategory.OWN_DEPOSITS, deposit)
+    # The category need not fit the type of the referenced item.
+    second = corrected.correct(5, CorrectionCategory.BONUSES, deposit)
+    assert {operation.items[0].correction_ref_item_id for operation in (first, second)} == {deposit}
+    assert corrected.lego_state() == (9_500, Metrics(9_000, 500, 0, 0, 0, 0))
+
+
+def test_opr_008_correction_of_a_correction(corrected: CorrectedBank):
+    first = corrected.correct(50, CorrectionCategory.NONE).items[0].item_id
+    second = corrected.correct(-50, CorrectionCategory.NONE, first)
+    assert second.items[0].correction_ref_item_id == first
+    assert corrected.lego_state() == (0, Metrics(0, 0, 0, 0, 0, 0))
+
+
+def test_dat_002_correction_only_adds_one_item(corrected: CorrectedBank):
+    deposit = corrected.post(ItemType.CHILD_DEPOSIT, 100)
+    operations, items = stored()
+    operation = corrected.correct(-10, CorrectionCategory.OWN_DEPOSITS, deposit)
+    assert LedgerStore().find_operation(operation.operation_id) == operation
+    [item] = operation.items
+    assert (item.type, item.note) == (ItemType.CORRECTION, "Typo")
+
+    operations_after, items_after = stored()
+    assert [row for row in items_after if row["item_id"] != item.item_id] == items
+    assert [
+        row for row in operations_after if row["operation_id"] != operation.operation_id
+    ] == operations
+
+
+def test_dat_007_reference_must_match(corrected: CorrectedBank):
+    other = corrected.deposit_to_savings(100).items[0].item_id
+    before = stored()
+    with pytest.raises(ReferenceToAnotherEnvelope):
+        corrected.correct(1, CorrectionCategory.NONE, other)
+    with pytest.raises(UnknownId):
+        corrected.correct(1, CorrectionCategory.NONE, "unknown")
+    assert stored() == before
+
+
+def test_dat_006_correction_below_zero_rejected(corrected: CorrectedBank):
+    corrected.post(ItemType.CHILD_DEPOSIT, 100)
+    before = stored()
+    with pytest.raises(InsufficientFunds):
+        corrected.correct(-101, CorrectionCategory.NONE)
+    assert stored() == before
+
+
+def test_opr_007_zero_correction_rejected(corrected: CorrectedBank):
+    with pytest.raises(ZeroAmountError):
+        corrected.correct(0, CorrectionCategory.NONE)
+    assert stored() == ([], [])
+
+
+def test_tim_018_repeated_correction_returns_the_first_result(corrected: CorrectedBank):
+    token = corrected.token(FormKind.CORRECTION)
+    args = (CorrectionCategory.NONE, "")
+    first = corrected.service.correct(token, corrected.lego, 100, *args)
+    # Even an invalid amount and reference: the new input of a repeated request is not looked at.
+    assert corrected.service.correct(token, corrected.lego, 0, *args, "unknown") == first
+    assert corrected.lego_state()[0] == 100

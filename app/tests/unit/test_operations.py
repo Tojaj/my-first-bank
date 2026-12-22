@@ -1,4 +1,4 @@
-"""Rules for the operations of a parent (issue #42), without a database."""
+"""Rules for the operations of a parent (issues #42 and #44), without a database."""
 
 from collections.abc import Sequence
 from dataclasses import replace
@@ -14,14 +14,17 @@ from domain.errors import (
     DomainError,
     EnvelopeArchived,
     EnvelopeOfAnotherProfile,
+    InsufficientFunds,
     MoneyLimitExceeded,
     ProfileArchived,
+    ReferenceToAnotherEnvelope,
     SummaryChanged,
     TextLengthError,
     UnknownId,
+    ZeroAmountError,
 )
 from domain.gateway import Change, Plan, WriteContext
-from domain.ledger import EnvelopeState, ItemType, PlannedItem, PostedOperation
+from domain.ledger import CorrectionCategory, EnvelopeState, ItemType, PlannedItem, PostedOperation
 from domain.money import MAX_MONEY_HALERS
 from domain.operations import LedgerService
 from domain.requests import FormKind
@@ -35,6 +38,7 @@ class FakeLedger:
 
     def __init__(self, *envelopes: EnvelopeState) -> None:
         self.envelopes = {envelope.id: envelope for envelope in envelopes}
+        self.item_envelopes: dict[str, str] = {}
         self.requests: list[tuple[FormKind, str]] = []
         self.planned: list[PlannedItem] = []
 
@@ -53,7 +57,9 @@ class FakeLedger:
         raise UnknownId(unknown_id=profile_id)
 
     def item_envelope_id(self, item_id: str) -> str:
-        raise NotImplementedError
+        if item_id not in self.item_envelopes:
+            raise UnknownId(unknown_id=item_id)
+        return self.item_envelopes[item_id]
 
     def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation:
         self.requests.append((kind, token))
@@ -214,3 +220,79 @@ def test_fr3_5_long_note_of_bonus_or_withdrawal_is_refused(ledger: FakeLedger):
         with pytest.raises(TextLengthError):
             post("t", "lego", 1, "x" * 201)
     assert ledger.planned == []
+
+
+# Corrections (issue #44)
+
+
+def correct(
+    ledger: FakeLedger,
+    delta: int = 40,
+    category: CorrectionCategory = CorrectionCategory.WITHDRAWALS,
+    *,
+    envelope_id: str = "lego",
+    note: str = "",
+    ref_item_id: str | None = None,
+) -> PostedOperation:
+    return LedgerService(ledger).correct("t", envelope_id, delta, category, note, ref_item_id)
+
+
+def refuse_correction(ledger: FakeLedger, error: type[DomainError], **values: Any) -> Any:
+    """Check that the correction raises `error` and plans nothing; return the error."""
+    with pytest.raises(error) as raised:
+        correct(ledger, **values)
+    assert ledger.planned == []
+    return raised.value
+
+
+@pytest.mark.parametrize("category", CorrectionCategory)
+@pytest.mark.parametrize("delta", [40, -40])
+def test_opr_009_correction_plans_only_itself(
+    ledger: FakeLedger, category: CorrectionCategory, delta: int
+):
+    ledger.change("lego", balance_halers=40)
+    assert correct(ledger, delta, category, note=" Typo ") is POSTED
+    assert ledger.requests == [(FormKind.CORRECTION, "t")]
+    assert ledger.planned == [PlannedItem("lego", ItemType.CORRECTION, delta, "Typo", category)]
+
+
+def test_dat_007_reference_is_stored_with_the_correction(ledger: FakeLedger):
+    ledger.item_envelopes["item"] = "lego"
+    correct(ledger, ref_item_id="item")
+    assert [item.correction_ref_item_id for item in ledger.planned] == ["item"]
+
+
+def test_dat_007_invalid_reference_is_refused(ledger: FakeLedger):
+    ledger.item_envelopes["item"] = "savings"
+    error = refuse_correction(ledger, ReferenceToAnotherEnvelope, ref_item_id="item")
+    assert error.item_id == "item"
+    assert refuse_correction(ledger, UnknownId, ref_item_id="x").unknown_id == "x"
+    # Not the same as no reference.
+    assert refuse_correction(ledger, UnknownId, ref_item_id="").unknown_id == ""
+
+
+def test_opr_007_zero_correction_is_refused(ledger: FakeLedger):
+    refuse_correction(ledger, ZeroAmountError, delta=0)
+
+
+def test_dat_006_correction_below_zero_is_refused(ledger: FakeLedger):
+    ledger.change("lego", balance_halers=39)
+    error = refuse_correction(ledger, InsufficientFunds, delta=-40)
+    assert (error.available_halers, error.requested_halers) == (39, 40)
+
+
+def test_dat_015_correction_over_the_limit_is_refused(ledger: FakeLedger):
+    refuse_correction(ledger, AmountOutOfRangeError, delta=MAX_MONEY_HALERS + 1)
+    ledger.change("lego", balance_halers=MAX_MONEY_HALERS)
+    assert refuse_correction(ledger, MoneyLimitExceeded, delta=1).envelope_id == "lego"
+
+
+def test_opr_024_correction_in_a_read_only_envelope_is_refused(ledger: FakeLedger):
+    ledger.change("lego", archived=True)
+    refuse_correction(ledger, EnvelopeArchived)
+    ledger.change("lego", profile_archived=True)
+    refuse_correction(ledger, ProfileArchived)
+
+
+def test_dat_002_long_correction_note_is_refused(ledger: FakeLedger):
+    refuse_correction(ledger, TextLengthError, note="x" * 201)
