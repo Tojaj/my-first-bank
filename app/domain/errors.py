@@ -50,5 +50,54 @@ class TextLengthError(DomainError):
         self.maximum = maximum
 
 
+class UnknownId(DomainError):
+    """No envelope, profile or ledger item has this ID."""
+
+    def __init__(self, *, unknown_id: str) -> None:
+        super().__init__(unknown_id)
+        self.unknown_id = unknown_id
+
+
+class EmptyOperation(DomainError):
+    """The operation has no items (DAT-010)."""
+
+
+class InvalidTransfer(DomainError):
+    """Not two opposite sides in two envelopes of one child (DAT-010)."""
+
+
+class EnvelopeArchived(DomainError):
+    """The envelope is archived, so it is read-only (OPR-024)."""
+
+    def __init__(self, *, envelope_id: str) -> None:
+        super().__init__(envelope_id)
+        self.envelope_id = envelope_id
+
+
+class ProfileArchived(DomainError):
+    """The profile is archived, so it and its envelopes are read-only (OPR-027)."""
+
+    def __init__(self, *, profile_id: str) -> None:
+        super().__init__(profile_id)
+        self.profile_id = profile_id
+
+
+class InsufficientFunds(DomainError):
+    """The operation would make an envelope balance negative (DAT-006)."""
+
+    def __init__(self, *, available_halers: int, requested_halers: int) -> None:
+        super().__init__(available_halers, requested_halers)
+        self.available_halers = available_halers
+        self.requested_halers = requested_halers
+
+
+class MoneyLimitExceeded(DomainError):
+    """The operation would raise the envelope balance above the maximum (DAT-015)."""
+
+    def __init__(self, *, envelope_id: str) -> None:
+        super().__init__(envelope_id)
+        self.envelope_id = envelope_id
+
+
 class InvalidRequestToken(DomainError):
     """The request token does not verify; the reason is deliberately not given (TIM-018)."""
