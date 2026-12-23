@@ -1,6 +1,11 @@
-"""The objects that the whole server process shares. Import it only after Django is set up."""
+"""The objects that the whole server process shares. Import it only after Django is set up.
+
+Requests, the tick and jobs use them at the same time from several threads, so an object with
+state of its own needs a lock.
+"""
 
 from domain.clock import SystemClock
+from mfb.jobs import BackgroundJobs
 from persistence.accounts import ParentAccounts
 from persistence.gateway import DomainWriteGateway
 from persistence.settlement import InterestSettler
@@ -8,3 +13,4 @@ from persistence.settlement import InterestSettler
 clock = SystemClock()
 gateway = DomainWriteGateway(clock, InterestSettler())
 accounts = ParentAccounts(clock)
+jobs = BackgroundJobs()

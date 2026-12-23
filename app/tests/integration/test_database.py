@@ -29,6 +29,10 @@ def test_dat_016_foreign_keys_and_wal():
     assert _pragma("journal_mode") == "wal"
 
 
+def test_dat_017_requests_wait_30_seconds_for_a_long_write():
+    assert _pragma("busy_timeout") == 30_000
+
+
 @pytest.mark.django_db(transaction=True)
 def test_dat_016_transactions_take_the_write_lock_at_start():
     with CaptureQueriesContext(connection) as queries, transaction.atomic():

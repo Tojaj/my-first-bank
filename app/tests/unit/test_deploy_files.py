@@ -63,13 +63,13 @@ def test_compose_restarts_after_reboot_under_podman():
     assert re.search(r"^\s+restart: always\s*$", text, flags=re.MULTILINE)
 
 
-def test_single_worker_gunicorn_server():
+def test_tim_021_one_worker_with_four_threads():
     cmd_lines = [line for line in _dockerfile().splitlines() if line.startswith("CMD [")]
     assert len(cmd_lines) == 1, "Dockerfile needs exactly one CMD in exec form"
     argv = re.findall(r'"([^"]*)"', cmd_lines[0])
     assert argv[0] == "gunicorn"
     assert argv[argv.index("--workers") + 1] == "1"
-    assert argv[argv.index("--threads") + 1] == "1"
+    assert argv[argv.index("--threads") + 1] == "4"
     # A second worker would run a second tick, and with --preload the tick thread would start
     # in the master process and not exist in the worker (TIM-021).
     assert "--preload" not in argv

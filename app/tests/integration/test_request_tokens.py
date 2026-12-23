@@ -11,6 +11,7 @@ from domain.requests import FormKind
 from persistence.app_state import ensure_app_state
 from persistence.models import AppState
 from persistence.request_tokens import issue_token, verify_token
+from tests.integration.test_parent_accounts import in_threads
 
 pytestmark = pytest.mark.django_db
 
@@ -119,3 +120,12 @@ def test_tim_010_token_survives_clock_set_back(clock: FakeClock):
     token = issue_token(FormKind.DEPOSIT, clock)
     clock.set(NOW - 365 * 86_400_000)
     assert verify_token(FormKind.DEPOSIT, token, clock)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_tim_018_first_tokens_at_once_use_one_key(clock: FakeClock):
+    """Forms opened at once on a new server, before anything created the `app_state` row."""
+    tokens = in_threads(8, lambda _: issue_token(FormKind.DEPOSIT, clock))
+    assert AppState.objects.count() == 1
+    ids = {verify_token(FormKind.DEPOSIT, str(token), clock) for token in tokens}
+    assert len(ids) == 8

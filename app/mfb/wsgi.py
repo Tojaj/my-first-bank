@@ -11,9 +11,11 @@ from django.conf import settings  # noqa: E402
 
 from mfb.services import gateway  # noqa: E402
 from mfb.tick import Tick  # noqa: E402
+from mfb.work_files import clear_work_dir  # noqa: E402
 from persistence.startup import run_startup_check  # noqa: E402
 
 # Both gunicorn and runserver load this module once per process, before the first request.
+clear_work_dir()
 run_startup_check(gateway.settle_at_start)
 if settings.TICK_ENABLED:
     Tick(gateway).start()

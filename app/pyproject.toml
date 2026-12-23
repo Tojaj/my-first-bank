@@ -97,6 +97,7 @@ pytest_add_cli_args_test_selection = [
     "tests/unit/test_configuration.py",
     "tests/unit/test_deposits.py",
     "tests/unit/test_interest.py",
+    "tests/unit/test_jobs.py",
     "tests/unit/test_ledger.py",
     "tests/unit/test_matching.py",
     "tests/unit/test_matching_rules.py",

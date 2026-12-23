@@ -2,14 +2,24 @@
 
 import datetime
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from django.test import override_settings
 
 from domain.clock import FakeClock
 from domain.gateway import WriteGateway
 
 FIXTURES = Path(__file__).parents[2] / "web-spec/schema/fixtures"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def work_files(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Keep working files and snapshots of the tests away from those of the developer."""
+    directory = tmp_path_factory.mktemp("data")
+    with override_settings(WORK_DIR=directory / "mfb-work", SNAPSHOT_DIR=directory / "snapshots"):
+        yield
 
 
 @pytest.fixture

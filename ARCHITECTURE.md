@@ -67,6 +67,14 @@ flowchart LR
 - The tick (`mfb/tick.py`) is a daemon thread of the one server process. It shares the gateway,
   built in `mfb/services.py`, and respects `isReady` (TIM-021). A second worker would run a second
   tick, so gunicorn keeps one worker, without `--preload`.
+- That one process answers requests in 4 parallel threads, beside the tick and a job. State shared in
+  memory therefore needs a lock, and a database read that decides about a write belongs into the same
+  transaction. Each request stores its whole session at its end, so a change that a parallel request
+  must not undo gives the session a new key, as `lock()` in `web/session.py` does.
+- `BackgroundJobs` (`mfb/jobs.py`, built in `mfb/services.py`) runs work that is too long for a page,
+  one job at a time for the whole server. Its state is only in memory: a restart forgets it (SPR-022).
+- Working files are in `mfb-work/` next to the database, snapshots in `snapshots/`. The server empties
+  `mfb-work/` at its start; management commands never do, because they run beside a working server.
 - Trust boundaries and controls are in [THREAT_MODEL.md](THREAT_MODEL.md).
 
 ## Key flows
@@ -93,7 +101,7 @@ until its state changes. `MFB_TICK=0` switches the thread off, for tests.
 
 **Startup.** `deploy/entrypoint.sh` applies the Django migrations before the server starts. A failed
 migration stops the container with the error in its log and never deletes or recreates the database
-(SPR-031). Then `mfb/wsgi.py` runs `persistence/startup.py` once per process: it commits
+(SPR-031). Then `mfb/wsgi.py` empties `mfb-work/` and runs `persistence/startup.py` once per process: it commits
 `isReady=false`, checks the ledger without changing it and, only if everything passed, settles due
 cycles and then sets `isReady=true` (DAT-012, DAT-013, DAT-017). If that settlement fails, the
 error is logged and `isReady` is still set: every write settles first and the tick, started last,
