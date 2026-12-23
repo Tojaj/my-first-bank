@@ -13,12 +13,20 @@ from domain.ledger import (
     EnvelopeState,
     ItemType,
     LedgerView,
+    MatchingReason,
     Metrics,
     PlannedItem,
     PostedOperation,
 )
 from persistence.ledger import LedgerStore
-from persistence.models import Envelope, Item, Operation, Profile
+from persistence.models import (
+    CompletedCycle,
+    Envelope,
+    Item,
+    MatchingRule,
+    Operation,
+    Profile,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -211,6 +219,83 @@ def test_dat_007_correction_keeps_category_and_reference():
     assert posted.items[0].correction_ref_item_id == original.item_id
     assert store.find_operation(posted.operation_id) == posted
     assert store.item_envelope_id(original.item_id) == lego
+
+
+def test_opr_017_bonus_is_stored_with_its_deposit():
+    lego = make_envelope()
+    bike = make_envelope()
+    rule = MatchingRule.objects.create(
+        matching_id=new_id(),
+        envelope_id=lego,
+        coefficient_hundredths=100,
+        min_deposit_halers=0,
+        created_at_utc_ms=1,
+    ).matching_id
+    # The matched deposit is the second item, so a link to the first one would be wrong.
+    posted = post(
+        deposit(bike, 500),
+        PlannedItem(
+            lego,
+            ItemType.CHILD_DEPOSIT,
+            60_000,
+            matching_id=rule,
+            matching_reason=MatchingReason.APPLIED,
+        ),
+        PlannedItem(lego, ItemType.MATCHING, 60_000, matching_id=rule, source_position=2),
+    )
+
+    plain, source, bonus = posted.items
+    assert (plain.matching_id, plain.matching_reason, plain.source_deposit_item_id) == (None,) * 3
+    assert (source.matching_id, source.matching_reason) == (rule, MatchingReason.APPLIED)
+    assert source.source_deposit_item_id is None
+    assert (bonus.matching_id, bonus.matching_reason) == (rule, None)
+    assert bonus.source_deposit_item_id == source.item_id
+    assert store.find_operation(posted.operation_id) == posted
+    assert store.envelope_balance(lego) == 120_000
+    assert store.envelope_metrics(lego) == Metrics(60_000, 60_000, 0, 0, 0, 0)
+
+
+def make_cycle() -> str:
+    return CompletedCycle.objects.create(
+        cycle_id=str(NOW), scheduled_for=NOW, actual_processed_at_utc_ms=NOW + 5
+    ).cycle_id
+
+
+def interest(envelope_id: str, halers: int, cycle_id: str) -> PlannedItem:
+    return PlannedItem(envelope_id, ItemType.INTEREST, halers, cycle_id=cycle_id)
+
+
+def test_tim_003_interest_is_stored_with_its_cycle():
+    lego, bike = make_envelope(), make_envelope()
+    cycle = make_cycle()
+    posted = post(
+        interest(lego, 400, cycle), interest(bike, 7, cycle), operation_id=f"interest:{cycle}"
+    )
+    assert [(item.envelope_id, item.delta_halers, item.cycle_id) for item in posted.items] == [
+        (lego, 400, cycle),
+        (bike, 7, cycle),
+    ]
+    assert store.find_operation(f"interest:{cycle}") == posted
+    assert store.envelope_metrics(lego) == Metrics(0, 0, 400, 0, 0, 0)
+
+
+def test_tim_017_interest_operation_id():
+    lego = make_envelope()
+    cycle = make_cycle()
+    with transaction.atomic():
+        # Caught inside the transaction, so a partial write would be committed.
+        for operation_id, item in (
+            (new_id(), interest(lego, 400, cycle)),
+            ("interest:1", interest(lego, 400, cycle)),
+            ("interest:1", deposit(lego, 100)),
+        ):
+            with pytest.raises(ValueError, match="interest"):
+                store.post_operation(operation_id, NOW, [item])
+    assert not Operation.objects.exists()
+    assert not Item.objects.exists()
+
+    posted = post(interest(lego, 400, cycle), operation_id=f"interest:{cycle}")
+    assert posted.operation_id == f"interest:{cycle}"
 
 
 def test_dat_010_rejected_operation_writes_nothing():

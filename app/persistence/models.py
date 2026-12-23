@@ -160,7 +160,28 @@ class MatchingRule(models.Model):
         return f"matching rule {self.matching_id}"
 
 
-class CompletedCycle(models.Model):
+class ImmutableRowError(Exception):
+    """Code tried to change or delete a posted row; a defect, not a parent's mistake."""
+
+
+class PostedRow(models.Model):
+    """A row that can only be inserted (DAT-002)."""
+
+    class Meta:
+        abstract = True
+
+    def save(self, **kwargs: Any) -> None:
+        if not self._state.adding:
+            raise ImmutableRowError(f"{self} is posted and cannot be changed")
+        # Without this, a new object with a used primary key would update the old row.
+        kwargs["force_insert"] = True
+        super().save(**kwargs)
+
+    def delete(self, **kwargs: Any) -> tuple[int, dict[str, int]]:
+        raise ImmutableRowError(f"{self} is posted and cannot be deleted")
+
+
+class CompletedCycle(PostedRow):
     """A settled interest cycle (TIM-003), also when it paid no interest."""
 
     cycle_id = models.CharField(max_length=ID_LENGTH, primary_key=True)
@@ -180,7 +201,7 @@ class CompletedCycle(models.Model):
         return f"cycle {self.cycle_id}"
 
 
-class CompletedCycleRow(models.Model):
+class CompletedCycleRow(PostedRow):
     """Interest calculation of one envelope in one cycle, also when the result is 0 (TIM-024)."""
 
     cycle = models.ForeignKey(CompletedCycle, on_delete=models.PROTECT, related_name="rows")
@@ -212,27 +233,6 @@ class CompletedCycleRow(models.Model):
 
     def __str__(self) -> str:
         return f"cycle {self.cycle_id}, envelope {self.envelope_id}"
-
-
-class ImmutableRowError(Exception):
-    """Code tried to change or delete a posted row; a defect, not a parent's mistake."""
-
-
-class PostedRow(models.Model):
-    """A row that can only be inserted (DAT-002)."""
-
-    class Meta:
-        abstract = True
-
-    def save(self, **kwargs: Any) -> None:
-        if not self._state.adding:
-            raise ImmutableRowError(f"{self} is posted and cannot be changed")
-        # Without this, a new object with a used primary key would update the old row.
-        kwargs["force_insert"] = True
-        super().save(**kwargs)
-
-    def delete(self, **kwargs: Any) -> tuple[int, dict[str, int]]:
-        raise ImmutableRowError(f"{self} is posted and cannot be deleted")
 
 
 class Operation(PostedRow):
