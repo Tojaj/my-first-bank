@@ -18,6 +18,7 @@
 {% endif %}
 <ul>
   <li><a href="{% url 'new-account' %}">{% translate "Add another parent" %}</a></li>
+  <li><a href="{% url 'export' %}">{% translate "Back up the bank" %}</a></li>
   <li><a href="{% url 'change-password' %}">{% translate "Change my password" %}</a></li>
 </ul>
 <form method="post" action="{% url 'sign-out' %}">

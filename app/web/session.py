@@ -2,11 +2,13 @@
 
 from urllib.parse import urlencode
 
+from django.contrib import messages
 from django.contrib.auth import login, update_session_auth_hash
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils.translation import gettext
 
 from domain.access import (
     WRITE_MODE_IDLE_MS,
@@ -15,6 +17,9 @@ from domain.access import (
     is_write_mode,
 )
 from mfb import services
+
+# Requests with other methods want to change something.
+READING_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 # UTC milliseconds from the application clock.
 SIGNED_IN_AT = "signed_in_at"
@@ -83,6 +88,8 @@ def has_fresh_password(request: HttpRequest) -> bool:
 
 def ask_for_password(request: HttpRequest) -> HttpResponse:
     """Refuse the request; after unlocking, the browser opens its page but does not repeat it."""
+    if request.method not in READING_METHODS:
+        messages.warning(request, gettext("Nothing was saved. Unlock, then repeat the step."))
     query = urlencode({"next": request.get_full_path()}, safe="/")
     # 303 makes the browser use GET whatever the refused method was.
     return HttpResponseRedirect(f"{reverse('unlock')}?{query}", status=303)

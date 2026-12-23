@@ -118,6 +118,13 @@ credentials (SPR-007, SPR-011). Import validates the whole candidate first, asks
 with fresh password verification, snapshots the current state, then replaces all domain tables in
 one transaction and replaces `tokenKey` (SPR-001, SPR-025, SPR-026, TIM-018).
 
+`BankExports` (`mfb/exports.py`) makes the export as a background job: capture, write the ZIP under a
+temporary name, read it back with `read_backup` (`persistence/backup_file.py`, every check of an
+import) and compare it with the captured bank. Only then is the file offered. There is at most one
+file, in `mfb-work/`. It counts as saved only after the server sent its last block and the parent
+confirmed that it is on their device; then the file is deleted and only its record stays in memory
+(SPR-003). The download reads the file in Python, because `sendfile` would not show where it ended.
+
 The gateway does the parts that touch the bank. `capture_bank` reads it under the write lock and
 settles nothing; making the file needs no lock. `replace_bank` holds the lock from the check of the
 token and of the last `operationSequence` until the startup check of the new bank has settled what is

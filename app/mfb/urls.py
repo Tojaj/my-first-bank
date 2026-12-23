@@ -12,4 +12,6 @@ urlpatterns = [
     path("unlock", views.unlock, name="unlock"),
     path("accounts/new", views.new_account, name="new-account"),
     path("account/password", views.change_password, name="change-password"),
+    path("export", views.export, name="export"),
+    path("export/file", views.export_file, name="export-file"),
 ]

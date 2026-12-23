@@ -5,6 +5,7 @@ state of its own needs a lock.
 """
 
 from domain.clock import SystemClock
+from mfb.exports import BankExports
 from mfb.jobs import BackgroundJobs
 from persistence.accounts import ParentAccounts
 from persistence.gateway import DomainWriteGateway
@@ -14,3 +15,4 @@ clock = SystemClock()
 gateway = DomainWriteGateway(clock, InterestSettler())
 accounts = ParentAccounts(clock)
 jobs = BackgroundJobs()
+exports = BankExports(clock, gateway, jobs)

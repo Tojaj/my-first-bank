@@ -9,9 +9,7 @@ from django.urls import reverse
 
 from domain.access import is_session_over
 from mfb import services
-from web.session import SIGNED_IN_AT, ask_for_password, has_write_mode
-
-_READING_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+from web.session import READING_METHODS, SIGNED_IN_AT, ask_for_password, has_write_mode
 
 
 def session_limits(
@@ -65,7 +63,7 @@ class WriteModeGuard:
         view_kwargs: dict[str, Any],
     ) -> HttpResponse | None:
         if (
-            request.method in _READING_METHODS
+            request.method in READING_METHODS
             or getattr(view, "allowed_in_child_view", False)
             or has_write_mode(request)
         ):
