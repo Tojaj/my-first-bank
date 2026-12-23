@@ -33,6 +33,10 @@ Targets are listed by `make help`; `tools/spec_rule.py --list` lists all rule ID
 - No bare `# noqa` or `# type: ignore`; give a reason.
 - Do not guess a domain rule. Comment `SPEC-QUESTION: ...` on the issue, label it
   `spec-question`, and stop.
+- For other choices, decide and list assumptions and trade-offs in the PR; ask first only
+  about security, stored data or public interfaces.
+- If the issue contradicts the spec or the code, or its design looks wrong, say so on the issue
+  before you build it.
 - Never read the whole spec (~310 KB). Use `make rule ID=...`.
 - One issue per PR, `Closes #n`, fill `.github/pull_request_template.md`.
 - One commit per PR when it goes to the owner; see `CONTRIBUTING.md`.
