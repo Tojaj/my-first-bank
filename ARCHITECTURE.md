@@ -50,6 +50,10 @@ flowchart LR
 - `ParentAccount` is Django's user model ([ADR 0006](docs/adr/0006-own-parent-account-model-on-abstractbaseuser.md)).
   Its row also counts failed sign-ins and holds the lock. Passwords are stored only as Argon2id
   hashes; the database refuses anything else. Django's permission and group tables exist, unused.
+- `ParentAccounts` (`persistence/accounts.py`, built in `mfb/services.py`) is the only code that
+  checks or sets a password: sign-in, return to write mode, password change and operator reset. It
+  commits every failure before it reports it. Accounts are not bank data, so it bypasses the gateway
+  and works while the bank is not ready.
 - The tick (`mfb/tick.py`) is a daemon thread of the one server process. It shares the gateway,
   built in `mfb/services.py`, and respects `isReady` (TIM-021). A second worker would run a second
   tick, so gunicorn keeps one worker, without `--preload`.

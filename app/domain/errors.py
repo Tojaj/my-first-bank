@@ -97,6 +97,38 @@ class PasswordMismatch(DomainError):
     """The two entries of the new password differ (section 5 point 5)."""
 
 
+class CommonPassword(DomainError):
+    """The new password is on the list of common passwords (section 5 point 5)."""
+
+
+class SignInNameTaken(DomainError):
+    """Another account has this sign-in name, compared without case (section 6 point 1)."""
+
+
+class AccountsExist(DomainError):
+    """The first account can be created only while there is none (section 6 point 10)."""
+
+
+class WrongCredentials(DomainError):
+    """The sign-in name or the password is wrong; which one is deliberately not said."""
+
+
+class SignInLocked(DomainError):
+    """Too many failed attempts; no password is checked before this instant (section 6 point 6)."""
+
+    def __init__(self, *, until_utc_ms: int) -> None:
+        super().__init__(until_utc_ms)
+        self.until_utc_ms = until_utc_ms
+
+
+class UnknownAccount(DomainError):
+    """No account has this sign-in name. Only for the operator: it carries the existing names."""
+
+    def __init__(self, *, sign_in_names: tuple[str, ...]) -> None:
+        super().__init__(sign_in_names)
+        self.sign_in_names = sign_in_names
+
+
 class UnknownId(DomainError):
     """No envelope, profile or ledger item has this ID."""
 
