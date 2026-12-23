@@ -42,9 +42,10 @@ def export(request: HttpRequest) -> HttpResponse:
 
 
 urlpatterns = [
-    path("", include("mfb.urls")),
     path("deposit", deposit),
+    # Before those of the app, which has a page at the same address.
     path("export", export),
+    path("", include("mfb.urls")),
 ]
 
 
@@ -262,7 +263,8 @@ def test_section_6_4_unlock_page_asks_only_for_the_password(client: Client, sign
 
 
 @pytest.mark.parametrize(
-    "target", ["https://example.org/", "//example.org", "/lock", "/sign-out", "/unlock", ""]
+    "target",
+    ["https://example.org/", "//example.org", "http://[", "/lock", "/sign-out", "/unlock", ""],
 )
 def test_section_6_4_unlock_ignores_an_unusable_next(client: Client, sign_in: SignIn, target: str):
     sign_in()

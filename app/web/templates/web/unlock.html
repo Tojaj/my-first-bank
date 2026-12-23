@@ -3,7 +3,7 @@
 {% block title %}{% translate "Unlock" %}{% endblock %}
 {% block heading %}{% translate "Unlock changes" %}{% endblock %}
 {% block content %}
-{% if refused %}<p>{% translate "Nothing was saved. Enter your password to continue, then repeat the step." %}</p>{% endif %}
+{% if refused %}<p>{% translate "Enter your password to continue." %}</p>{% endif %}
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {# No action: the form goes to the current address, which carries `next`. #}
 <form method="post">

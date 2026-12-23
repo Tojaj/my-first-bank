@@ -90,6 +90,15 @@ class DomainWriteGateway:
         with _write_lock:
             self._settler.settle_due(self._clock.now_utc_ms())
 
+    def require_bank(self) -> None:
+        """Raise `BankNotReady` or `BankNotActivated` if `capture_bank` would.
+
+        For a page: it does not wait for the lock, so the answer may be outdated at once.
+        """
+        _require_ready()
+        if not self._bank.is_activated():
+            raise BankNotActivated
+
     def capture_bank(self) -> BankData:
         """Read the whole bank at one moment, for an export (SPR-015).
 

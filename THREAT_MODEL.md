@@ -44,6 +44,7 @@ private infrastructure details appear here.
 | Repeated or forged submits | Signed one-time tokens, stored results, 30-day expiry; an import makes all earlier tokens invalid; the database refuses an empty signing key | TIM-018 |
 | Concurrent writes | One gateway, one transaction per atomic range | DAT-016, DAT-017 |
 | Import | Limited ZIP profile read in memory by the app's own strict parser (two files with fixed names, nothing is extracted to a path), size and depth limits on the bytes actually unpacked, SHA-256, full validation, confirmation, snapshot, atomic replace | SPR-001, SPR-025, SPR-026 |
+| Export | Only with a password at most 5 minutes old, also for the page and the download; a warning that the file is not encrypted; one file at a time, 0600 in a 0700 directory, deleted once the parent confirms it, at the next export and at the start of the server; no accounts, sessions or keys inside | SPR-003, SPR-011, FR8.2 |
 | Secrets | Environment only, not in repo, image or backup | SPR-011, section 6 pt. 2 |
 | Build and dependencies | Lockfile, SHA-pinned actions, least-privilege workflows, gitleaks, zizmor, Dependabot with cooldown, non-root image | `docs/repository-blueprint.md` |
 
@@ -57,7 +58,7 @@ private infrastructure details appear here.
 | Traffic sniffing on LAN | VPN overlay recommended | Plain HTTP exposes cookies and passwords on an untrusted LAN |
 | Copied database | Only hashes of passwords and session keys, no `SECRET_KEY` inside | Offline guessing of weak passwords |
 | Snapshot copied, or an old password restored with it | Directory 0700, files 0600, at most 3; only the operator can restore one | An old snapshot brings back old passwords and sign-ins |
-| Unencrypted backup copied | Operator keeps it safe | Full bank readable by whoever holds the ZIP (SPR-007 pt. 6) |
+| Unencrypted backup copied | The export page warns the parent; the server deletes its copy | Full bank readable by whoever holds the ZIP (SPR-007 pt. 6), and by a sniffer during a download over plain HTTP; an unconfirmed file stays on the server until the next export or start |
 | Hostile import file | Strict limits, validation, snapshot, atomic switch | Consistent but forged content passes (checksum is not authenticity) |
 | Clock set back or forward | Settlement guard never repeats cycles | Early cycle on a fast clock is not detected (TIM-010) |
 | Double posting by repeat or crash | Tokens, one transaction per range | Operational failure leaves state unverified, not wrong (DAT-014) |
