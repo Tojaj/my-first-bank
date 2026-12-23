@@ -43,9 +43,11 @@ class EnvelopeSettings:
 class TerminationReason(StrEnum):
     """Why a matching rule ended for good (OPR-019); values as in the backup format."""
 
+    DISABLED_BY_PARENT = "disabledByParent"
     ARCHIVED_ENVELOPE = "disabledArchivedEnvelope"
     ARCHIVED_PROFILE = "disabledArchivedProfile"
     EXPIRED = "expired"
+    EXHAUSTED = "exhausted"
 
 
 @dataclass(frozen=True)
