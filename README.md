@@ -40,4 +40,28 @@ podman compose exec web python manage.py changepassword NAME
 new password twice, also unlocks the account, and changes nothing in the bank. With Docker, use
 `docker compose` instead.
 
+## Undo an import
+
+An import replaces the whole bank. Just before that, the server copies its database file into
+`snapshots/` beside it and keeps the last three copies. If the import was a mistake, whoever runs the
+server puts a copy back, from the `deploy/` directory. The time in the name is UTC.
+
+```bash
+podman compose exec web ls -l /data/snapshots
+podman compose stop
+podman compose run --rm --entrypoint sh web -euc '
+  mkdir /data/before-undo
+  mv /data/db.sqlite3* /data/before-undo/
+  cp "/data/snapshots/$1" /data/db.sqlite3' sh NAME
+podman compose up -d
+```
+
+`NAME` is the chosen file, such as `before-import-20261223T152550Z.sqlite3`. Everything since that
+time is lost, not only the import: passwords, parent accounts and sign-ins also return to that time.
+A copy is no backup against the loss of the server, because it is on the same disk.
+
+The replaced database, with its `-wal` and `-shm` files, is then in `/data/before-undo`. Delete that
+directory once the bank is as you want it: it holds the whole bank, and the commands stop if it exists
+already. With Docker, use `docker compose` instead.
+
 License: GPL-3.0.

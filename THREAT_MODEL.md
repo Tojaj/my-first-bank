@@ -12,6 +12,7 @@ private infrastructure details appear here.
 | Ledger and bank configuration | The family's data; wrong or lost amounts break trust |
 | Parent credentials (Argon2id hashes), sessions | Gate write access and export |
 | Backups (ZIP) | Contain the full bank unencrypted (SPR-007) |
+| Snapshots before an import | Copies of the whole database file, with accounts and `tokenKey` (SPR-001 pt. 5) |
 | `SECRET_KEY`, `tokenKey` | Session signing, request-token signing (TIM-018) |
 
 ## Trust assumptions
@@ -40,7 +41,7 @@ private infrastructure details appear here.
 | Browser to server | Server sessions (HttpOnly, SameSite=Lax; end after 30 days unused or 90 days in all; new key at each sign-in; a password change ends all other sessions of the account), CSRF on all writes, sign-in required by default, pages not cached (`no-store`), anonymous users see only sign-in (and setup while no parent account exists) | NFR2.3, section 6 |
 | Child view to write mode | Write mode 15 min after the last saved change or password, at most 60 min after the password; every write is refused by default outside it; wrong passwords at unlocking count and lock like at sign-in; export, import, bank deletion need verification within 5 min | section 6 pt. 4 |
 | Sign-in | Argon2id only (a database constraint refuses other values), 10+ characters, persistent throttling (5 failures: 15 min, then 60 min) | section 6 pt. 2, 6 |
-| Repeated or forged submits | Signed one-time tokens, stored results, 30-day expiry | TIM-018 |
+| Repeated or forged submits | Signed one-time tokens, stored results, 30-day expiry; an import makes all earlier tokens invalid; the database refuses an empty signing key | TIM-018 |
 | Concurrent writes | One gateway, one transaction per atomic range | DAT-016, DAT-017 |
 | Import | Limited ZIP profile read in memory by the app's own strict parser (two files with fixed names, nothing is extracted to a path), size and depth limits on the bytes actually unpacked, SHA-256, full validation, confirmation, snapshot, atomic replace | SPR-001, SPR-025, SPR-026 |
 | Secrets | Environment only, not in repo, image or backup | SPR-011, section 6 pt. 2 |
@@ -55,6 +56,7 @@ private infrastructure details appear here.
 | Someone else creates the first account | Setup page closed for good after the first account; optional setup code (`MFB_SETUP_CODE`), not throttled, so it must be long and random; the bank is still empty at that time (section 6 pt. 10) | Without a code, anyone who reaches the server before the parent can create it |
 | Traffic sniffing on LAN | VPN overlay recommended | Plain HTTP exposes cookies and passwords on an untrusted LAN |
 | Copied database | Only hashes of passwords and session keys, no `SECRET_KEY` inside | Offline guessing of weak passwords |
+| Snapshot copied, or an old password restored with it | Directory 0700, files 0600, at most 3; only the operator can restore one | An old snapshot brings back old passwords and sign-ins |
 | Unencrypted backup copied | Operator keeps it safe | Full bank readable by whoever holds the ZIP (SPR-007 pt. 6) |
 | Hostile import file | Strict limits, validation, snapshot, atomic switch | Consistent but forged content passes (checksum is not authenticity) |
 | Clock set back or forward | Settlement guard never repeats cycles | Early cycle on a fast clock is not detected (TIM-010) |

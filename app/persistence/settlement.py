@@ -86,19 +86,21 @@ def _store_completed(cycle: NextCycle, now_utc_ms: int, rows: Iterable[CycleRow]
         scheduled_for=cycle.scheduled_for_utc_ms,
         actual_processed_at_utc_ms=now_utc_ms,
     )
-    CompletedCycleRow.objects.bulk_create(
-        CompletedCycleRow(
-            cycle_id=cycle.cycle_id,
-            child_id=row.child_id,
-            envelope_id=row.envelope_id,
-            base_halers=row.base_halers,
-            rate_units=row.rate_units,
-            rate_source_kind=row.rate_source.value,
-            interest_halers=row.interest_halers,
-            capped=row.capped,
-            carry_after=row.carry_after,
-        )
-        for row in rows
+    CompletedCycleRow.objects.bulk_create(completed_cycle_row(cycle.cycle_id, row) for row in rows)
+
+
+def completed_cycle_row(cycle_id: str, row: CycleRow) -> CompletedCycleRow:
+    """The calculated row of one envelope, ready to be stored."""
+    return CompletedCycleRow(
+        cycle_id=cycle_id,
+        child_id=row.child_id,
+        envelope_id=row.envelope_id,
+        base_halers=row.base_halers,
+        rate_units=row.rate_units,
+        rate_source_kind=row.rate_source.value,
+        interest_halers=row.interest_halers,
+        capped=row.capped,
+        carry_after=row.carry_after,
     )
 
 

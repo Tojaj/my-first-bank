@@ -6,7 +6,7 @@ import uuid
 import pytest
 from django.db import IntegrityError
 
-from persistence.app_state import ensure_app_state
+from persistence.app_state import ensure_app_state, withdraw_all_tokens
 from persistence.models import AppState, RequestResult
 
 # transaction=True: a refused INSERT must not break the queries that follow it.
@@ -37,6 +37,23 @@ def test_dat_017_ensure_app_state_uses_a_new_random_key_per_database():
 def test_dat_017_token_key_is_not_in_the_text_form():
     state = ensure_app_state()
     assert state.token_key not in f"{state} {state!r}"
+
+
+@pytest.mark.parametrize("key", ["", "x" * 65])
+def test_dat_017_token_key_is_never_empty(key: str):
+    # Anyone could sign a token with an empty key.
+    ensure_app_state()
+    with pytest.raises(IntegrityError, match="app_state_token_key_length"):
+        AppState.objects.update(token_key=key)
+    assert len(ensure_app_state().token_key) == 64
+
+
+def test_tim_018_withdrawing_all_tokens_also_withdraws_readiness():
+    old_key = ensure_app_state().token_key
+    AppState.objects.update(is_ready=True)
+    withdraw_all_tokens()
+    state = AppState.objects.get()
+    assert (state.is_ready, state.token_key != old_key) == (False, True)
 
 
 def test_tim_018_request_id_unique():
