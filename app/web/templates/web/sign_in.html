@@ -1,0 +1,13 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Sign in" %}{% endblock %}
+{% block heading %}{% translate "Sign in" %}{% endblock %}
+{% block content %}
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{# No action: the form goes to the current address, which carries `next`. #}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">{% translate "Sign in" %}</button>
+</form>
+{% endblock %}

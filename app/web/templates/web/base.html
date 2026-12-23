@@ -1,0 +1,14 @@
+{% load i18n %}{% get_current_language as language %}<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} – {% translate "My First Bank" %}</title>
+</head>
+<body>
+  <main>
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

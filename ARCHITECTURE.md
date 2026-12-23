@@ -54,6 +54,11 @@ flowchart LR
   checks or sets a password: sign-in, return to write mode, password change and operator reset. It
   commits every failure before it reports it. Accounts are not bank data, so it bypasses the gateway
   and works while the bank is not ready.
+- Every view needs a signed-in parent unless it is marked `login_not_required`. `web/session.py` starts
+  a session and stores its instants from the application clock; `web/middleware.py` ends it after 90
+  days. The 30 days without a request are Django's session expiry, on the system clock.
+- `persistence/sessions.py` stores only a hash of each session key. `persistence/auth_backend.py` finds
+  the parent of a session and checks no password, so Django's `authenticate()` always fails.
 - The tick (`mfb/tick.py`) is a daemon thread of the one server process. It shares the gateway,
   built in `mfb/services.py`, and respects `isReady` (TIM-021). A second worker would run a second
   tick, so gunicorn keeps one worker, without `--preload`.
