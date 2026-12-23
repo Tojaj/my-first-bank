@@ -10,26 +10,36 @@ from django.contrib.auth.decorators import login_not_required
 from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, StreamingHttpResponse
 from django.http.response import HttpResponseBase
 from django.shortcuts import redirect, render
+from django.template.defaultfilters import filesizeformat
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST, require_safe
 
+from domain.backup import BackupLimit
 from domain.clock import utc_ms_to_datetime
 from domain.errors import (
     AccountsExist,
+    BackupDamaged,
+    BackupRefused,
+    BackupTooLarge,
     BankNotActivated,
     BankNotReady,
     DeletionNotConfirmed,
     DomainError,
+    InconsistentBackup,
+    InvalidBackupData,
     SignInLocked,
+    UnsupportedBackupVersion,
     WrongCredentials,
 )
 from mfb import services
 from mfb.deletion import DELETION_JOB, DeletionProblem
 from mfb.exports import EXPORT_JOB, ExportNotSent, ExportProblem, UnknownExport
+from mfb.imports import IMPORT_JOB, ImportProblem, UnknownCandidate
 from mfb.jobs import JobRunning
+from mfb.uploads import MAX_ZIP_BYTES, StoredUpload, UploadProblem, upload_problem
 from web import session
 from web.decorators import allowed_in_child_view, fresh_password_required
 from web.forms import (
@@ -361,6 +371,192 @@ def _delete_bank_page(request: HttpRequest, error: str | None = None) -> HttpRes
         "captured_at": backup and utc_ms_to_datetime(backup.captured_at_utc_ms),
     }
     return render(request, "web/delete_bank.html", context)
+
+
+_IMPORT_PROBLEMS = {
+    ImportProblem.SUMMARY_CHANGED: _(
+        "Nothing was replaced, because the bank changed after the summary was shown. Your bank "
+        "did not change by this import. Check the new summary below and confirm it again."
+    ),
+    ImportProblem.FORM_EXPIRED: _(
+        "Nothing was replaced, because the form has expired. Your bank did not change. Check the "
+        "summary below and confirm it again."
+    ),
+    ImportProblem.NOT_STORED: _(
+        "The import did not succeed: the server could not read or store the data, perhaps because "
+        "its disk is full. Your bank did not change. Free some space on the server and try again."
+    ),
+    ImportProblem.UNEXPECTED: _(
+        "The import did not succeed because of an unexpected error. Your bank did not change. Try "
+        "again. If it happens again, whoever runs the server finds the reason in its log."
+    ),
+}
+
+
+@fresh_password_required
+def import_bank(request: HttpRequest) -> HttpResponse:
+    """The whole import on one path, because unlocking returns to it."""
+    if request.method != "POST":
+        return _import_page(request)
+    match upload_problem(request):
+        case UploadProblem.TOO_LARGE:
+            # Before `action` is read: a form in another order would have lost it.
+            too_large = BackupTooLarge(limit=BackupLimit.FILE_BYTES, maximum=MAX_ZIP_BYTES)
+            return _import_page(request, _refused_file(too_large))
+        case UploadProblem.NOT_STORED:
+            return _import_page(request, str(_IMPORT_PROBLEMS[ImportProblem.NOT_STORED]))
+        case None:
+            pass
+    # No `saved()`: the job replaces the bank only after this response.
+    try:
+        match request.POST.get("action"):
+            case "check":
+                upload = request.FILES.get("file")
+                if not isinstance(upload, StoredUpload):
+                    return _import_page(request, gettext("Choose a file with a backup first."))
+                services.imports.check(upload.path)
+            case "confirm":
+                return _confirm_import(request)
+            case "cancel":
+                services.imports.cancel(request.POST.get("id", ""))
+            case _:
+                return HttpResponseBadRequest()
+    except JobRunning as running:
+        # The button was pressed twice if it is an import.
+        if running.kind != IMPORT_JOB:
+            error = gettext(
+                "Nothing was started, because the server was busy with other work. Your bank did "
+                "not change. Try again in a while."
+            )
+            return _import_page(request, error)
+    except FileNotFoundError:
+        # A deletion of the bank empties the directory that the upload was in.
+        return _import_page(request, str(_IMPORT_PROBLEMS[ImportProblem.NOT_STORED]))
+    return redirect("import")
+
+
+def _confirm_import(request: HttpRequest) -> HttpResponse:
+    try:
+        seen_sequence = int(request.POST.get("seen_sequence", ""))
+    except ValueError:
+        return HttpResponseBadRequest()
+    if request.POST.get("confirmed") != "on":
+        error = gettext(
+            "Nothing was replaced. Your bank did not change. Tick the box if you want to replace "
+            "the whole bank."
+        )
+        return _import_page(request, error)
+    try:
+        services.imports.confirm(
+            request.POST.get("token", ""), request.POST.get("id", ""), seen_sequence
+        )
+    except UnknownCandidate:
+        # Most likely sent twice, if an import has just ended; the page shows how.
+        if services.imports.status().imported is None:
+            error = gettext(
+                "This file is no longer on the server, so nothing was replaced. Your bank did not "
+                "change. Continue with what this page shows now."
+            )
+            return _import_page(request, error)
+    return redirect("import")
+
+
+def _import_page(request: HttpRequest, error: str | None = None) -> HttpResponse:
+    state = services.imports.status()
+    problem = place = None
+    # The outcome of the last job is outdated while the next one runs.
+    if state.running_job is None:
+        match state.problem:
+            case ImportProblem():
+                problem = _IMPORT_PROBLEMS[state.problem]
+            case BackupRefused():
+                problem = _refused_file(state.problem)
+                if isinstance(state.problem, InvalidBackupData):
+                    place = state.problem.path
+            case None:
+                pass
+    candidate = state.candidate
+    banks = []
+    if candidate is not None:
+        current = candidate.current
+        banks = [
+            {
+                "title": gettext("The current bank"),
+                "summary": current.summary,
+                "balance": current.summary and _money(current.summary.balance_halers),
+                "unverified": not current.verified,
+                "unreadable": not current.readable,
+            },
+            {
+                "title": gettext("The backup"),
+                "summary": candidate.summary,
+                "balance": _money(candidate.summary.balance_halers),
+            },
+        ]
+    context = {
+        "error": error,
+        "state": state,
+        "is_importing": state.running_job == IMPORT_JOB,
+        "problem": problem,
+        "place": place,
+        "banks": banks,
+        "can_export": services.exports.status().can_start,
+        "token": services.imports.issue_token() if candidate is not None else None,
+    }
+    return render(request, "web/import.html", context)
+
+
+def _refused_file(error: BackupRefused) -> str:
+    match error:
+        case UnsupportedBackupVersion():
+            return gettext(
+                "The backup was made by a newer version of the app, which this one cannot read. "
+                "Your bank did not change. Update the app on this server, then upload the file "
+                "again."
+            )
+        case BackupTooLarge(limit=BackupLimit.FILE_BYTES):
+            return gettext(
+                "The file is too large: a backup, or a part of it, can have at most %(maximum)s. "
+                "Your bank did not change. Check that you chose the right file."
+            ) % {"maximum": filesizeformat(error.maximum)}
+        case BackupTooLarge(limit=BackupLimit.STRING_BYTES):
+            return gettext(
+                "The file has a text that is too long: at most %(maximum)s are allowed. Your bank "
+                "did not change. Check that you chose the right file."
+            ) % {"maximum": filesizeformat(error.maximum)}
+        case BackupTooLarge():
+            return gettext(
+                "The data in the file are nested too deeply: at most %(maximum)d levels are "
+                "allowed. Your bank did not change. Check that you chose the right file."
+            ) % {"maximum": error.maximum}
+        case BackupDamaged():
+            return gettext(
+                "The file is damaged: its contents do not match its checksums. Your bank did not "
+                "change. Copy the file from its original place again, or use another backup."
+            )
+        case InvalidBackupData():
+            return gettext(
+                "The data in the file do not have the form of a backup. Your bank did not change. "
+                "Use a file exactly as this app made it."
+            )
+        case InconsistentBackup():
+            return gettext(
+                "The records in the file contradict each other, so it cannot be used. Your bank "
+                "did not change. Use another backup. Whoever runs the server finds the reason in "
+                "its log."
+            )
+        case _:
+            return gettext(
+                "This file is not a backup made by this app. Your bank did not change. Choose the "
+                "ZIP file exactly as it was downloaded, not unpacked or packed again."
+            )
+
+
+def _money(halers: int) -> str:
+    whole, rest = divmod(abs(halers), 100)
+    # No-break spaces, so that an amount stays on one line.
+    amount = f"{whole:,}".replace(",", "\u00a0") + (f".{rest:02d}" if rest else "")
+    return f"{'-' if halers < 0 else ''}{amount}\u00a0Kč"
 
 
 def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:

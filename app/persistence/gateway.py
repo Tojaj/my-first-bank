@@ -123,6 +123,14 @@ class DomainWriteGateway:
             raise BankNotActivated
         return bank
 
+    def read_unverified_bank(self) -> BankData | None:
+        """Read the bank even if it is not ready, only to show what an import would replace.
+
+        None before activation. Damaged data can raise any error.
+        """
+        with _write_lock, transaction.atomic(durable=True):
+            return load_bank()
+
     def last_sequence(self) -> int:
         """The sequence number of the last operation, 0 if there is none; for the summary."""
         return Operation.objects.aggregate(last=Max("operation_sequence", default=0))["last"]

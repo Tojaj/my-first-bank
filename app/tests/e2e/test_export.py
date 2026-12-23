@@ -24,12 +24,11 @@ from domain.errors import BackupDamaged, BackupTooLarge
 from mfb import exports as exports_module
 from mfb import services
 from mfb.exports import ExportNotSent, UnknownExport
-from mfb.jobs import Job
 from persistence.backup_file import read_backup
 from persistence.bank_data import load_bank
 from persistence.models import AppState, Item, ParentAccount
 from tests.conftest import FIXTURES
-from tests.e2e.conftest import PASSWORD, SignIn
+from tests.e2e.conftest import PASSWORD, SignIn, current_job, work_files
 from tests.integration.test_bank_data import bank_rows
 from tests.integration.test_settlement import WEEK, Bank
 
@@ -66,12 +65,6 @@ def hold(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[], threading.Eve
     release.set()
 
 
-def current_job() -> Job:
-    job = services.jobs.current
-    assert job is not None
-    return job
-
-
 def start(browser: Client) -> Any:
     """Press the button, wait for the end, and return the page that the browser then shows."""
     response = browser.post("/export", {"action": "start"})
@@ -94,10 +87,6 @@ def download(browser: Client, page: Any) -> bytes:
 def confirm(browser: Client, page: Any) -> Any:
     export_id = link(page).partition("id=")[2]
     return browser.post("/export", {"action": "saved", "id": export_id})
-
-
-def work_files() -> list[Path]:
-    return list(settings.WORK_DIR.iterdir()) if settings.WORK_DIR.exists() else []
 
 
 # The way of a parent

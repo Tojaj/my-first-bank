@@ -7,6 +7,7 @@ state of its own needs a lock.
 from domain.clock import SystemClock
 from mfb.deletion import BankDeletion
 from mfb.exports import BankExports
+from mfb.imports import BankImports
 from mfb.jobs import BackgroundJobs
 from persistence.accounts import ParentAccounts
 from persistence.gateway import DomainWriteGateway
@@ -17,4 +18,5 @@ gateway = DomainWriteGateway(clock, InterestSettler())
 accounts = ParentAccounts(clock)
 jobs = BackgroundJobs()
 exports = BankExports(clock, gateway, jobs)
-deletion = BankDeletion(clock, gateway, jobs, exports)
+imports = BankImports(clock, gateway, jobs)
+deletion = BankDeletion(clock, gateway, jobs, exports, imports)

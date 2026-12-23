@@ -125,6 +125,15 @@ file, in `mfb-work/`. It counts as saved only after the server sent its last blo
 confirmed that it is on their device; then the file is deleted and only its record stays in memory
 (SPR-003). The download reads the file in Python, because `sendfile` would not show where it ended.
 
+`BankImports` (`mfb/imports.py`) does an import in two background jobs. The first checks the uploaded
+file with `read_backup` and keeps it with a summary of both banks. The second, after the confirmation,
+builds the summary of the current bank again, checks that the file is still the same, reads it again and
+calls `replace_bank`. A bank that differs from the summary, also in something that is no operation, is
+not replaced. The bank itself is not kept in memory between the jobs. Uploads go through the only
+upload handler (`mfb/uploads.py`) into `mfb-work/`, because the CSRF check reads the form at every
+address before a view runs; what no view took over is deleted at the end of the request. A deletion
+of the bank makes `BankExports` and `BankImports` forget what they know.
+
 The gateway does the parts that touch the bank. `capture_bank` reads it under the write lock and
 settles nothing; making the file needs no lock. `replace_bank` holds the lock from the check of the
 token and of the last `operationSequence` until the startup check of the new bank has settled what is

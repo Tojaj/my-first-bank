@@ -85,6 +85,7 @@ def test_spr_032_after_a_saved_export(parent: Client):
     save_export(parent)
     text = page(parent)
     assert "Backup of July 19, 2026, 6 p.m." in text
+    assert 'href="/import"' not in text
     text = send(parent, fields(text, WITH_BACKUP))
     assert DELETED in text
     assert "nothing to delete" not in text
@@ -258,7 +259,7 @@ def test_dat_014_inconsistent_bank_is_not_deleted(parent: Client):
     AppState.objects.update(is_ready=False)
     text = page(parent)
     assert "not been verified" in text
-    assert "import" in text
+    assert 'href="/import"' in text
     assert "<form" not in text
     assert "not been verified" in send(parent, form, understood="on")
     assert load_bank() is not None

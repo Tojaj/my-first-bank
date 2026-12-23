@@ -43,6 +43,7 @@ LOGIN_URL = "sign-in"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "mfb.uploads.delete_uploads",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "web.middleware.session_limits",
     "django.middleware.common.CommonMiddleware",
@@ -85,6 +86,9 @@ else:
 WORK_DIR = DB_PATH.with_name("mfb-work")
 SNAPSHOT_DIR = DB_PATH.with_name("snapshots")
 
+# The only one, so that every address of the app has the limit (SPR-026).
+FILE_UPLOAD_HANDLERS = ["mfb.uploads.UploadHandler"]
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
@@ -96,8 +100,9 @@ DATABASES = {
             # Django itself turns on PRAGMA foreign_keys (DAT-016 point 4).
             "init_command": "PRAGMA journal_mode=WAL",
             # Seconds to wait for the write lock. Every page stores its session, so it also waits
-            # while an import writes; the default of 5 would be too short for that.
-            "timeout": 30,
+            # while an import writes: about half a minute for the largest backup on a PC, longer
+            # on a Raspberry Pi. The page of the import would otherwise end in an error.
+            "timeout": 120,
         },
         # A file, because an in-memory database cannot use WAL.
         "TEST": {"NAME": str(DB_PATH.with_name(f"test_{DB_PATH.name}"))},

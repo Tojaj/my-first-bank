@@ -40,6 +40,20 @@ podman compose exec web python manage.py changepassword NAME
 new password twice, also unlocks the account, and changes nothing in the bank. With Docker, use
 `docker compose` instead.
 
+## Moving to another server
+
+A backup holds the whole bank, but no parent accounts or passwords. To move the bank, or to return to
+an earlier backup:
+
+1. On the old server, open "Back up the bank" and download the file. Then stop the old server: two
+   servers with the same bank would each go their own way, and nothing can merge them again.
+2. On the new server, create the first parent account (see above).
+3. Open "Restore the bank from a backup" there and choose the file. The app checks it and shows what
+   is in it and what it would replace. Nothing changes before you confirm.
+
+Interest for weeks that passed since the backup is added right after the import. A backup from a newer
+version of the app needs that version on the new server too.
+
 ## Undo an import
 
 An import replaces the whole bank. Just before that, the server copies its database file into

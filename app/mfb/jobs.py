@@ -55,6 +55,9 @@ class Job:
                 connection.close()
             state = JobState.DONE
         except DomainError as error:
+            # Without the frames that raised it: they would keep the data of the job in memory,
+            # such as a whole refused backup, until the next one.
+            error.__traceback__ = error.__context__ = error.__cause__ = None
             self.error = error
             state = JobState.REFUSED
         except Exception:

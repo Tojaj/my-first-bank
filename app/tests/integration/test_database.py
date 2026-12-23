@@ -30,7 +30,7 @@ def test_dat_016_foreign_keys_and_wal():
 
 
 def test_dat_017_requests_wait_30_seconds_for_a_long_write():
-    assert _pragma("busy_timeout") == 30_000
+    assert _pragma("busy_timeout") == 120_000
 
 
 @pytest.mark.django_db(transaction=True)
