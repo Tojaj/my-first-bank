@@ -3,7 +3,8 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    # Only for the annotation: that module imports this one.
+    # Only for the annotations: these modules import this one.
+    from domain.backup import BackupLimit
     from domain.matching import TerminationReason
 
 
@@ -319,3 +320,33 @@ class InvalidLocalTime(DomainError):
 
 class InvalidDate(DomainError):
     """The text is not an existing date `YYYY-MM-DD` from 2000-01-01 to 2100-12-31."""
+
+
+class BackupRefused(DomainError):
+    """The file is not a backup that can be restored; the current bank is not affected.
+
+    No error below this one carries names, notes or amounts from the file.
+    """
+
+
+class BackupTooLarge(BackupRefused):
+    """The backup exceeds a technical limit, whose maximum is still allowed (SPR-026)."""
+
+    def __init__(self, *, limit: "BackupLimit", maximum: int) -> None:
+        super().__init__(limit, maximum)
+        self.limit = limit
+        self.maximum = maximum
+
+
+class InvalidBackupData(BackupRefused):
+    """The JSON is not exactly in the format (SPR-024).
+
+    `path` is the place, such as `operations[3].items[0].note`. It is empty for the root and for
+    a problem of the file as a whole, and an unknown field is not named, only its object.
+    `problem` is a fixed phrase for the log and the tests, not for the parent.
+    """
+
+    def __init__(self, *, path: str, problem: str) -> None:
+        super().__init__(path, problem)
+        self.path = path
+        self.problem = problem
