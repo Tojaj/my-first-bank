@@ -37,6 +37,15 @@ class RateOutOfRange(DomainError):
         self.maximum = maximum
 
 
+class WeeksOutOfRange(DomainError):
+    """The number of simulated weeks is outside 0 to the horizon (TIM-025)."""
+
+    def __init__(self, *, weeks: int, maximum: int) -> None:
+        super().__init__(weeks, maximum)
+        self.weeks = weeks
+        self.maximum = maximum
+
+
 class ZeroAmountError(DomainError):
     """The amount may have either sign but not be zero."""
 
