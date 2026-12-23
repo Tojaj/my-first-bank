@@ -72,6 +72,10 @@ DATABASES = {
     }
 }
 
+# The background thread that settles due interest every minute (TIM-021). MFB_TICK=0 is for
+# tests; without it interest waits for the next write or restart.
+TICK_ENABLED = os.environ.get("MFB_TICK") != "0"
+
 TIME_ZONE = "UTC"
 USE_TZ = True
 USE_I18N = True

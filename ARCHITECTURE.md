@@ -47,7 +47,9 @@ flowchart LR
 - SQLite runs in WAL mode with foreign keys on, and transactions start with `BEGIN IMMEDIATE`
   (DAT-016). `app_state` and `request_results` are local to the server: not part of the ledger or
   of an export (DAT-017).
-- The tick runs in the same process, shares the gateway and respects `isReady` (TIM-021).
+- The tick (`mfb/tick.py`) is a daemon thread of the one server process. It shares the gateway,
+  built in `mfb/services.py`, and respects `isReady` (TIM-021). A second worker would run a second
+  tick, so gunicorn keeps one worker, without `--preload`.
 - Trust boundaries and controls are in [THREAT_MODEL.md](THREAT_MODEL.md).
 
 ## Key flows
@@ -68,15 +70,17 @@ passes a plan (items to post) or a change to the gateway (`domain/gateway.py`, i
 **The tick.** Every minute, at start and before each write: load the plan from the database,
 settle due cycles oldest first, each in its own transaction with `cycleId` as identity, only when
 `scheduledFor` is due and after the latest completed cycle (TIM-010, TIM-021). Errors are logged
-and retried next tick.
+and retried next tick. A bank that is not ready or whose ledger is inconsistent is logged once,
+until its state changes. `MFB_TICK=0` switches the thread off, for tests.
 
 **Startup.** `deploy/entrypoint.sh` applies the Django migrations before the server starts. A failed
 migration stops the container with the error in its log and never deletes or recreates the database
 (SPR-031). Then `mfb/wsgi.py` runs `persistence/startup.py` once per process: it commits
-`isReady=false`, checks the ledger without changing it and sets `isReady=true` only if everything
-passed (DAT-012, DAT-013). Damage (`inconsistent`) and a database error (`incomplete`) are logged
-with IDs only; the server still starts, but writes stay blocked (DAT-014). Settling due
-cycles before `isReady=true` (DAT-017) is not there yet; each write settles them first.
+`isReady=false`, checks the ledger without changing it and, only if everything passed, settles due
+cycles and then sets `isReady=true` (DAT-012, DAT-013, DAT-017). If that settlement fails, the
+error is logged and `isReady` is still set: every write settles first and the tick, started last,
+tries again. Damage (`inconsistent`) and a database error (`incomplete`) are logged
+with IDs only; the server still starts, but writes stay blocked (DAT-014).
 
 **Export and import.** Export is a ZIP with `data.json` and `manifest.json` (SHA-256), no
 credentials (SPR-007, SPR-011). Import validates the whole candidate first, asks for confirmation

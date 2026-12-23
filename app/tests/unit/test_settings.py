@@ -72,6 +72,19 @@ def test_allowed_hosts_from_env():
     assert result.stdout.strip() == "['a.local', 'b.local']"
 
 
+def test_tim_021_tick_is_on_unless_switched_off():
+    for env, expected in (({}, "True"), ({"MFB_TICK": "1"}, "True"), ({"MFB_TICK": "0"}, "False")):
+        result = _settings_value("settings.TICK_ENABLED", {"MFB_SECRET_KEY": "x", **env})
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == expected
+
+
+def test_tim_021_tick_is_off_in_tests():
+    from django.conf import settings
+
+    assert settings.TICK_ENABLED is False
+
+
 def test_in_process_tests_use_test_only_secret_key():
     assert os.environ.get("MFB_SECRET_KEY")
     assert os.environ.get("MFB_DEBUG") != "1"

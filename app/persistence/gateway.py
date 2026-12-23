@@ -63,6 +63,20 @@ class DomainWriteGateway:
 
         return self._execute(kind, token, _find_result, perform)
 
+    def settle_due_cycles(self) -> None:
+        with _write_lock:
+            now = self._clock.now_utc_ms()
+            _require_ready()
+            self._settler.settle_due(now)
+
+    def settle_at_start(self) -> None:
+        """Settle due cycles while the bank is not ready yet (DAT-017 point 3).
+
+        Only for `run_startup_check`, which calls it between a passed check and `is_ready`.
+        """
+        with _write_lock:
+            self._settler.settle_due(self._clock.now_utc_ms())
+
     def _execute[Result](
         self,
         kind: FormKind,

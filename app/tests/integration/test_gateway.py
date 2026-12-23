@@ -144,6 +144,23 @@ def test_tim_018_result_is_looked_up_again_after_settlement(clock: FakeClock, ga
     assert result == {"by": "settler"}
 
 
+def test_dat_017_settle_due_cycles_requires_readiness(clock: FakeClock, gateway: Any):
+    settled: list[int] = []
+
+    class Recording:
+        def settle_due(self, now_utc_ms: int) -> None:
+            settled.append(now_utc_ms)
+
+    recording = DomainWriteGateway(clock, Recording())
+    recording.settle_due_cycles()
+    assert settled == [NOW]
+
+    AppState.objects.update(is_ready=False)
+    with pytest.raises(BankNotReady):
+        recording.settle_due_cycles()
+    assert settled == [NOW]
+
+
 def test_dat_017_invalid_token_is_rejected(gateway: WriteGateway, clock: FakeClock):
     assert_both_refused(gateway, clock, InvalidRequestToken, issue_token(FormKind.BONUS, clock))
     assert_both_refused(gateway, clock, InvalidRequestToken, "forged")
