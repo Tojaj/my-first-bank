@@ -131,6 +131,15 @@ token and of the last `operationSequence` until the startup check of the new ban
 due. It works on a bank that is not ready, and a failure before the commit leaves the old bank as it
 was, without the snapshot.
 
+**Deletion of the whole bank.** `BankDeletion` (`mfb/deletion.py`) runs it as a background job, so that
+it never meets an export or an import; its outcome is that of the last job. It needs the export that
+was confirmed as saved, whose SHA-256 must equal the bank as it is now, or the explicit refusal.
+`delete_bank` of the gateway holds the write lock and settles nothing. After its checks it first
+deletes the copies (`persistence/erasure.py`: working files, snapshots, and the database that "Undo an
+import" in the README puts into `before-undo/`), so that a crash never leaves copies of a bank that
+seems to be gone. Then one transaction repeats the checks, deletes the bank and replaces `tokenKey`.
+Last, `VACUUM` and a truncating checkpoint remove the deleted rows from the database file (SPR-032).
+
 ## Repository map
 
 | Path | Content |

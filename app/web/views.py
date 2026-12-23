@@ -17,14 +17,24 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST, require_safe
 
 from domain.clock import utc_ms_to_datetime
-from domain.errors import AccountsExist, DomainError, SignInLocked, WrongCredentials
+from domain.errors import (
+    AccountsExist,
+    BankNotActivated,
+    BankNotReady,
+    DeletionNotConfirmed,
+    DomainError,
+    SignInLocked,
+    WrongCredentials,
+)
 from mfb import services
+from mfb.deletion import DELETION_JOB, DeletionProblem
 from mfb.exports import EXPORT_JOB, ExportNotSent, ExportProblem, UnknownExport
 from mfb.jobs import JobRunning
 from web import session
 from web.decorators import allowed_in_child_view, fresh_password_required
 from web.forms import (
     ChangePasswordForm,
+    DeleteBankForm,
     NewAccountForm,
     SetupCodeForm,
     SignInForm,
@@ -272,6 +282,85 @@ def _file_gone() -> str:
         "This backup file is no longer on the server. Your bank did not change. "
         "Create a new backup."
     )
+
+
+_DELETION_PROBLEMS = {
+    DeletionProblem.NOT_READY: _(
+        "The bank cannot be deleted now, because its data have not been verified. An import of a "
+        "backup can replace it. Whoever runs the server finds the reason in its log."
+    ),
+    DeletionProblem.NOT_ACTIVATED: _("The bank is not set up, so there is nothing to delete."),
+    DeletionProblem.OUTDATED: _(
+        "Nothing was deleted: the bank changed after the backup, perhaps by interest that was "
+        "added. Create and save a new backup first."
+    ),
+    DeletionProblem.CHANGED: _(
+        "Nothing was deleted: there is a new operation since you opened the page. Look at the "
+        "current numbers below and confirm again."
+    ),
+    DeletionProblem.OLD_FORM: _(
+        "Nothing was deleted: the page was out of date. Look at it again and confirm again."
+    ),
+    DeletionProblem.FILES_LEFT: _(
+        "The bank was not deleted, because the server could not delete its copies of the bank. "
+        "Some of the copies may be gone. Whoever runs the server finds the reason in its log. "
+        "Then try again."
+    ),
+    DeletionProblem.UNEXPECTED: _(
+        "The bank was not deleted because of an unexpected error. Try again. If it happens again, "
+        "whoever runs the server finds the reason in its log."
+    ),
+}
+
+
+@fresh_password_required
+def delete_bank(request: HttpRequest) -> HttpResponse:
+    if request.method != "POST":
+        return _delete_bank_page(request)
+    form = DeleteBankForm(request.POST)
+    action = request.POST.get("action")
+    if not form.is_valid() or action not in ("with-backup", "without-backup"):
+        return HttpResponseBadRequest()
+    with_backup = action == "with-backup"
+    try:
+        services.deletion.start(
+            form.cleaned_data["token"],
+            backup_id=request.POST.get("id", "") if with_backup else None,
+            without_backup=not with_backup and form.cleaned_data["understood"],
+            seen_sequence=form.cleaned_data["seen_sequence"],
+        )
+    except JobRunning as running:
+        # The button was pressed twice if it is a deletion.
+        if running.kind != DELETION_JOB:
+            error = gettext(
+                "Nothing was deleted, because the server was busy with other work. "
+                "Try again in a while."
+            )
+            return _delete_bank_page(request, error)
+    except DeletionNotConfirmed:
+        error = gettext(
+            "Nothing was deleted. First save a backup of the bank as it is now, or confirm that "
+            "you do not want one."
+        )
+        return _delete_bank_page(request, error)
+    except (BankNotReady, BankNotActivated):
+        # The page says so.
+        pass
+    # No `saved()`: the deletion only starts here, so write mode is not extended.
+    return redirect("delete-bank")
+
+
+def _delete_bank_page(request: HttpRequest, error: str | None = None) -> HttpResponse:
+    state = services.deletion.status()
+    backup = state.form and state.form.backup
+    context = {
+        "error": error,
+        "state": state,
+        "is_deleting": state.running_job == DELETION_JOB,
+        "problem": state.problem and _DELETION_PROBLEMS[state.problem],
+        "captured_at": backup and utc_ms_to_datetime(backup.captured_at_utc_ms),
+    }
+    return render(request, "web/delete_bank.html", context)
 
 
 def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:

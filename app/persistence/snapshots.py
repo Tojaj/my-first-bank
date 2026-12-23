@@ -38,7 +38,7 @@ def take_snapshot(directory: Path, now_utc_ms: int) -> Path:
         _copy_database(unfinished)
         _make_latest(unfinished, directory, now_utc_ms)
         unfinished.rename(path)
-        _sync(directory)
+        sync_path(directory)
     except BaseException:
         unfinished.unlink(missing_ok=True)
         path.unlink(missing_ok=True)
@@ -49,6 +49,13 @@ def take_snapshot(directory: Path, now_utc_ms: int) -> Path:
 def keep_latest(directory: Path, count: int = 3) -> None:
     """Delete all snapshots but the last `count` that were taken, and nothing else."""
     for path in sorted(_snapshots(directory), key=_modified_ns, reverse=True)[count:]:
+        path.unlink()
+
+
+def delete_snapshots(directory: Path) -> None:
+    """Delete every snapshot, also an unfinished one, and nothing else."""
+    (directory / _UNFINISHED).unlink(missing_ok=True)
+    for path in _snapshots(directory):
         path.unlink()
 
 
@@ -78,7 +85,7 @@ def _copy_database(path: Path) -> None:
         # An unfinished copy is worthless, so it needs no journal, which would be a second file.
         target.execute("PRAGMA journal_mode=OFF")
         connection.connection.backup(target)
-    _sync(path)
+    sync_path(path)
 
 
 def _make_latest(path: Path, directory: Path, now_utc_ms: int) -> None:
@@ -92,7 +99,8 @@ def _make_latest(path: Path, directory: Path, now_utc_ms: int) -> None:
     os.utime(path, ns=(modified, modified))
 
 
-def _sync(path: Path) -> None:
+def sync_path(path: Path) -> None:
+    """Wait until a file, or what a directory lists, is safely on the disk."""
     descriptor = os.open(path, os.O_RDONLY)
     try:
         os.fsync(descriptor)

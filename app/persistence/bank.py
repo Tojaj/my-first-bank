@@ -83,6 +83,10 @@ class BankStore:
             raise UnknownId(unknown_id=profile_id)
         return ProfileState(id=profile.id, name=profile.name, archived=profile.archived)
 
+    def profile_names(self) -> list[str]:
+        """The names of all children, also of archived ones."""
+        return list(Profile.objects.order_by("name", "id").values_list("name", flat=True))
+
     def envelope_settings(self, envelope_id: str) -> EnvelopeSettings:
         envelope = Envelope.objects.filter(id=envelope_id).first()
         if envelope is None:
