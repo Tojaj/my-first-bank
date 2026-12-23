@@ -4,6 +4,18 @@
 {% block heading %}{% translate "My First Bank" %}{% endblock %}
 {% block content %}
 <p>{% blocktranslate with name=request.user.display_name %}Signed in as {{ name }}.{% endblocktranslate %}</p>
+{% if write_mode %}
+<p>{% blocktranslate count minutes=write_mode_minutes %}Changes are allowed for {{ minutes }} more minute.{% plural %}Changes are allowed for {{ minutes }} more minutes.{% endblocktranslate %}</p>
+<form method="post" action="{% url 'lock' %}">
+  {% csrf_token %}
+  <button type="submit">{% translate "Lock" %}</button>
+</form>
+{% else %}
+<p>{% translate "Child view: the bank can only be viewed." %}</p>
+<form action="{% url 'unlock' %}">
+  <button type="submit">{% translate "Unlock" %}</button>
+</form>
+{% endif %}
 <form method="post" action="{% url 'sign-out' %}">
   {% csrf_token %}
   <button type="submit">{% translate "Sign out" %}</button>

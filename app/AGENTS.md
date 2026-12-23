@@ -7,7 +7,8 @@ Local rules for `app/`; general rules are in `../AGENTS.md`. Commands run from t
 - `domain/`: plain Python, strict pyright. No Django, no I/O, no imports of `persistence`,
   `web` or `mfb`. `import-linter` enforces this (`make check`).
 - `persistence/`: Django models and repositories. Must not import `web`.
-- `web/`: thin views and templates; call services, never models directly.
+- `web/`: thin views and templates; call services, never models directly. A write is always a
+  POST behind the write-mode guard, never a GET, and ends with `saved()`.
 - `mfb/`: project settings and WSGI.
 
 ## Time
