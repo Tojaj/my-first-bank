@@ -11,10 +11,12 @@ from mfb.imports import BankImports
 from mfb.jobs import BackgroundJobs
 from persistence.accounts import ParentAccounts
 from persistence.gateway import DomainWriteGateway
+from persistence.overview import BankOverview
 from persistence.settlement import InterestSettler
 
 clock = SystemClock()
 gateway = DomainWriteGateway(clock, InterestSettler())
+overview = BankOverview(clock)
 accounts = ParentAccounts(clock)
 jobs = BackgroundJobs()
 exports = BankExports(clock, gateway, jobs)
