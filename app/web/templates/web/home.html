@@ -1,0 +1,11 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Home" %}{% endblock %}
+{% block heading %}{% translate "My First Bank" %}{% endblock %}
+{% block content %}
+<p>{% blocktranslate with name=request.user.display_name %}Signed in as {{ name }}.{% endblocktranslate %}</p>
+<form method="post" action="{% url 'sign-out' %}">
+  {% csrf_token %}
+  <button type="submit">{% translate "Sign out" %}</button>
+</form>
+{% endblock %}

@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.staticfiles",
     "persistence.apps.PersistenceConfig",
+    "web.apps.WebConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
 ]
@@ -31,12 +32,20 @@ INSTALLED_APPS = [
 AUTH_USER_MODEL = "persistence.ParentAccount"
 # The only one: no other hash is ever written or accepted (section 6 point 2).
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher"]
+# Without a backend that checks passwords, Django's authenticate() cannot bypass the lock after
+# failed attempts (section 6 point 6).
+AUTHENTICATION_BACKENDS = ["persistence.auth_backend.SessionBackend"]
+LOGIN_URL = "sign-in"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "web.middleware.session_limits",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Every view needs a signed-in parent unless it is marked `login_not_required`.
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -89,5 +98,11 @@ USE_I18N = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Section 6 point 3: 30 days without a request. `web.middleware` ends the session after 90 days.
+# No SESSION_COOKIE_SECURE, because the MVP runs over HTTP (NFR1.2).
+SESSION_ENGINE = "persistence.sessions"
+SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
+SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_FAILURE_VIEW = "web.views.csrf_failure"
