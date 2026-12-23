@@ -1,17 +1,61 @@
-"""Profiles and envelopes in the database (DAT-016)."""
+"""Settings, profiles and envelopes in the database (DAT-016)."""
 
 import uuid
 
-from domain.bank_store import EnvelopeSettings, OpenRule, ProfileState, TerminationReason
+from domain.bank_store import (
+    BankConfiguration,
+    EnvelopeSettings,
+    OpenRule,
+    ProfileState,
+    TerminationReason,
+)
 from domain.errors import UnknownId
-from persistence.models import BankConfiguration, Envelope, MatchingRule, Profile
+from domain.interest import RatePeriod
+from domain.schedule import NextCycle, Schedule
+from persistence import models
+from persistence.models import Envelope, MatchingRule, Profile
 
 
 class BankStore:
     """Implements `domain.bank_store.BankStore`; only the write gateway may use it to write."""
 
     def is_activated(self) -> bool:
-        return BankConfiguration.objects.exists()
+        return models.BankConfiguration.objects.exists()
+
+    def configuration(self) -> BankConfiguration | None:
+        row = models.BankConfiguration.objects.first()
+        if row is None:
+            return None
+        return BankConfiguration(
+            schedule=Schedule(row.bank_zone_id, row.schedule_day, row.schedule_local_time),
+            rate_period=RatePeriod(row.rate_period),
+            global_rate_units=row.global_rate_units,
+            activated_at_utc_ms=row.activated_at,
+            next_cycle=NextCycle(
+                requested_local_date=row.next_cycle_requested_local_date,
+                requested_local_time=row.next_cycle_requested_local_time,
+                scheduled_for_utc_ms=row.next_cycle_scheduled_for,
+                zone_id=row.next_cycle_zone_id,
+                utc_offset_seconds=row.next_cycle_utc_offset_seconds,
+            ),
+        )
+
+    def add_configuration(self, configuration: BankConfiguration) -> None:
+        schedule, cycle = configuration.schedule, configuration.next_cycle
+        # create() always inserts, so it fails if there are settings already.
+        models.BankConfiguration.objects.create(
+            bank_zone_id=schedule.zone_id,
+            rate_period=configuration.rate_period.value,
+            global_rate_units=_integer(configuration.global_rate_units),
+            activated_at=_integer(configuration.activated_at_utc_ms),
+            schedule_day=_integer(schedule.day),
+            schedule_local_time=schedule.local_time,
+            next_cycle_requested_local_date=cycle.requested_local_date,
+            next_cycle_requested_local_time=cycle.requested_local_time,
+            next_cycle_scheduled_for=_integer(cycle.scheduled_for_utc_ms),
+            next_cycle_zone_id=cycle.zone_id,
+            next_cycle_utc_offset_seconds=_integer(cycle.utc_offset_seconds),
+        )
 
     def profile(self, profile_id: str) -> ProfileState:
         profile = Profile.objects.filter(id=profile_id).first()
@@ -91,8 +135,12 @@ class BankStore:
             raise UnknownId(unknown_id=matching_id)
 
 
-def _integer_or_none(value: int | None) -> int | None:
+def _integer(value: int) -> int:
     """Refuse floats at run time too: Django would silently cut 1.5 to 1 when storing it."""
-    if value is not None and type(value) is not int:
+    if type(value) is not int:
         raise TypeError(f"expected an integer, got {value!r}")
     return value
+
+
+def _integer_or_none(value: int | None) -> int | None:
+    return None if value is None else _integer(value)
