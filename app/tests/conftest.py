@@ -46,9 +46,9 @@ def activated_gateway(activated_bank: FakeClock, monkeypatch: pytest.MonkeyPatch
     """Write gateway of the activated bank, on its clock, with a passed startup check."""
     from persistence import startup
     from persistence.gateway import DomainWriteGateway
-    from persistence.settlement import BlockingSettler
+    from persistence.settlement import InterestSettler
 
     # Restores the flag after the test, so that no other test finds a passed check.
     monkeypatch.setattr(startup, "_passed_in_this_process", False)
     startup.run_startup_check()
-    return DomainWriteGateway(activated_bank, BlockingSettler())
+    return DomainWriteGateway(activated_bank, InterestSettler())

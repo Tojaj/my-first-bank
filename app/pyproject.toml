@@ -101,6 +101,7 @@ pytest_add_cli_args_test_selection = [
     "tests/unit/test_operations.py",
     "tests/unit/test_requests.py",
     "tests/unit/test_schedule.py",
+    "tests/unit/test_settlement.py",
     "tests/unit/test_simulator.py",
     "tests/unit/test_text.py",
 ]

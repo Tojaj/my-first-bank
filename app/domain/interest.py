@@ -1,6 +1,7 @@
 """Interest rates and the interest of one week (TIM-022, TIM-023).
 
-Settlement and the simulator both calculate with `credit_interest`, so they cannot differ.
+Settlement and the simulator share `weekly_interest`, so they cannot differ. Settlement calls it
+through `credit_interest`, which also applies the balance limit.
 Nothing here posts an item or changes a cycle.
 """
 

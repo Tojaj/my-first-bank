@@ -26,7 +26,7 @@ from persistence import models, startup
 from persistence.bank import BankStore
 from persistence.gateway import DomainWriteGateway
 from persistence.request_tokens import issue_token
-from persistence.settlement import BlockingSettler
+from persistence.settlement import InterestSettler
 from tests.conftest import FIXTURES
 
 pytestmark = pytest.mark.django_db
@@ -44,7 +44,7 @@ class NewInstallation:
 
     def __init__(self) -> None:
         self.clock = FakeClock(BEFORE_DEADLINE)
-        gateway = DomainWriteGateway(self.clock, BlockingSettler())
+        gateway = DomainWriteGateway(self.clock, InterestSettler())
         self.service = ConfigurationService(gateway)
         self.bank_service = BankService(gateway)
 

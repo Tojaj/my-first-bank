@@ -187,19 +187,16 @@ class BankNotReady(DomainError):
 
 
 class LedgerInconsistent(DomainError):
-    """A matching rule has paid out more than its whole budget (OPR-016, DAT-014)."""
+    """Stored bank data contradict each other, so nothing may be built on them (DAT-014).
 
-    def __init__(self, *, matching_id: str) -> None:
-        super().__init__(matching_id)
+    Names what is wrong: a matching rule that paid out more than its budget (OPR-016), or a next
+    cycle that is not after the latest completed one (TIM-010).
+    """
+
+    def __init__(self, *, matching_id: str | None = None, cycle_id: str | None = None) -> None:
+        super().__init__(matching_id, cycle_id)
         self.matching_id = matching_id
-
-
-class SettlementPending(DomainError):
-    """An interest cycle is due and must be settled before any other change (TIM-002)."""
-
-    def __init__(self, *, scheduled_for_utc_ms: int) -> None:
-        super().__init__(scheduled_for_utc_ms)
-        self.scheduled_for_utc_ms = scheduled_for_utc_ms
+        self.cycle_id = cycle_id
 
 
 class BankNotActivated(DomainError):

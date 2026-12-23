@@ -59,8 +59,9 @@ passes a plan (items to post) or a change to the gateway (`domain/gateway.py`, i
 1. reads the clock once; that time decides what is due and becomes the time of posting;
 2. verifies readiness (`isReady` and a startup check passed in this process) and the token, and
    returns the stored result of a repeated request (TIM-018);
-3. settles due cycles, each in its own transaction (TIM-002). Until the interest engine exists,
-   `persistence/settlement.py` refuses the write instead;
+3. settles due cycles, oldest first, each in its own transaction (TIM-002):
+   `persistence/settlement.py` stores the cycle with its rows, posts the interest and moves the
+   next cycle; `domain/settlement.py` calculates;
 4. in one new transaction repeats step 2, checks permissibility and money limits (DAT-015), and
    stores the change with its result.
 
@@ -74,8 +75,8 @@ migration stops the container with the error in its log and never deletes or rec
 (SPR-031). Then `mfb/wsgi.py` runs `persistence/startup.py` once per process: it commits
 `isReady=false`, checks the ledger without changing it and sets `isReady=true` only if everything
 passed (DAT-012, DAT-013). Damage (`inconsistent`) and a database error (`incomplete`) are logged
-with IDs only; the server still starts, but writes stay blocked (DAT-014). Reconciling due cycles
-before `isReady=true` (DAT-017) comes with the interest engine.
+with IDs only; the server still starts, but writes stay blocked (DAT-014). Settling due
+cycles before `isReady=true` (DAT-017) is not there yet; each write settles them first.
 
 **Export and import.** Export is a ZIP with `data.json` and `manifest.json` (SHA-256), no
 credentials (SPR-007, SPR-011). Import validates the whole candidate first, asks for confirmation
