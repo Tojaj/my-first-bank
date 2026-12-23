@@ -15,6 +15,7 @@ class FormKind(StrEnum):
     RENAME_PROFILE = "rename_profile"
     CREATE_ENVELOPE = "create_envelope"
     EDIT_ENVELOPE = "edit_envelope"
+    CHANGE_ENVELOPE_RATE = "change_envelope_rate"
     ARCHIVE_ENVELOPE = "archive_envelope"
     RESTORE_ENVELOPE = "restore_envelope"
     ARCHIVE_PROFILE = "archive_profile"
@@ -24,3 +25,4 @@ class FormKind(StrEnum):
     END_MATCHING = "end_matching"
     ACTIVATE = "activate"
     CHANGE_SCHEDULE = "change_schedule"
+    CHANGE_GLOBAL_RATE = "change_global_rate"

@@ -61,6 +61,22 @@ class BankStore:
         # The table holds at most one row.
         models.BankConfiguration.objects.update(**_calendar(schedule, next_cycle))
 
+    def set_global_rate(self, units: int) -> None:
+        models.BankConfiguration.objects.update(global_rate_units=_integer(units))
+
+    def envelope_rate(self, envelope_id: str) -> int | None:
+        envelope = Envelope.objects.filter(id=envelope_id).first()
+        if envelope is None:
+            raise UnknownId(unknown_id=envelope_id)
+        return envelope.custom_rate_units
+
+    def set_envelope_rate(self, envelope_id: str, units: int | None) -> None:
+        updated = Envelope.objects.filter(id=envelope_id).update(
+            custom_rate_units=_integer_or_none(units)
+        )
+        if not updated:
+            raise UnknownId(unknown_id=envelope_id)
+
     def profile(self, profile_id: str) -> ProfileState:
         profile = Profile.objects.filter(id=profile_id).first()
         if profile is None:

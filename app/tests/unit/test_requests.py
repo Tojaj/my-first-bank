@@ -14,6 +14,7 @@ def test_tim_018_one_form_kind_per_write_form():
         "rename_profile",
         "create_envelope",
         "edit_envelope",
+        "change_envelope_rate",
         "archive_envelope",
         "restore_envelope",
         "archive_profile",
@@ -23,4 +24,5 @@ def test_tim_018_one_form_kind_per_write_form():
         "end_matching",
         "activate",
         "change_schedule",
+        "change_global_rate",
     }

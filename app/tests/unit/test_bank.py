@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import date, time
 from typing import Any
 
 import pytest
@@ -23,11 +24,13 @@ from domain.errors import (
     EnvelopeArchived,
     NotArchived,
     ProfileArchived,
+    RateOutOfRange,
     SummaryChanged,
     TextLengthError,
     UnknownId,
 )
 from domain.gateway import Change, Plan, WriteContext
+from domain.interest import RatePeriod
 from domain.ledger import EnvelopeState, PostedOperation
 from domain.matching import MatchingRule, MatchingTerms, TerminationReason
 from domain.requests import FormKind
@@ -35,6 +38,14 @@ from domain.schedule import NextCycle, Schedule
 
 LEGO = EnvelopeSettings("Lego", "Castle", 50_000)
 NOW = 1_000
+CYCLE = NextCycle(date(1970, 1, 4), time(18, 0), 2_000, "Europe/Prague", 3600)
+CONFIGURATION = BankConfiguration(
+    schedule=Schedule("Europe/Prague", 7, time(18, 0)),
+    rate_period=RatePeriod.WEEK,
+    global_rate_units=100,
+    activated_at_utc_ms=1,
+    next_cycle=CYCLE,
+)
 
 
 class FakeBank:
@@ -44,6 +55,9 @@ class FakeBank:
         self.activated = True
         self.profiles: dict[str, ProfileState] = {}
         self.settings: dict[str, EnvelopeSettings] = {}
+        self.stored: BankConfiguration | None = None
+        # Individual rates, by envelope.
+        self.rates: dict[str, int | None] = {}
         self.envelopes: dict[str, EnvelopeState] = {}
         # Rules that have not ended, by envelope.
         self.rules: dict[str, OpenRule] = {}
@@ -54,7 +68,7 @@ class FakeBank:
         return self.activated
 
     def configuration(self) -> BankConfiguration | None:
-        raise NotImplementedError
+        return self.stored
 
     def add_configuration(self, configuration: BankConfiguration) -> None:
         raise NotImplementedError
@@ -64,6 +78,16 @@ class FakeBank:
 
     def update_schedule(self, schedule: Schedule, next_cycle: NextCycle) -> None:
         raise NotImplementedError
+
+    def set_global_rate(self, units: int) -> None:
+        assert self.stored is not None
+        self.stored = replace(self.stored, global_rate_units=units)
+
+    def envelope_rate(self, envelope_id: str) -> int | None:
+        return self.rates.get(envelope_id)
+
+    def set_envelope_rate(self, envelope_id: str, units: int | None) -> None:
+        self.rates[envelope_id] = units
 
     def profile(self, profile_id: str) -> ProfileState:
         if profile_id not in self.profiles:
@@ -184,7 +208,14 @@ def refuse(bank: FakeBank, action: Action, error: type[DomainError]) -> Any:
     """Check that the action raises `error` and changes nothing; return the error."""
 
     def state() -> tuple[dict[str, Any], ...]:
-        tables = (bank.profiles, bank.settings, bank.envelopes, bank.rules, bank.ended)
+        tables = (
+            bank.profiles,
+            bank.settings,
+            bank.rates,
+            bank.envelopes,
+            bank.rules,
+            bank.ended,
+        )
         return tuple(dict(table) for table in tables)
 
     before = state()
@@ -458,3 +489,74 @@ def test_opr_029_other_rules_than_confirmed(
 ):
     bank.rules["envelope 1"] = OpenRule("rule", None)
     assert refuse(bank, action(*confirmed), SummaryChanged).current == frozenset({"rule"})
+
+
+def set_rate(
+    seen: int | None, units: int | None, confirmed: int = 2_000, seen_global: int = 100
+) -> Action:
+    return lambda service: service.change_envelope_rate(
+        "t", "envelope 1", seen, units, confirmed, seen_global_units=seen_global
+    )
+
+
+@pytest.fixture
+def rated_bank(bank: FakeBank) -> FakeBank:
+    """Eva's bank with 1 % per week for everyone."""
+    bank.stored = CONFIGURATION
+    return bank
+
+
+def test_tim_022_individual_rate_is_set_and_removed(rated_bank: FakeBank):
+    # 0 is a rate of its own; only None means the global one.
+    for seen, units in [(None, 0), (0, 10_000), (10_000, None), (None, None)]:
+        set_rate(seen, units)(BankService(rated_bank))
+        assert rated_bank.rates == {"envelope 1": units}
+    assert rated_bank.requests == [(FormKind.CHANGE_ENVELOPE_RATE, "t")] * 4
+    assert rated_bank.stored == CONFIGURATION
+
+
+@pytest.mark.parametrize("units", [-1, 10_001])
+def test_tim_022_individual_rate_outside_the_range(rated_bank: FakeBank, units: int):
+    # Said before the changed summary, which would be confirmed in vain.
+    error = refuse(rated_bank, set_rate(5, units, 1), RateOutOfRange)
+    assert (error.units, error.maximum) == (units, 10_000)
+
+
+def test_opr_024_rate_of_an_archived_envelope_is_read_only(rated_bank: FakeBank):
+    rated_bank.change("envelope 1", archived=True)
+    assert refuse(rated_bank, set_rate(5, -1), EnvelopeArchived).envelope_id == "envelope 1"
+    rated_bank.change("envelope 1", profile_archived=True)
+    assert refuse(rated_bank, set_rate(5, -1), ProfileArchived).profile_id == "profile 1"
+
+
+@pytest.mark.parametrize(("stored", "seen"), [(None, 0), (0, None), (200, 100)])
+def test_opr_029_individual_rate_changed_meanwhile(
+    rated_bank: FakeBank, stored: int | None, seen: int | None
+):
+    rated_bank.rates["envelope 1"] = stored
+    assert refuse(rated_bank, set_rate(seen, 300), SummaryChanged).current == stored
+
+
+@pytest.mark.parametrize("confirmed", [1_999, 2_001])
+def test_opr_029_another_first_date_of_an_individual_rate(rated_bank: FakeBank, confirmed: int):
+    assert refuse(rated_bank, set_rate(None, 300, confirmed), SummaryChanged).current == CYCLE
+
+
+@pytest.mark.parametrize(("seen", "units"), [(200, None), (None, 200), (0, None), (None, 0)])
+def test_opr_029_global_rate_changed_while_the_envelope_uses_it(
+    rated_bank: FakeBank, seen: int | None, units: int | None
+):
+    rated_bank.rates["envelope 1"] = seen
+    error = refuse(rated_bank, set_rate(seen, units, seen_global=99), SummaryChanged)
+    # The whole configuration, so that it cannot be taken for the envelope's own rate.
+    assert error.current == CONFIGURATION
+
+
+def test_opr_029_global_rate_does_not_matter_between_individual_rates(rated_bank: FakeBank):
+    rated_bank.rates["envelope 1"] = 0
+    set_rate(0, 300, seen_global=99)(BankService(rated_bank))
+    assert rated_bank.rates == {"envelope 1": 300}
+
+
+def test_spr_029_no_individual_rate_before_activation(bank: FakeBank):
+    refuse(bank, set_rate(None, 300), BankNotActivated)

@@ -250,8 +250,9 @@ class SummaryChanged(DomainError):
     """What the parent confirmed no longer holds; `current` is what would be shown now.
 
     The type of `current` is that of the confirmed value; if that was the instant of a cycle,
-    `current` is the whole `NextCycle`, and for the terms and drawdown of a matching rule the
-    whole `MatchingRule` (OPR-029, DAT-011).
+    `current` is the whole `NextCycle`, for the terms and drawdown of a matching rule the whole
+    `MatchingRule`, and for the global rate behind an envelope's rate the whole
+    `BankConfiguration` (OPR-029, DAT-011).
     """
 
     def __init__(self, *, current: object) -> None:
