@@ -452,6 +452,8 @@ def test_dat_017_writes_are_serialized(gateway: WriteGateway, clock: FakeClock):
             start.wait(timeout=10)
             for token in own_tokens:
                 own.execute_operation(FormKind.DEPOSIT, token, deposit(lego))
+                # The tick settles without any other write and must take the same lock.
+                own.settle_due_cycles()
         except Exception as error:
             errors.append(error)
         finally:
@@ -464,7 +466,7 @@ def test_dat_017_writes_are_serialized(gateway: WriteGateway, clock: FakeClock):
         thread.join(timeout=60)
 
     assert errors == []
-    assert overlaps == [1] * 20
+    assert overlaps == [1] * 40
     sequences = Operation.objects.order_by("operation_sequence").values_list(
         "operation_sequence", flat=True
     )
