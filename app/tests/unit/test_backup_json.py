@@ -4,6 +4,7 @@ import copy
 import json
 import random
 import re
+import traceback
 from collections.abc import Callable
 from datetime import date, time
 from typing import Any
@@ -662,6 +663,16 @@ def test_spr_024_error_names_the_place(path: str, value: object, expected_path: 
     refusal = _refusal(_with(path, value))
     assert refusal.path == expected_path
     assert "Secret" not in str(refusal)
+
+
+@pytest.mark.parametrize(
+    "path", ["matchingRules.0.status.terminationReason", "operations.0.items.0.type"]
+)
+def test_spr_024_traceback_shows_no_value(path: str) -> None:
+    """The error behind these refusals names the value, so it must not be shown with them."""
+    shown = "".join(traceback.format_exception(_refusal(_with(path, "Secret"))))
+    assert "InvalidBackupData" in shown
+    assert "Secret" not in shown
 
 
 @pytest.mark.parametrize(

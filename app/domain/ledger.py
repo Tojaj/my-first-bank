@@ -130,10 +130,14 @@ class PostedOperation:
     items: tuple[PostedItem, ...]
 
 
-class LedgerView(Protocol):
-    """Current state read by the checks. Every method raises `UnknownId` for an unknown ID."""
+class EnvelopeView(Protocol):
+    """All that `check_operation` reads. Raises `UnknownId` for an unknown ID."""
 
     def envelope(self, envelope_id: str) -> EnvelopeState: ...
+
+
+class LedgerView(EnvelopeView, Protocol):
+    """Current state read by the checks. Every method raises `UnknownId` for an unknown ID."""
 
     def default_envelope(self, profile_id: str) -> EnvelopeState: ...
 
@@ -180,7 +184,7 @@ def metrics_from_sums(
     return Metrics(**totals)
 
 
-def check_operation(view: LedgerView, items: Sequence[PlannedItem]) -> None:
+def check_operation(view: EnvelopeView, items: Sequence[PlannedItem]) -> None:
     """Raise a `DomainError` unless all items may be posted together as one operation.
 
     Interest or a bonus linked wrongly is a mistake in the calling code, hence a `ValueError`.

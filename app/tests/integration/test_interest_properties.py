@@ -455,7 +455,7 @@ class InterestMachine(RuleBasedStateMachine):
         self.settle()
         seen = self.schedule
         if new != seen:
-            latest = max((scheduled for scheduled, _ in self.cycles.completed), default=0)
+            latest = max((scheduled for scheduled, _ in self.cycles.completed), default=START)
             self.next_cycle = first_cycle_after(new, max(self.now, latest))
             self.schedule = new
         confirmed = self.next_cycle.scheduled_for_utc_ms

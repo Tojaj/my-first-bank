@@ -167,6 +167,14 @@ def test_tim_010_new_schedule_starts_after_the_boundary(activated: NewFakeBank):
     assert activated.stored.schedule == SETTINGS.schedule
 
 
+def test_sch_005_new_schedule_starts_after_activation(activated: NewFakeBank):
+    """Also if the clock was set back before the first cycle: 7 days, to the Sunday before."""
+    activated.now -= 7 * 86_400_000
+    ConfigurationService(activated).change_schedule("u", SETTINGS.schedule, WEDNESDAYS, WEDNESDAY)
+    assert activated.stored is not None
+    assert activated.stored.next_cycle == cycle(date(2026, 7, 15), WEDNESDAY)
+
+
 def test_opr_029_unseen_schedule_is_reported_first(activated: NewFakeBank):
     # Even if the request asks for what is stored already.
     with pytest.raises(SummaryChanged) as raised:

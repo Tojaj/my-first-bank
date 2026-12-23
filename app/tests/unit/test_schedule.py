@@ -75,20 +75,20 @@ def test_tim_007_first_cycle_uses_the_local_day_of_the_bank() -> None:
 
 
 @pytest.mark.parametrize(
-    ("latest_completed_utc_ms", "scheduled_for_utc_ms"),
+    ("boundary_utc_ms", "scheduled_for_utc_ms"),
     [
-        pytest.param(None, 1792857600000, id="nothing-completed"),
+        pytest.param(0, 1792857600000, id="activated-long-ago"),
         pytest.param(1792339200000, 1792857600000, id="completed-before-now"),
         pytest.param(1792947600000, 1793466000000, id="clock-set-back"),
         pytest.param(1792857600000, 1793466000000, id="completed-at-the-new-instant"),
     ],
 )
 def test_tim_010_change_starts_after_now_and_the_boundary(
-    latest_completed_utc_ms: int | None, scheduled_for_utc_ms: int
+    boundary_utc_ms: int, scheduled_for_utc_ms: int
 ) -> None:
     # Friday 2026-10-23 at 12:00 in Prague.
     cycle = next_cycle_after_change(
-        Schedule(PRAGUE, SATURDAY, time(18, 0)), 1792749600000, latest_completed_utc_ms
+        Schedule(PRAGUE, SATURDAY, time(18, 0)), 1792749600000, boundary_utc_ms
     )
     assert cycle.scheduled_for_utc_ms == scheduled_for_utc_ms
 
