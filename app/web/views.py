@@ -13,8 +13,9 @@ from django.views.decorators.http import require_POST
 
 from domain.errors import SignInLocked, WrongCredentials
 from mfb import services
-from web.forms import SignInForm
-from web.session import start_session
+from web import session
+from web.decorators import allowed_in_child_view
+from web.forms import SignInForm, UnlockForm
 
 
 @login_not_required
@@ -28,6 +29,7 @@ def home(request: HttpRequest) -> HttpResponse:
 
 
 @login_not_required
+@allowed_in_child_view
 def sign_in(request: HttpRequest) -> HttpResponse:
     form = SignInForm(request.POST or None)
     error = None
@@ -41,15 +43,44 @@ def sign_in(request: HttpRequest) -> HttpResponse:
         except SignInLocked as locked:
             error = _locked_message(locked)
         else:
-            start_session(request, account)
+            session.start_session(request, account)
             return redirect(_page_or_home(request.GET.get("next", "")))
     return render(request, "web/sign_in.html", {"form": form, "error": error})
 
 
 @require_POST
+@allowed_in_child_view
 def sign_out(request: HttpRequest) -> HttpResponse:
     logout(request)
     return redirect("sign-in")
+
+
+@require_POST
+@allowed_in_child_view
+def lock(request: HttpRequest) -> HttpResponse:
+    session.lock(request)
+    return redirect("home")
+
+
+@allowed_in_child_view
+def unlock(request: HttpRequest) -> HttpResponse:
+    form = UnlockForm(request.POST or None)
+    error = None
+    if form.is_valid():
+        try:
+            account = services.accounts.verify_password(
+                request.user.get_username(), form.cleaned_data["password"]
+            )
+        except WrongCredentials:
+            error = gettext("The password is wrong.")
+        except SignInLocked as locked:
+            error = _locked_message(locked)
+        else:
+            session.unlock(request, account)
+            return redirect(_page_or_home(request.GET.get("next", "")))
+    # Only a refused request brings `next`; the button on the home page does not.
+    context = {"form": form, "error": error, "refused": "next" in request.GET}
+    return render(request, "web/unlock.html", context)
 
 
 def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:
@@ -64,17 +95,15 @@ def _page_or_home(url: str) -> str:
     if (
         url_has_allowed_host_and_scheme(url, allowed_hosts=None)
         and url.startswith("/")
-        # Signing out has no page of its own: it only accepts POST.
-        and urlsplit(url).path != reverse("sign-out")
+        # The first two only accept POST. Unlocking right after a sign-in would ask twice.
+        and urlsplit(url).path not in (reverse("sign-out"), reverse("lock"), reverse("unlock"))
     ):
         return url
     return reverse("home")
 
 
 def _locked_message(locked: SignInLocked) -> str:
-    remaining_ms = locked.until_utc_ms - services.clock.now_utc_ms()
-    # Rounded up, and at least 1 even if the lock ended a moment ago.
-    minutes = max(1, -(-remaining_ms // 60_000))
+    minutes = session.minutes_until(locked.until_utc_ms)
     return ngettext(
         "Too many failed attempts. Try again in %(minutes)d minute.",
         "Too many failed attempts. Try again in %(minutes)d minutes.",

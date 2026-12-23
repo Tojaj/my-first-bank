@@ -38,7 +38,7 @@ private infrastructure details appear here.
 | Boundary | Controls | Rules |
 |---|---|---|
 | Browser to server | Server sessions (HttpOnly, SameSite=Lax; end after 30 days unused or 90 days in all; new key at each sign-in), CSRF on all writes, sign-in required by default, pages not cached (`no-store`), anonymous users see only sign-in (and setup while no parent account exists) | NFR2.3, section 6 |
-| Child view to write mode | Write mode 15 min after the last saved change or password, at most 60 min after the password; export, import, bank deletion need verification within 5 min | section 6 pt. 4 |
+| Child view to write mode | Write mode 15 min after the last saved change or password, at most 60 min after the password; every write is refused by default outside it; wrong passwords at unlocking count and lock like at sign-in; export, import, bank deletion need verification within 5 min | section 6 pt. 4 |
 | Sign-in | Argon2id only (a database constraint refuses other values), 10+ characters, persistent throttling (5 failures: 15 min, then 60 min) | section 6 pt. 2, 6 |
 | Repeated or forged submits | Signed one-time tokens, stored results, 30-day expiry | TIM-018 |
 | Concurrent writes | One gateway, one transaction per atomic range | DAT-016, DAT-017 |

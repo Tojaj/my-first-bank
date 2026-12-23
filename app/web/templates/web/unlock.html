@@ -1,0 +1,15 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Unlock" %}{% endblock %}
+{% block heading %}{% translate "Unlock changes" %}{% endblock %}
+{% block content %}
+{% if refused %}<p>{% translate "Nothing was saved. Enter your password to continue, then repeat the step." %}</p>{% endif %}
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{# No action: the form goes to the current address, which carries `next`. #}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">{% translate "Unlock" %}</button>
+</form>
+<p><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+{% endblock %}

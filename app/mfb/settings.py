@@ -46,6 +46,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # Every view needs a signed-in parent unless it is marked `login_not_required`.
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
+    # Every write needs write mode unless its view is marked `allowed_in_child_view`.
+    "web.middleware.WriteModeGuard",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -60,6 +62,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "web.context_processors.write_mode",
             ],
         },
     },

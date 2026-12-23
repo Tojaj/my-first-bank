@@ -1,6 +1,7 @@
 """Rules that hold for every request."""
 
 from collections.abc import Callable
+from typing import Any
 
 from django.contrib.auth import logout
 from django.http import HttpRequest, HttpResponse
@@ -8,7 +9,9 @@ from django.urls import reverse
 
 from domain.access import is_session_over
 from mfb import services
-from web.session import SIGNED_IN_AT
+from web.session import SIGNED_IN_AT, ask_for_password, has_write_mode
+
+_READING_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 def session_limits(
@@ -39,3 +42,32 @@ def session_limits(
         return response
 
     return middleware
+
+
+class WriteModeGuard:
+    """Refuse every write outside write mode, unless its view is `allowed_in_child_view`.
+
+    Must come after Django's LoginRequiredMiddleware, so that an anonymous browser is sent to
+    sign in and not to unlock.
+    """
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self._get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        return self._get_response(request)
+
+    def process_view(
+        self,
+        request: HttpRequest,
+        view: Callable[..., HttpResponse],
+        view_args: tuple[Any, ...],
+        view_kwargs: dict[str, Any],
+    ) -> HttpResponse | None:
+        if (
+            request.method in _READING_METHODS
+            or getattr(view, "allowed_in_child_view", False)
+            or has_write_mode(request)
+        ):
+            return None
+        return ask_for_password(request)

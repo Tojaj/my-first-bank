@@ -57,6 +57,11 @@ flowchart LR
 - Every view needs a signed-in parent unless it is marked `login_not_required`. `web/session.py` starts
   a session and stores its instants from the application clock; `web/middleware.py` ends it after 90
   days. The 30 days without a request are Django's session expiry, on the system clock.
+- Every request other than GET, HEAD and OPTIONS needs write mode (`WriteModeGuard` in
+  `web/middleware.py`) unless its view is marked `allowed_in_child_view`. A refused request does
+  nothing: the browser goes to `/unlock` and then to the page at the refused path, so every form
+  needs a GET page at its own path. A view ends a successful write with `saved()`, which restarts the
+  15 minutes. `fresh_password_required` marks views that need a password at most 5 minutes old.
 - `persistence/sessions.py` stores only a hash of each session key. `persistence/auth_backend.py` finds
   the parent of a session and checks no password, so Django's `authenticate()` always fails.
 - The tick (`mfb/tick.py`) is a daemon thread of the one server process. It shares the gateway,
