@@ -329,6 +329,36 @@ class BackupRefused(DomainError):
     """
 
 
+class NotABackup(BackupRefused):
+    """The file is not a ZIP of the supported form (SPR-025).
+
+    `problem` is a fixed phrase for the log and the tests, not for the parent.
+    """
+
+    def __init__(self, *, problem: str) -> None:
+        super().__init__(problem)
+        self.problem = problem
+
+
+class BackupDamaged(BackupRefused):
+    """The contents do not agree with their size, CRC or checksum (SPR-007, SPR-025).
+
+    `problem` is a fixed phrase, as in `NotABackup`.
+    """
+
+    def __init__(self, *, problem: str) -> None:
+        super().__init__(problem)
+        self.problem = problem
+
+
+class UnsupportedBackupVersion(BackupRefused):
+    """The backup has a format version that this application cannot read (SPR-008 point 6)."""
+
+    def __init__(self, *, version: int) -> None:
+        super().__init__(version)
+        self.version = version
+
+
 class BackupTooLarge(BackupRefused):
     """The backup exceeds a technical limit, whose maximum is still allowed (SPR-026)."""
 

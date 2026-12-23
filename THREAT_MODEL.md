@@ -42,7 +42,7 @@ private infrastructure details appear here.
 | Sign-in | Argon2id only (a database constraint refuses other values), 10+ characters, persistent throttling (5 failures: 15 min, then 60 min) | section 6 pt. 2, 6 |
 | Repeated or forged submits | Signed one-time tokens, stored results, 30-day expiry | TIM-018 |
 | Concurrent writes | One gateway, one transaction per atomic range | DAT-016, DAT-017 |
-| Import | Limited ZIP profile, size and depth limits, SHA-256, full validation, confirmation, snapshot, atomic replace | SPR-001, SPR-025, SPR-026 |
+| Import | Limited ZIP profile read in memory by the app's own strict parser (two files with fixed names, nothing is extracted to a path), size and depth limits on the bytes actually unpacked, SHA-256, full validation, confirmation, snapshot, atomic replace | SPR-001, SPR-025, SPR-026 |
 | Secrets | Environment only, not in repo, image or backup | SPR-011, section 6 pt. 2 |
 | Build and dependencies | Lockfile, SHA-pinned actions, least-privilege workflows, gitleaks, zizmor, Dependabot with cooldown, non-root image | `docs/repository-blueprint.md` |
 
