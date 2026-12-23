@@ -188,10 +188,15 @@ class BankNotActivated(DomainError):
     """The bank has no saved settings and calendar yet, so it can hold nothing (SPR-029)."""
 
 
+class BankAlreadyActivated(DomainError):
+    """The first settings are saved only once; later changes have their own forms (SPR-030)."""
+
+
 class SummaryChanged(DomainError):
     """What the parent confirmed no longer holds; `current` is what would be shown now.
 
-    The type of `current` is that of the confirmed value (OPR-029, DAT-011).
+    The type of `current` is that of the confirmed value; if that was the instant of a cycle,
+    `current` is the whole `NextCycle` (OPR-029, DAT-011).
     """
 
     def __init__(self, *, current: object) -> None:

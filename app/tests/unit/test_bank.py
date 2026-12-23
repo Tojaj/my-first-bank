@@ -7,7 +7,13 @@ from typing import Any
 import pytest
 
 from domain.bank import BankService, NewProfile
-from domain.bank_store import EnvelopeSettings, OpenRule, ProfileState, TerminationReason
+from domain.bank_store import (
+    BankConfiguration,
+    EnvelopeSettings,
+    OpenRule,
+    ProfileState,
+    TerminationReason,
+)
 from domain.errors import (
     AmountOutOfRangeError,
     BalanceNotZero,
@@ -45,6 +51,12 @@ class FakeBank:
 
     def is_activated(self) -> bool:
         return self.activated
+
+    def configuration(self) -> BankConfiguration | None:
+        raise NotImplementedError
+
+    def add_configuration(self, configuration: BankConfiguration) -> None:
+        raise NotImplementedError
 
     def profile(self, profile_id: str) -> ProfileState:
         if profile_id not in self.profiles:

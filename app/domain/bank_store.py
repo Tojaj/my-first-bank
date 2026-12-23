@@ -1,9 +1,24 @@
-"""Profiles and envelopes as the domain services read and store them."""
+"""Settings, profiles and envelopes as the domain services read and store them."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
+
+from domain.interest import RatePeriod
+from domain.schedule import NextCycle, Schedule
+
+
+@dataclass(frozen=True)
+class BankConfiguration:
+    """Settings and calendar of an activated bank; they exist only as a whole (SPR-030)."""
+
+    schedule: Schedule
+    # Fixed at activation (TIM-022).
+    rate_period: RatePeriod
+    global_rate_units: int
+    activated_at_utc_ms: int
+    next_cycle: NextCycle
 
 
 @dataclass(frozen=True)
@@ -51,6 +66,14 @@ class BankStore(Protocol):
     """
 
     def is_activated(self) -> bool: ...
+
+    def configuration(self) -> BankConfiguration | None:
+        """Return the settings, or None before activation."""
+        ...
+
+    def add_configuration(self, configuration: BankConfiguration) -> None:
+        """Store the first settings, which activates the bank."""
+        ...
 
     def profile(self, profile_id: str) -> ProfileState: ...
 

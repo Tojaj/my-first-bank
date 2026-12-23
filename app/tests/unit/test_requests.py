@@ -18,4 +18,5 @@ def test_tim_018_one_form_kind_per_write_form():
         "restore_envelope",
         "archive_profile",
         "restore_profile",
+        "activate",
     }
