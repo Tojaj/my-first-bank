@@ -23,3 +23,4 @@ class FormKind(StrEnum):
     EDIT_MATCHING = "edit_matching"
     END_MATCHING = "end_matching"
     ACTIVATE = "activate"
+    CHANGE_SCHEDULE = "change_schedule"

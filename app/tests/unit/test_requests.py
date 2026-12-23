@@ -22,4 +22,5 @@ def test_tim_018_one_form_kind_per_write_form():
         "edit_matching",
         "end_matching",
         "activate",
+        "change_schedule",
     }

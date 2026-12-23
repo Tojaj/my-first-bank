@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from django.db.models import Sum
+from django.db.models import Max, Sum
 
 from domain.bank_store import (
     BankConfiguration,
@@ -46,21 +46,20 @@ class BankStore:
         )
 
     def add_configuration(self, configuration: BankConfiguration) -> None:
-        schedule, cycle = configuration.schedule, configuration.next_cycle
         # create() always inserts, so it fails if there are settings already.
         models.BankConfiguration.objects.create(
-            bank_zone_id=schedule.zone_id,
             rate_period=configuration.rate_period.value,
             global_rate_units=_integer(configuration.global_rate_units),
             activated_at=_integer(configuration.activated_at_utc_ms),
-            schedule_day=_integer(schedule.day),
-            schedule_local_time=schedule.local_time,
-            next_cycle_requested_local_date=cycle.requested_local_date,
-            next_cycle_requested_local_time=cycle.requested_local_time,
-            next_cycle_scheduled_for=_integer(cycle.scheduled_for_utc_ms),
-            next_cycle_zone_id=cycle.zone_id,
-            next_cycle_utc_offset_seconds=_integer(cycle.utc_offset_seconds),
+            **_calendar(configuration.schedule, configuration.next_cycle),
         )
+
+    def latest_completed_cycle_utc_ms(self) -> int | None:
+        return models.CompletedCycle.objects.aggregate(latest=Max("scheduled_for"))["latest"]
+
+    def update_schedule(self, schedule: Schedule, next_cycle: NextCycle) -> None:
+        # The table holds at most one row.
+        models.BankConfiguration.objects.update(**_calendar(schedule, next_cycle))
 
     def profile(self, profile_id: str) -> ProfileState:
         profile = Profile.objects.filter(id=profile_id).first()
@@ -221,3 +220,17 @@ def _integer(value: int) -> int:
 
 def _integer_or_none(value: int | None) -> int | None:
     return None if value is None else _integer(value)
+
+
+def _calendar(schedule: Schedule, cycle: NextCycle) -> dict[str, Any]:
+    """The columns that always change together (TIM-017 point 6)."""
+    return {
+        "bank_zone_id": schedule.zone_id,
+        "schedule_day": _integer(schedule.day),
+        "schedule_local_time": schedule.local_time,
+        "next_cycle_requested_local_date": cycle.requested_local_date,
+        "next_cycle_requested_local_time": cycle.requested_local_time,
+        "next_cycle_scheduled_for": _integer(cycle.scheduled_for_utc_ms),
+        "next_cycle_zone_id": cycle.zone_id,
+        "next_cycle_utc_offset_seconds": _integer(cycle.utc_offset_seconds),
+    }
