@@ -5,9 +5,12 @@ Nothing here is checked against anything else. A value may come from a file, so 
 """
 
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
+from zoneinfo import ZoneInfo
 
 from domain.bank_store import BankConfiguration, EnvelopeSettings
+from domain.clock import utc_ms_to_datetime
 from domain.ledger import PostedOperation
 from domain.matching import MatchingTerms, TerminationReason
 from domain.settlement import CycleRow
@@ -111,3 +114,41 @@ class BankData:
         }
         for name, values in ordered.items():
             object.__setattr__(self, name, tuple(values))
+
+
+@dataclass(frozen=True, slots=True)
+class BankSummary:
+    """What a parent sees of a whole bank before an import replaces it (SPR-001 point 3)."""
+
+    # By name, the archived ones last.
+    children: tuple[BackupProfile, ...]
+    envelope_count: int
+    operation_count: int
+    completed_week_count: int
+    balance_halers: int
+    # In the zone of the bank; None: nothing was posted and no week completed yet.
+    last_entry_on: date | None
+
+
+def summarize(bank: BankData) -> BankSummary:
+    entries = [operation.posted_at_utc_ms for operation in bank.operations]
+    entries += [cycle.processed_at_utc_ms for cycle in bank.completed_cycles]
+    zone_id = bank.configuration.schedule.zone_id
+    return BankSummary(
+        children=tuple(sorted(bank.profiles, key=lambda child: (child.archived, child.name))),
+        envelope_count=len(bank.envelopes),
+        operation_count=len(bank.operations),
+        completed_week_count=len(bank.completed_cycles),
+        balance_halers=sum(
+            item.delta_halers for operation in bank.operations for item in operation.items
+        ),
+        last_entry_on=_date_in(zone_id, max(entries)) if entries else None,
+    )
+
+
+def _date_in(zone_id: str, utc_ms: int) -> date:
+    try:
+        return utc_ms_to_datetime(utc_ms).astimezone(ZoneInfo(zone_id)).date()
+    except OverflowError:
+        # The format allows instants after the year 9999.
+        return date.max

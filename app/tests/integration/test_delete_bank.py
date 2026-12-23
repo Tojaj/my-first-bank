@@ -313,7 +313,7 @@ def test_spr_032_waits_for_a_page_that_reads(
         assert load_bank() is None
         with connection.cursor() as cursor:
             cursor.execute("PRAGMA busy_timeout")
-            assert cursor.fetchone() == (30_000,)
+            assert cursor.fetchone() == (120_000,)
 
 
 def test_spr_032_tries_the_cleaning_again(delete: Any, monkeypatch: pytest.MonkeyPatch):

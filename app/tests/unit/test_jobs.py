@@ -47,6 +47,19 @@ def test_nfr3_2_domain_error_refuses_the_job(caplog: pytest.LogCaptureFixture):
     assert caplog.records == []
 
 
+def test_nfr3_2_refusal_does_not_keep_the_data_of_the_job():
+    # The frames of the traceback would hold a whole refused backup until the next job.
+    def work() -> None:
+        try:
+            raise ValueError
+        except ValueError:
+            raise BankNotReady from None
+
+    error = finished(BackgroundJobs().start("import", work)).error
+    assert error is not None
+    assert (error.__traceback__, error.__context__, error.__cause__) == (None, None, None)
+
+
 def test_nfr3_2_failure_is_logged_without_details_in_the_job(caplog: pytest.LogCaptureFixture):
     def work() -> None:
         raise OSError("no space left on /data/work")

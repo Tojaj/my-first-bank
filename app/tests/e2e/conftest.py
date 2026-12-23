@@ -2,6 +2,7 @@
 
 import shutil
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -12,7 +13,8 @@ from domain.clock import FakeClock
 from mfb import services
 from mfb.deletion import BankDeletion
 from mfb.exports import BankExports
-from mfb.jobs import BackgroundJobs
+from mfb.imports import BankImports
+from mfb.jobs import BackgroundJobs, Job
 from persistence import startup
 from persistence.accounts import ParentAccounts
 from persistence.gateway import DomainWriteGateway
@@ -58,25 +60,31 @@ def sign_in(client: Client, eva: ParentAccount) -> SignIn:
 
 
 @pytest.fixture
-def server(monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> Iterator[None]:
-    """The shared objects of a server that has just started, without a bank."""
+def server(db: None, monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> Iterator[None]:
+    """The shared objects of a server that has just started, without a bank.
+
+    For tests with jobs, which need `transaction=True`.
+    """
     shutil.rmtree(settings.WORK_DIR, ignore_errors=True)
+    shutil.rmtree(settings.SNAPSHOT_DIR, ignore_errors=True)
     monkeypatch.setattr(startup, "_passed_in_this_process", False)
     startup.run_startup_check()
     gateway = DomainWriteGateway(clock, InterestSettler())
     jobs = BackgroundJobs()
     monkeypatch.setattr(services, "gateway", gateway)
     monkeypatch.setattr(services, "jobs", jobs)
-    exports = BankExports(clock, gateway, jobs)
+    exports, imports = BankExports(clock, gateway, jobs), BankImports(clock, gateway, jobs)
+    deletion = BankDeletion(clock, gateway, jobs, exports, imports)
     monkeypatch.setattr(services, "exports", exports)
-    monkeypatch.setattr(services, "deletion", BankDeletion(clock, gateway, jobs, exports))
+    monkeypatch.setattr(services, "imports", imports)
+    monkeypatch.setattr(services, "deletion", deletion)
     yield
     if jobs.current is not None:
         assert jobs.current.wait(10)
 
 
 @pytest.fixture
-def bank(activated_bank: FakeClock, clock: FakeClock) -> Bank:
+def bank(server: None, activated_bank: FakeClock, clock: FakeClock) -> Bank:
     """A bank with every kind of row, on the clock of the server."""
     return fill(services.gateway, clock)
 
@@ -86,3 +94,13 @@ def parent(client: Client, bank: Bank, eva: ParentAccount, sign_in: SignIn) -> C
     """The browser of a parent who has just entered the password."""
     sign_in()
     return client
+
+
+def current_job() -> Job:
+    job = services.jobs.current
+    assert job is not None
+    return job
+
+
+def work_files() -> list[Path]:
+    return list(settings.WORK_DIR.iterdir()) if settings.WORK_DIR.exists() else []

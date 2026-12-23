@@ -17,6 +17,7 @@ from domain.errors import (
 )
 from domain.requests import FormKind
 from mfb.exports import BankExport, BankExports
+from mfb.imports import BankImports
 from mfb.jobs import BackgroundJobs, Job, JobState
 from persistence.gateway import DomainWriteGateway
 from persistence.request_tokens import issue_token
@@ -67,12 +68,18 @@ class BankDeletion:
     """
 
     def __init__(
-        self, clock: Clock, gateway: DomainWriteGateway, jobs: BackgroundJobs, exports: BankExports
+        self,
+        clock: Clock,
+        gateway: DomainWriteGateway,
+        jobs: BackgroundJobs,
+        exports: BankExports,
+        imports: BankImports,
     ) -> None:
         self._clock = clock
         self._gateway = gateway
         self._jobs = jobs
         self._exports = exports
+        self._imports = imports
 
     def start(
         self, token: str, *, backup_id: str | None, without_backup: bool, seen_sequence: int
@@ -100,6 +107,7 @@ class BankDeletion:
                 snapshot_dir=settings.SNAPSHOT_DIR,
             )
             self._exports.forget()
+            self._imports.forget()
             return result
 
         return self._jobs.start(DELETION_JOB, run)
