@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     # Only for the annotations: these modules import this one.
     from domain.backup import BackupLimit
+    from domain.backup_check import BackupCheck
     from domain.matching import TerminationReason
 
 
@@ -350,3 +351,15 @@ class InvalidBackupData(BackupRefused):
         super().__init__(path, problem)
         self.path = path
         self.problem = problem
+
+
+class InconsistentBackup(BackupRefused):
+    """The records of the bank contradict each other (DAT-013 point 7).
+
+    `check` says which rule failed and `ids` which records; it may be empty for the settings.
+    """
+
+    def __init__(self, *, check: "BackupCheck", ids: tuple[str, ...]) -> None:
+        super().__init__(check, ids)
+        self.check = check
+        self.ids = ids

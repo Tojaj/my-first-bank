@@ -70,16 +70,13 @@ def first_cycle_after(schedule: Schedule, after_utc_ms: int) -> NextCycle:
     return cycle
 
 
-def next_cycle_after_change(
-    new: Schedule, now_utc_ms: int, latest_completed_utc_ms: int | None
-) -> NextCycle:
+def next_cycle_after_change(new: Schedule, now_utc_ms: int, boundary_utc_ms: int) -> NextCycle:
     """The first cycle of a changed schedule (TIM-009, TIM-010 point 5).
 
-    After a clock was set back, the latest completed cycle can be later than now.
+    The boundary is the latest completed cycle, or activation if there is none. After a clock was
+    set back, it can be later than now.
     """
-    if latest_completed_utc_ms is None:
-        return first_cycle_after(new, now_utc_ms)
-    return first_cycle_after(new, max(now_utc_ms, latest_completed_utc_ms))
+    return first_cycle_after(new, max(now_utc_ms, boundary_utc_ms))
 
 
 def following_cycle(schedule: Schedule, cycle: NextCycle) -> NextCycle:
