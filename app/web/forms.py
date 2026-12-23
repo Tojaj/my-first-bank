@@ -3,6 +3,7 @@ from typing import Any
 from django import forms
 from django.conf import settings
 from django.utils.crypto import constant_time_compare
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from domain.access import PASSWORD_MIN_LENGTH, clean_sign_in_name
@@ -68,7 +69,8 @@ class _NewPasswordForm(forms.Form):
     new_password = _password(
         "new-password",
         label=_("New password"),
-        help_text=_("At least %(minimum)d characters.") % {"minimum": PASSWORD_MIN_LENGTH},
+        # format_lazy, because `%` would translate when this module is imported.
+        help_text=format_lazy(_("At least {minimum} characters."), minimum=PASSWORD_MIN_LENGTH),
     )
     confirmation = _password("new-password", label=_("New password again"))
 

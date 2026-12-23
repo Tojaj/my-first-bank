@@ -7,7 +7,8 @@ and in `web-spec/` applies.
 
 ## Setup after cloning
 
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.13.
+Requires [uv](https://docs.astral.sh/uv/), Python 3.13 and GNU `gettext`
+(`sudo apt install gettext`).
 
 ```bash
 make setup    # locked dependencies, git hooks, then a doctor check
@@ -16,6 +17,14 @@ make ci       # everything CI runs; before opening a PR
 ```
 
 `make help` lists all targets. `make mutation` mutation-tests `domain/`; CI runs it nightly.
+
+## Czech texts
+
+The code holds English source strings; `app/locale/cs/LC_MESSAGES/django.po` holds the Czech
+ones. After changing a text, run `make messages`, translate the new entries (terms from
+`GLOSSARY.md`) and remove any `fuzzy` mark. `make check` and CI fail while the catalog is
+out of date or has an empty or fuzzy entry. Compiled `.mo` files are not committed. If two
+branches collide in the catalog, keep both sides and run `make messages`.
 
 ## Bring your own agent
 

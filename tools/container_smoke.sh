@@ -62,6 +62,9 @@ wait_healthy "after the first start"
 
 body=$(curl -fsS -H 'Host: localhost' "http://127.0.0.1:$MFB_PORT/healthz")
 [ "$body" = ok ] || fail "/healthz returned '$body', expected 'ok'"
+# The fresh database has no account, so this is the setup page. Czech needs the compiled catalog.
+page=$(curl -fsS -H 'Host: localhost' -H 'Accept-Language: en' "http://127.0.0.1:$MFB_PORT/setup")
+[[ "$page" == *'Vytvoření prvního rodičovského účtu'* ]] || fail "/setup is not in Czech"
 uid=$("$engine" exec "$container" id -u)
 [ "$uid" != 0 ] || fail "process runs as root"
 has_app_state || fail "/data/db.sqlite3 has no app_state table"

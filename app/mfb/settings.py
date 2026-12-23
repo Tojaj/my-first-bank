@@ -113,6 +113,9 @@ DATABASES = {
 # tests; without it interest waits for the next write or restart.
 TICK_ENABLED = os.environ.get("MFB_TICK") != "0"
 
+# Czech only (LOC-003). Without LocaleMiddleware the browser's language does not matter.
+LANGUAGE_CODE = "cs"
+LOCALE_PATHS = [APP_DIR / "locale"]
 TIME_ZONE = "UTC"
 USE_TZ = True
 USE_I18N = True

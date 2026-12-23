@@ -65,6 +65,9 @@ dmypy.json
 .idea/
 .vscode/
 
+# Compiled translations (make messages)
+*.mo
+
 # App runtime data
 app/var/
 

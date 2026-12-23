@@ -1,7 +1,13 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor check test fix spec rule new-adr container-smoke mutation ci
+.PHONY: help setup doctor check test fix messages messages-check spec rule new-adr container-smoke \
+	mutation ci
 
 UV_RUN := cd app && uv run
+# Settings need a secret key; MFB_DEBUG=1 brings one for local tools.
+MANAGE := cd app && MFB_DEBUG=1 uv run python manage.py
+PO := app/locale/cs/LC_MESSAGES/django.po
+MO := $(PO:.po=.mo)
+GETTEXT_HINT := missing gettext: sudo apt install gettext (Fedora: sudo dnf install gettext)
 
 # Podman is preferred; Docker is used when Podman is absent.
 CONTAINER ?= $(shell command -v podman >/dev/null 2>&1 && echo podman || echo docker)
@@ -19,26 +25,39 @@ setup: ## Install locked dependencies and git hooks, then run doctor
 	else \
 	  echo "pre-commit not installed: hooks skipped"; \
 	fi
+	@if command -v msgfmt >/dev/null; then $(MAKE) --no-print-directory $(MO); fi
 	@$(MAKE) --no-print-directory doctor
 
 doctor: ## Verify tools and hooks, print a fix for each failure
 	@fail=0; \
 	command -v uv >/dev/null || { echo "missing uv: https://docs.astral.sh/uv/getting-started/installation/"; fail=1; }; \
 	uv python find 3.13 >/dev/null 2>&1 || { echo "missing python3.13: uv python install 3.13"; fail=1; }; \
+	command -v msgfmt >/dev/null && command -v xgettext >/dev/null || { echo "$(GETTEXT_HINT)"; fail=1; }; \
 	command -v pre-commit >/dev/null || { echo "missing pre-commit: uv tool install pre-commit"; fail=1; }; \
 	for h in pre-commit commit-msg pre-push; do \
 	  grep -qs pre-commit "$$(git rev-parse --git-path hooks)/$$h" || { echo "hook $$h not installed: run make setup"; fail=1; }; \
 	done; \
 	[ $$fail -eq 0 ] && echo "doctor: ok"; exit $$fail
 
-check: ## Inner loop: format, lint, types, import contracts, unit tests
+$(MO): $(PO)
+	@command -v msgfmt >/dev/null || { echo "$(GETTEXT_HINT)"; exit 1; }
+	msgfmt --check -o $@ $<
+
+messages: ## Update the Czech catalog from the code, then compile it
+	$(MANAGE) makemessages --locale=cs --no-location --no-obsolete --ignore=tests --ignore=mutants --ignore=var
+	msgfmt --check -o $(MO) $(PO)
+
+messages-check: ## Fail if the Czech catalog is incomplete or out of date
+	cd app && MFB_DEBUG=1 uv run python ../tools/check_messages.py
+
+check: $(MO) messages-check ## Inner loop: format, lint, types, import contracts, unit tests
 	$(UV_RUN) ruff format --check . ../tools
 	$(UV_RUN) ruff check . ../tools
 	$(UV_RUN) pyright
 	$(UV_RUN) lint-imports
 	$(UV_RUN) pytest tests/unit -q
 
-test: ## Full test suite with coverage (ARGS passed to pytest)
+test: $(MO) ## Full test suite with coverage (ARGS passed to pytest)
 	$(UV_RUN) pytest $(ARGS) --cov
 	$(if $(strip $(ARGS)),,$(UV_RUN) coverage report --include="domain/*" --fail-under=95)
 

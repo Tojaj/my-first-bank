@@ -12,7 +12,7 @@ SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
 CLAUDE_SKILLS_LINK = REPO_ROOT / ".claude" / "skills"
 AGENTS = REPO_ROOT / "AGENTS.md"
 MAKEFILE = REPO_ROOT / "Makefile"
-REQUIRED_SKILLS = ("tdd-slice", "open-pr")
+REQUIRED_SKILLS = ("tdd-slice", "open-pr", "add-ui-string")
 
 
 def _skill_path(name: str) -> Path:

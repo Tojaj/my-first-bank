@@ -54,6 +54,10 @@ jobs:
       - name: import-linter
         working-directory: app
         run: uv run lint-imports
+      - name: Install GNU gettext
+        run: sudo apt-get update && sudo apt-get install -y gettext
+      - name: Czech catalog is complete
+        run: make messages-check
 
   tests:
     name: tests
@@ -71,6 +75,8 @@ jobs:
       - name: Install locked dependencies
         working-directory: app
         run: uv sync --locked
+      - name: Install GNU gettext
+        run: sudo apt-get update && sudo apt-get install -y gettext
       - name: Test suite with coverage
         run: make test
 

@@ -1,5 +1,5 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load bank i18n %}
 {% block title %}{% translate "Restore the bank from a backup" %}{% endblock %}
 {% block heading %}{% translate "Restore the bank from a backup" %}{% endblock %}
 {% block head %}{% if state.running_job %}<meta http-equiv="refresh" content="2;url={% url 'import' %}">{% endif %}{% endblock %}
@@ -40,7 +40,7 @@
     <dt>{% translate "Completed weeks" %}</dt>
     <dd>{{ summary.completed_week_count }}</dd>
     <dt>{% translate "Last entry" %}</dt>
-    <dd>{% if summary.last_entry_on %}{{ summary.last_entry_on|date:"DATE_FORMAT" }}{% else %}{% translate "None" %}{% endif %}</dd>
+    <dd>{% if summary.last_entry_on %}{{ summary.last_entry_on|day }}{% else %}{% translate "None" %}{% endif %}</dd>
   </dl>
   {% endwith %}
   {% endif %}
