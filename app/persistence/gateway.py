@@ -1,5 +1,6 @@
 """The serialized write path of the bank (DAT-010, DAT-017)."""
 
+import hashlib
 import logging
 import threading
 from collections.abc import Callable
@@ -11,14 +12,24 @@ from django.db import IntegrityError, transaction
 from django.db.models import Max
 
 from domain.backup import BankData
+from domain.backup_json import write_bank
 from domain.clock import Clock
-from domain.errors import BankNotActivated, BankNotReady, SummaryChanged
+from domain.errors import (
+    BackupOutdated,
+    BackupTooLarge,
+    BankFilesNotDeleted,
+    BankNotActivated,
+    BankNotReady,
+    DeletionNotConfirmed,
+    SummaryChanged,
+)
 from domain.gateway import Change, DueCycleSettler, Plan, WriteContext
 from domain.ledger import PostedOperation
 from domain.requests import FormKind
 from persistence.app_state import withdraw_all_tokens
 from persistence.bank import BankStore
 from persistence.bank_data import clear_bank, load_bank, store_bank
+from persistence.erasure import delete_copies, erase_deleted_rows
 from persistence.ledger import LedgerStore
 from persistence.models import AppState, Operation, RequestResult
 from persistence.request_tokens import verify_token
@@ -116,6 +127,14 @@ class DomainWriteGateway:
         """The sequence number of the last operation, 0 if there is none; for the summary."""
         return Operation.objects.aggregate(last=Max("operation_sequence", default=0))["last"]
 
+    def operation_count(self) -> int:
+        """Differs from `last_sequence` if an imported history has gaps in its numbers."""
+        return Operation.objects.count()
+
+    def profile_names(self) -> list[str]:
+        """The names of all children, for the summary."""
+        return self._bank.profile_names()
+
     def replace_bank(
         self, token: str, candidate: BankData, *, seen_sequence: int, snapshot_dir: Path
     ) -> StartupResult:
@@ -156,6 +175,57 @@ class DomainWriteGateway:
             except OSError:
                 logger.exception("Could not delete old snapshots")
             return result
+
+    def delete_bank(
+        self,
+        token: str,
+        *,
+        saved_backup_sha256: str | None,
+        without_backup: bool,
+        seen_sequence: int,
+        work_dir: Path,
+        snapshot_dir: Path,
+    ) -> StartupResult:
+        """Delete the whole bank and return the result of the startup check that follows (SPR-032).
+
+        It needs either `saved_backup_sha256`, the checksum of the data in a backup that the parent
+        has, which must equal the bank as it is now, or `without_backup` with the `last_sequence`
+        of the confirmed summary. If both come, the backup counts. Accounts and sessions stay.
+
+        Due cycles are not settled, because that would make every backup outdated. An exception
+        means that the bank is unchanged and as ready as before; only after an error during or
+        after the deletion of the copies some or all of these are gone.
+        """
+        with _write_lock:
+            now = self._clock.now_utc_ms()
+
+            def check() -> None:
+                _require_ready()
+                verify_token(FormKind.DELETE_BANK, token, _FixedClock(now))
+                if saved_backup_sha256 is not None:
+                    _require_current(saved_backup_sha256)
+                elif not self._bank.is_activated():
+                    raise BankNotActivated
+                elif not without_backup:
+                    raise DeletionNotConfirmed
+                elif (last := self.last_sequence()) != seen_sequence:
+                    raise SummaryChanged(current=last)
+
+            with transaction.atomic(durable=True):
+                check()
+            # Before the bank: a crash must not leave copies of a bank that seems to be gone.
+            try:
+                delete_copies(work_dir, snapshot_dir)
+            except OSError as error:
+                logger.exception("Could not delete the copies of the bank, so it stays")
+                raise BankFilesNotDeleted from error
+            with transaction.atomic(durable=True):
+                check()
+                clear_bank()
+                RequestResult.objects.all().delete()
+                withdraw_all_tokens()
+            erase_deleted_rows()
+            return run_startup_check(self.settle_at_start)
 
     def _execute[Result](
         self,
@@ -199,6 +269,19 @@ def _require_ready() -> None:
     # The stored flag alone may be left over from the previous run of the server.
     if not (startup_check_passed() and AppState.objects.filter(is_ready=True).exists()):
         raise BankNotReady
+
+
+def _require_current(saved_backup_sha256: str) -> None:
+    bank = load_bank()
+    if bank is None:
+        raise BankNotActivated
+    try:
+        data = write_bank(bank)
+    except BackupTooLarge:
+        # There is a backup, so the bank was smaller then.
+        raise BackupOutdated from None
+    if hashlib.sha256(data).hexdigest() != saved_backup_sha256:
+        raise BackupOutdated
 
 
 def _discard(snapshot: Path) -> None:

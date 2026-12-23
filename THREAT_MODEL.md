@@ -45,6 +45,7 @@ private infrastructure details appear here.
 | Concurrent writes | One gateway, one transaction per atomic range | DAT-016, DAT-017 |
 | Import | Limited ZIP profile read in memory by the app's own strict parser (two files with fixed names, nothing is extracted to a path), size and depth limits on the bytes actually unpacked, SHA-256, full validation, confirmation, snapshot, atomic replace | SPR-001, SPR-025, SPR-026 |
 | Export | Only with a password at most 5 minutes old, also for the page and the download; a warning that the file is not encrypted; one file at a time, 0600 in a 0700 directory, deleted once the parent confirms it, at the next export and at the start of the server; no accounts, sessions or keys inside | SPR-003, SPR-011, FR8.2 |
+| Deletion of the bank | Only with a password at most 5 minutes old, also for the page; needs a saved backup equal to the current bank or the explicit refusal; copies on the server go first, then the bank in one transaction, then its remains in the database file; all earlier tokens become invalid | SPR-032 |
 | Secrets | Environment only, not in repo, image or backup | SPR-011, section 6 pt. 2 |
 | Build and dependencies | Lockfile, SHA-pinned actions, least-privilege workflows, gitleaks, zizmor, Dependabot with cooldown, non-root image | `docs/repository-blueprint.md` |
 
@@ -59,6 +60,7 @@ private infrastructure details appear here.
 | Copied database | Only hashes of passwords and session keys, no `SECRET_KEY` inside | Offline guessing of weak passwords |
 | Snapshot copied, or an old password restored with it | Directory 0700, files 0600, at most 3; only the operator can restore one | An old snapshot brings back old passwords and sign-ins |
 | Unencrypted backup copied | The export page warns the parent; the server deletes its copy | Full bank readable by whoever holds the ZIP (SPR-007 pt. 6), and by a sniffer during a download over plain HTTP; an unconfirmed file stays on the server until the next export or start |
+| Deleted bank read from the server later | Snapshots, working files and the database put aside by "Undo an import" are deleted; `VACUUM` and a truncated WAL file | If the server dies right after the deletion, or a page keeps reading (logged), names stay readable in the database file; free space of the disk and volume backups of the operator are not covered |
 | Hostile import file | Strict limits, validation, snapshot, atomic switch | Consistent but forged content passes (checksum is not authenticity) |
 | Clock set back or forward | Settlement guard never repeats cycles | Early cycle on a fast clock is not detected (TIM-010) |
 | Double posting by repeat or crash | Tokens, one transaction per range | Operational failure leaves state unverified, not wrong (DAT-014) |

@@ -155,6 +155,11 @@ class BankExports:
             _path(export.id).unlink(missing_ok=True)
             self._export = dataclasses.replace(export, saved=True)
 
+    def forget(self) -> None:
+        """Forget the export of a bank that was deleted together with its file."""
+        with self._lock:
+            self._export = self._problem = None
+
     def find_file(self, export_id: str) -> BankExport:
         """The export whose file can be downloaded, or raise `UnknownExport`."""
         export = self._find(export_id)

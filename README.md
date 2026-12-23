@@ -62,6 +62,7 @@ A copy is no backup against the loss of the server, because it is on the same di
 
 The replaced database, with its `-wal` and `-shm` files, is then in `/data/before-undo`. Delete that
 directory once the bank is as you want it: it holds the whole bank, and the commands stop if it exists
-already. With Docker, use `docker compose` instead.
+already. Deleting the entire bank in the app deletes these files and all copies in `snapshots/` too.
+With Docker, use `docker compose` instead.
 
 License: GPL-3.0.

@@ -307,6 +307,18 @@ class SummaryChanged(DomainError):
         self.current = current
 
 
+class DeletionNotConfirmed(DomainError):
+    """Neither a saved backup nor the consent to lose the data without one (SPR-032 point 2)."""
+
+
+class BackupOutdated(DomainError):
+    """The bank changed after the saved backup, perhaps by interest (SPR-032 point 2)."""
+
+
+class BankFilesNotDeleted(DomainError):
+    """A snapshot or working file could not be deleted, so the bank stays (SPR-032 point 3)."""
+
+
 class UnknownZone(DomainError):
     """Not an IANA zone `Area/Location` of the system database (TIM-001)."""
 

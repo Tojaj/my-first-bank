@@ -139,6 +139,14 @@ class ChangePasswordForm(_NewPasswordForm):
     current_password = _password("current-password", label=_("Current password"), autofocus=True)
 
 
+class DeleteBankForm(forms.Form):
+    """What the page itself fills in, and the consent, which only one of its two forms has."""
+
+    token = forms.CharField()
+    seen_sequence = forms.IntegerField(min_value=0)
+    understood = forms.BooleanField(required=False)
+
+
 def _name_error(error: ControlCharacterError | TextLengthError) -> forms.ValidationError:
     if isinstance(error, ControlCharacterError):
         return forms.ValidationError(_CONTROL_CHARACTER)

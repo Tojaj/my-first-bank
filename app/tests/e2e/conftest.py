@@ -1,14 +1,25 @@
 """The running app on a fake clock, with one parent account."""
 
-from collections.abc import Callable
+import shutil
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
+from django.conf import settings
 from django.test import Client
 
 from domain.clock import FakeClock
+from mfb import services
+from mfb.deletion import BankDeletion
+from mfb.exports import BankExports
+from mfb.jobs import BackgroundJobs
+from persistence import startup
 from persistence.accounts import ParentAccounts
+from persistence.gateway import DomainWriteGateway
 from persistence.models import ParentAccount
+from persistence.settlement import InterestSettler
+from tests.integration.test_bank_data import fill
+from tests.integration.test_settlement import Bank
 
 T = 1_783_871_880_000
 PASSWORD = "correct horse battery"  # noqa: S105 - test data
@@ -19,8 +30,6 @@ type SignIn = Callable[..., Any]
 @pytest.fixture
 def clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
     """Clock of the whole server process, also used by its accounts."""
-    from mfb import services
-
     fake = FakeClock(T)
     monkeypatch.setattr(services, "clock", fake)
     monkeypatch.setattr(services, "accounts", ParentAccounts(fake))
@@ -46,3 +55,34 @@ def sign_in(client: Client, eva: ParentAccount) -> SignIn:
         return browser.post(url, {"sign_in_name": name, "password": password})
 
     return submit
+
+
+@pytest.fixture
+def server(monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> Iterator[None]:
+    """The shared objects of a server that has just started, without a bank."""
+    shutil.rmtree(settings.WORK_DIR, ignore_errors=True)
+    monkeypatch.setattr(startup, "_passed_in_this_process", False)
+    startup.run_startup_check()
+    gateway = DomainWriteGateway(clock, InterestSettler())
+    jobs = BackgroundJobs()
+    monkeypatch.setattr(services, "gateway", gateway)
+    monkeypatch.setattr(services, "jobs", jobs)
+    exports = BankExports(clock, gateway, jobs)
+    monkeypatch.setattr(services, "exports", exports)
+    monkeypatch.setattr(services, "deletion", BankDeletion(clock, gateway, jobs, exports))
+    yield
+    if jobs.current is not None:
+        assert jobs.current.wait(10)
+
+
+@pytest.fixture
+def bank(activated_bank: FakeClock, clock: FakeClock) -> Bank:
+    """A bank with every kind of row, on the clock of the server."""
+    return fill(services.gateway, clock)
+
+
+@pytest.fixture
+def parent(client: Client, bank: Bank, eva: ParentAccount, sign_in: SignIn) -> Client:
+    """The browser of a parent who has just entered the password."""
+    sign_in()
+    return client

@@ -4,7 +4,6 @@ import hashlib
 import json
 import logging
 import re
-import shutil
 import subprocess
 import sys
 import threading
@@ -24,56 +23,24 @@ from domain.clock import FakeClock
 from domain.errors import BackupDamaged, BackupTooLarge
 from mfb import exports as exports_module
 from mfb import services
-from mfb.exports import BankExports, ExportNotSent, UnknownExport
-from mfb.jobs import BackgroundJobs, Job
-from persistence import startup
+from mfb.exports import ExportNotSent, UnknownExport
+from mfb.jobs import Job
 from persistence.backup_file import read_backup
 from persistence.bank_data import load_bank
-from persistence.gateway import DomainWriteGateway
 from persistence.models import AppState, Item, ParentAccount
-from persistence.settlement import InterestSettler
 from tests.conftest import FIXTURES
 from tests.e2e.conftest import PASSWORD, SignIn
-from tests.integration.test_bank_data import bank_rows, fill
+from tests.integration.test_bank_data import bank_rows
 from tests.integration.test_settlement import WEEK, Bank
 
 # transaction=True: the job reads the bank through a connection of its own.
-pytestmark = pytest.mark.django_db(transaction=True)
+pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.usefixtures("server")]
 
 MINUTE = 60_000
 START_BUTTON = 'name="action" value="start"'
 SAVED_BUTTON = "The file is saved on my device"
 CHECKING = "Checking data"
 UNCHANGED = "Your bank did not change"
-
-
-@pytest.fixture(autouse=True)
-def server(monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> Iterator[None]:
-    """The shared objects of a server that has just started, without a bank."""
-    shutil.rmtree(settings.WORK_DIR, ignore_errors=True)
-    monkeypatch.setattr(startup, "_passed_in_this_process", False)
-    startup.run_startup_check()
-    gateway = DomainWriteGateway(clock, InterestSettler())
-    jobs = BackgroundJobs()
-    monkeypatch.setattr(services, "gateway", gateway)
-    monkeypatch.setattr(services, "jobs", jobs)
-    monkeypatch.setattr(services, "exports", BankExports(clock, gateway, jobs))
-    yield
-    if jobs.current is not None:
-        assert jobs.current.wait(10)
-
-
-@pytest.fixture
-def bank(activated_bank: FakeClock, clock: FakeClock) -> Bank:
-    """A bank with every kind of row, on the clock of the server."""
-    return fill(services.gateway, clock)
-
-
-@pytest.fixture
-def parent(client: Client, bank: Bank, eva: ParentAccount, sign_in: SignIn) -> Client:
-    """The browser of a parent who has just entered the password."""
-    sign_in()
-    return client
 
 
 @pytest.fixture

@@ -1,9 +1,10 @@
 """Files that exist only while the server works with them, such as an unfinished export."""
 
 import logging
-import shutil
 
 from django.conf import settings
+
+from persistence.erasure import empty_work_dir
 
 logger = logging.getLogger(__name__)
 
@@ -17,10 +18,6 @@ def clear_work_dir() -> None:
     try:
         # Private, because the files hold the whole bank.
         settings.WORK_DIR.mkdir(mode=0o700, exist_ok=True)
-        for path in settings.WORK_DIR.iterdir():
-            if path.is_dir() and not path.is_symlink():
-                shutil.rmtree(path)
-            else:
-                path.unlink()
+        empty_work_dir(settings.WORK_DIR)
     except OSError:
         logger.exception("Could not clear the directory for working files")
