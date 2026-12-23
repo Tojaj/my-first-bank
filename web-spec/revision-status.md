@@ -23,7 +23,7 @@ How we build (repo layout, TDD, agents) is in `docs/development-strategy.md`; te
 - **Checks:** a cheap startup check (DAT-013 pt. 4) and a separate full domain validation for import candidates and exports (DAT-013 pt. 7).
 - **Idempotence:** one mechanism. Signed one-time request tokens; the UUID is the `operationId` or a key in the local `request_results` table; `tokenKey` is replaced on import and bank deletion (TIM-018). No control-request history.
 - **Matching:** the outcome is stored on the deposit item (`matchingId` + `matchingReason`); no separate evaluation records.
-- **Backup:** ZIP (`data.json` + `manifest.json`, SHA-256). Import = full validation → confirmation → snapshot to `snapshots/` (latest 3) → replace all domain tables in one transaction. No unverified/diagnostic export, no data generation id, no portable "not activated" state. Pi host backup is operator infrastructure (SPR-011 pt. 6).
+- **Backup:** ZIP (`data.json` + `manifest.json`, SHA-256). Import = full validation → confirmation → snapshot to `snapshots/` (latest 3) → replace all domain tables in one transaction. No unverified/diagnostic export, no data generation id, no portable "not activated" state. Pi host backup is operator infrastructure (SPR-011 pt. 6). Deleting the bank needs an export of its current state or an explicit refusal.
 - **Outside MVP:** extras in `future-extensions.md`; photos, push, passkeys/biometrics, child accounts, roles, Postgres, public exposure/HTTPS, multiple workers.
 
 ## 3. Schema and fixtures

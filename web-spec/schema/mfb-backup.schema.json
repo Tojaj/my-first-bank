@@ -357,7 +357,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9223372036854775807,
-          "description": "The moment the rule is saved. Used to check the strict futurity of the end according to OPR-020."
+          "description": "The moment the rule is created."
         }
       }
     },

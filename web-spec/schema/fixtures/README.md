@@ -16,6 +16,7 @@ Rate 20 units = 0.2 % per week, `ratePeriod = week` (approved default SPR-030).
 | `valid-active-min.json` | Activated empty bank: activation, schedule, next cycle, profile with default envelope. |
 | `valid-active-buenos-aires.json` | Same content as `valid-active-min`, but zone `America/Argentina/Buenos_Aires` — positive proof of a multi-level IANA zone (SCH-001). |
 | `valid-active-full.json` | Initial deposit 200 Kč before the cycle, interest cycle with breakdown (base 200 Kč → interest 40 halers) and a matching deposit (reason `applied`), subsequent deposit 100 Kč + matching 100 Kč, ordinary correction. |
+| `valid-active-end-before-creation.json` | Same as `valid-active-full`, but the matching rule ends 2026-07-11 (end instant 2026-07-12 00:00 in Prague), before its `createdAtUtcMs`: an edit after the server clock was set back (SCH-005.18). |
 | `valid-active-year-rate.json` | Same as `valid-active-min`, but `ratePeriod = year` and rate 1040 units = 10.40 % per year (TIM-022). |
 | `valid-active-unsorted-ops.json` | Same content as `valid-active-full`, but operations out of canonical order — import accepts, export sorts (SCH-005.19). |
 | `valid-active-carry-two-cycles.json` | `ratePeriod = year`, rate 100 units (1 % per year), deposit 400 Kč, two cycles paying 7 and 8 halers with `carryAfter` 360 000 and 200 700; the second base includes the first interest (TIM-022 point 4). |
