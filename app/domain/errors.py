@@ -46,6 +46,16 @@ class WeeksOutOfRange(DomainError):
         self.maximum = maximum
 
 
+class CoefficientOutOfRange(DomainError):
+    """The matching coefficient is outside 0.01 to 10.00, in hundredths (OPR-012)."""
+
+    def __init__(self, *, hundredths: int, minimum: int, maximum: int) -> None:
+        super().__init__(hundredths, minimum, maximum)
+        self.hundredths = hundredths
+        self.minimum = minimum
+        self.maximum = maximum
+
+
 class ZeroAmountError(DomainError):
     """The amount may have either sign but not be zero."""
 
@@ -174,6 +184,14 @@ class InvalidRequestToken(DomainError):
 
 class BankNotReady(DomainError):
     """The startup check has not passed, so the bank is read-only (DAT-014, DAT-017)."""
+
+
+class LedgerInconsistent(DomainError):
+    """A matching rule has paid out more than its whole budget (OPR-016, DAT-014)."""
+
+    def __init__(self, *, matching_id: str) -> None:
+        super().__init__(matching_id)
+        self.matching_id = matching_id
 
 
 class SettlementPending(DomainError):
