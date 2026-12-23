@@ -44,7 +44,11 @@ class DomainWriteGateway:
 
     def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation:
         def post(request_id: str, context: WriteContext) -> PostedOperation:
-            return self._ledger.post_operation(request_id, context.now_utc_ms, plan(context))
+            planned = plan(context)
+            posted = self._ledger.post_operation(request_id, context.now_utc_ms, planned.items)
+            for ended in planned.ended_rules:
+                self._bank.end_rule(ended.matching_id, ended.reason, context.now_utc_ms)
+            return posted
 
         return self._execute(kind, token, self._ledger.find_operation, post)
 

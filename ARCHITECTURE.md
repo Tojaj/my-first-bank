@@ -53,8 +53,9 @@ flowchart LR
 ## Key flows
 
 **A parent write.** Form carries a signed token, the view calls a domain service, the service
-passes a plan (items to post) or a change to the gateway (`domain/gateway.py`, implemented in
-`persistence/gateway.py`). Under one process-wide lock the gateway:
+passes a plan (items to post, and matching rules that end with them) or a change to the gateway
+(`domain/gateway.py`, implemented in `persistence/gateway.py`). Under one process-wide lock the
+gateway:
 
 1. reads the clock once; that time decides what is due and becomes the time of posting;
 2. verifies readiness (`isReady` and a startup check passed in this process) and the token, and

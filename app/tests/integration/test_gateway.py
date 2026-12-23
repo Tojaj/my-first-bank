@@ -14,18 +14,29 @@ from domain.errors import (
     InsufficientFunds,
     InvalidRequestToken,
     LedgerInconsistent,
+    UnknownId,
 )
-from domain.gateway import Change, Plan, WriteContext, WriteGateway
+from domain.gateway import (
+    Change,
+    EndedRule,
+    Plan,
+    PlannedOperation,
+    WriteContext,
+    WriteGateway,
+)
 from domain.ledger import ItemType, PlannedItem
+from domain.matching import MatchingTerms, TerminationReason
 from domain.requests import FormKind
 from persistence import gateway as gateway_module
 from persistence import startup
+from persistence.bank import BankStore
 from persistence.gateway import DomainWriteGateway
 from persistence.ledger import LedgerStore
 from persistence.models import (
     AppState,
     CompletedCycle,
     Item,
+    MatchingRule,
     Operation,
     Profile,
     RequestResult,
@@ -59,7 +70,8 @@ def gateway(db: None, clock: FakeClock, monkeypatch: pytest.MonkeyPatch) -> Writ
 
 
 def deposit(envelope_id: str, halers: int = 100) -> Plan:
-    return lambda context: [PlannedItem(envelope_id, ItemType.CHILD_DEPOSIT, halers)]
+    item = PlannedItem(envelope_id, ItemType.CHILD_DEPOSIT, halers)
+    return lambda context: PlannedOperation([item])
 
 
 def add_profile(name: str) -> Change:
@@ -154,11 +166,13 @@ def test_dat_010_replay_returns_original(gateway: WriteGateway, clock: FakeClock
     lego, bike = make_envelope(profile).id, make_envelope(profile).id
     token = issue_token(FormKind.DEPOSIT, clock)
 
-    def plan(context: WriteContext) -> list[PlannedItem]:
-        return [
-            PlannedItem(envelope_id, ItemType.CHILD_DEPOSIT, halers)
-            for envelope_id, halers in ((lego, 3), (bike, 1), (lego, 2))
-        ]
+    def plan(context: WriteContext) -> PlannedOperation:
+        return PlannedOperation(
+            [
+                PlannedItem(envelope_id, ItemType.CHILD_DEPOSIT, halers)
+                for envelope_id, halers in ((lego, 3), (bike, 1), (lego, 2))
+            ]
+        )
 
     first = gateway.execute_operation(FormKind.DEPOSIT, token, plan)
     clock.advance(1_000)
@@ -179,8 +193,8 @@ def test_dat_010_rejected_operation_keeps_the_token_usable(gateway: WriteGateway
     lego = make_envelope().id
     token = issue_token(FormKind.WITHDRAWAL, clock)
 
-    def withdraw(context: WriteContext) -> list[PlannedItem]:
-        return [PlannedItem(lego, ItemType.WITHDRAWAL, -100)]
+    def withdraw(context: WriteContext) -> PlannedOperation:
+        return PlannedOperation([PlannedItem(lego, ItemType.WITHDRAWAL, -100)])
 
     with pytest.raises(InsufficientFunds):
         gateway.execute_operation(FormKind.WITHDRAWAL, token, withdraw)
@@ -191,6 +205,30 @@ def test_dat_010_rejected_operation_keeps_the_token_usable(gateway: WriteGateway
     )
     gateway.execute_operation(FormKind.WITHDRAWAL, token, withdraw)
     assert LedgerStore().envelope_balance(lego) == 0
+
+
+def test_opr_016_item_and_end_of_a_rule_are_stored_together(
+    gateway: WriteGateway, clock: FakeClock
+):
+    lego = make_envelope().id
+    matching_id = BankStore().add_rule(lego, MatchingTerms(100), None, NOW)
+    item = PlannedItem(lego, ItemType.CHILD_DEPOSIT, 100)
+
+    def ending(*matching_ids: str) -> Plan:
+        ended = [EndedRule(id, TerminationReason.EXPIRED) for id in matching_ids]
+        return lambda context: PlannedOperation([item], ended)
+
+    token = issue_token(FormKind.DEPOSIT, clock)
+    with pytest.raises(UnknownId):
+        gateway.execute_operation(FormKind.DEPOSIT, token, ending(matching_id, "unknown"))
+    assert_nothing_stored()
+    assert BankStore().open_rule(lego) is not None
+
+    clock.advance(5)
+    gateway.execute_operation(FormKind.DEPOSIT, token, ending(matching_id))
+    assert LedgerStore().envelope_balance(lego) == 100
+    rule = MatchingRule.objects.get()
+    assert (rule.termination_reason, rule.recognized_at_utc_ms) == ("expired", NOW + 5)
 
 
 def miss_twice(find: Callable[..., Any]) -> Callable[..., Any]:
@@ -333,7 +371,7 @@ def test_tim_002_settled_cycles_survive_a_rejected_write(gateway: Any, clock: Fa
         settling.execute_operation(
             FormKind.WITHDRAWAL,
             issue_token(FormKind.WITHDRAWAL, clock),
-            lambda context: [PlannedItem(lego, ItemType.WITHDRAWAL, -1)],
+            lambda _: PlannedOperation([PlannedItem(lego, ItemType.WITHDRAWAL, -1)]),
         )
     assert Profile.objects.filter(name=f"settled {NOW}").exists()
 

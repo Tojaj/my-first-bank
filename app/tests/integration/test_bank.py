@@ -19,7 +19,7 @@ from domain.errors import (
     SummaryChanged,
     UnknownId,
 )
-from domain.gateway import WriteGateway
+from domain.gateway import PlannedOperation, WriteGateway
 from domain.ledger import CorrectionCategory, ItemType, Metrics, PlannedItem
 from domain.matching import TerminationReason
 from domain.operations import LedgerService
@@ -92,7 +92,7 @@ class Bank:
         self.gateway.execute_operation(
             FormKind.DEPOSIT,
             self.token(FormKind.DEPOSIT),
-            lambda context: [PlannedItem(envelope_id, ItemType.CHILD_DEPOSIT, halers)],
+            lambda _: PlannedOperation([PlannedItem(envelope_id, ItemType.CHILD_DEPOSIT, halers)]),
         )
 
 

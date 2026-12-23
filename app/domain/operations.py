@@ -2,9 +2,20 @@
 
 from collections.abc import Sequence
 
-from domain.deposits import DepositLine, DepositPart, allocate_deposit
-from domain.errors import EnvelopeOfAnotherProfile, ReferenceToAnotherEnvelope, SummaryChanged
-from domain.gateway import WriteContext, WriteGateway
+from domain.deposits import (
+    DepositLine,
+    DepositPart,
+    MatchedLine,
+    allocate_deposit,
+    match_deposit,
+)
+from domain.errors import (
+    EnvelopeOfAnotherProfile,
+    MoneyLimitExceeded,
+    ReferenceToAnotherEnvelope,
+    SummaryChanged,
+)
+from domain.gateway import EndedRule, PlannedOperation, WriteContext, WriteGateway
 from domain.ledger import (
     CorrectionCategory,
     ItemType,
@@ -12,7 +23,7 @@ from domain.ledger import (
     PostedOperation,
     check_operation,
 )
-from domain.money import require_positive_amount
+from domain.money import MAX_MONEY_HALERS, require_positive_amount
 from domain.requests import FormKind
 from domain.text import clean_note
 
@@ -39,30 +50,30 @@ class LedgerService:
     ) -> PostedOperation:
         """Post the child's own deposit, split among its envelopes.
 
-        `confirmed` is the allocation that the parent saw. Raises `SummaryChanged` with the
-        current one if it differs (DAT-011).
+        `confirmed` is the allocation with the bonuses that the parent saw. Raises
+        `SummaryChanged` with the current one if it differs (DAT-011).
         """
 
-        def plan(context: WriteContext) -> list[PlannedItem]:
+        def plan(context: WriteContext) -> PlannedOperation:
             # By its role: a parent may have renamed it (OPR-022).
             default = context.ledger.default_envelope(profile_id)
             lines = allocate_deposit(total_halers, parts, default.id)
             for line in lines:
                 if context.ledger.envelope(line.envelope_id).profile_id != profile_id:
                     raise EnvelopeOfAnotherProfile(envelope_id=line.envelope_id)
-            cleaned_note = clean_note(note)
-            items = [
-                PlannedItem(
-                    line.envelope_id, ItemType.CHILD_DEPOSIT, line.amount_halers, cleaned_note
-                )
-                for line in lines
-            ]
+            rules = {
+                line.envelope_id: context.bank.current_rule(line.envelope_id) for line in lines
+            }
+            matched = match_deposit(lines, rules, context.now_utc_ms)
+            planned = _plan_deposit(matched, clean_note(note))
             # The store checks this again. Here, so that the parent is not asked to confirm a new
             # summary of a deposit that would then be refused.
-            check_operation(context.ledger, items)
-            if tuple(confirmed) != lines:
-                raise SummaryChanged(current=lines)
-            return items
+            check_operation(context.ledger, planned.items)
+            current = tuple(line.line for line in matched)
+            # Without the reasons: one that changes no money needs no new confirmation.
+            if tuple(confirmed) != current:
+                raise SummaryChanged(current=current)
+            return planned
 
         return self._gateway.execute_operation(FormKind.DEPOSIT, token, plan)
 
@@ -72,9 +83,10 @@ class LedgerService:
     def bonus(self, token: str, envelope_id: str, amount_halers: int, note: str) -> PostedOperation:
         """Post a one-off bonus from the parent; it never triggers matching (OPR-006)."""
 
-        def plan(_context: WriteContext) -> list[PlannedItem]:
+        def plan(_context: WriteContext) -> PlannedOperation:
             amount = require_positive_amount(amount_halers)
-            return [PlannedItem(envelope_id, ItemType.PARENT_BONUS, amount, clean_note(note))]
+            item = PlannedItem(envelope_id, ItemType.PARENT_BONUS, amount, clean_note(note))
+            return PlannedOperation([item])
 
         return self._gateway.execute_operation(FormKind.BONUS, token, plan)
 
@@ -83,9 +95,10 @@ class LedgerService:
     ) -> PostedOperation:
         """Pay out money from one envelope (OPR-007)."""
 
-        def plan(_context: WriteContext) -> list[PlannedItem]:
+        def plan(_context: WriteContext) -> PlannedOperation:
             amount = require_positive_amount(amount_halers)
-            return [PlannedItem(envelope_id, ItemType.WITHDRAWAL, -amount, clean_note(note))]
+            item = PlannedItem(envelope_id, ItemType.WITHDRAWAL, -amount, clean_note(note))
+            return PlannedOperation([item])
 
         return self._gateway.execute_operation(FormKind.WITHDRAWAL, token, plan)
 
@@ -94,14 +107,16 @@ class LedgerService:
     ) -> PostedOperation:
         """Move money between two envelopes of one child (DAT-010); it has no note (FR3.5)."""
 
-        def plan(_context: WriteContext) -> list[PlannedItem]:
+        def plan(_context: WriteContext) -> PlannedOperation:
             # A ledger item may have either sign, so only this stops a negative amount from
             # moving the money the other way.
             amount = require_positive_amount(amount_halers)
-            return [
-                PlannedItem(source_id, ItemType.TRANSFER, -amount),
-                PlannedItem(target_id, ItemType.TRANSFER, amount),
-            ]
+            return PlannedOperation(
+                [
+                    PlannedItem(source_id, ItemType.TRANSFER, -amount),
+                    PlannedItem(target_id, ItemType.TRANSFER, amount),
+                ]
+            )
 
         return self._gateway.execute_operation(FormKind.TRANSFER, token, plan)
 
@@ -120,7 +135,7 @@ class LedgerService:
         limits neither the amount, its sign nor the category (OPR-008).
         """
 
-        def plan(context: WriteContext) -> list[PlannedItem]:
+        def plan(context: WriteContext) -> PlannedOperation:
             if (
                 ref_item_id is not None
                 and context.ledger.item_envelope_id(ref_item_id) != envelope_id
@@ -136,6 +151,40 @@ class LedgerService:
             )
             # The store checks this again. Here, so that a plan is always admissible.
             check_operation(context.ledger, [item])
-            return [item]
+            return PlannedOperation([item])
 
         return self._gateway.execute_operation(FormKind.CORRECTION, token, plan)
+
+
+def _plan_deposit(matched: Sequence[MatchedLine], note: str) -> PlannedOperation:
+    """Each deposit directly followed by its bonus, and the rules that end with them (OPR-017)."""
+    items: list[PlannedItem] = []
+    ended_rules: list[EndedRule] = []
+    for line, outcome in ((each.line, each.outcome) for each in matched):
+        items.append(
+            PlannedItem(
+                line.envelope_id,
+                ItemType.CHILD_DEPOSIT,
+                line.amount_halers,
+                note,
+                matching_id=outcome and outcome.matching_id,
+                matching_reason=outcome and outcome.reason,
+            )
+        )
+        if outcome is None:
+            continue
+        if outcome.bonus_halers > MAX_MONEY_HALERS:
+            # Before the check of single amounts, which would blame an input of the parent.
+            raise MoneyLimitExceeded(envelope_id=line.envelope_id)
+        if outcome.bonus_halers:
+            bonus = PlannedItem(
+                line.envelope_id,
+                ItemType.MATCHING,
+                outcome.bonus_halers,
+                matching_id=outcome.matching_id,
+                source_position=len(items),
+            )
+            items.append(bonus)
+        if outcome.ends_as is not None:
+            ended_rules.append(EndedRule(outcome.matching_id, outcome.ends_as))
+    return PlannedOperation(items, ended_rules)

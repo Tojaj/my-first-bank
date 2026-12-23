@@ -1,9 +1,10 @@
-"""Splitting a child's deposit among envelopes (OPR-001 to OPR-005)."""
+"""Splitting a child's deposit among envelopes and matching it (OPR-001 to OPR-005, OPR-010)."""
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 
 from domain.errors import AllocationExceedsTotal
+from domain.matching import MatchingOutcome, MatchingRule, assess_deposit
 from domain.money import require_non_negative_amount, require_positive_amount
 
 
@@ -23,6 +24,17 @@ class DepositLine:
     amount_halers: int
     # Part of the amount that was added automatically; only the default envelope can have it.
     remainder_halers: int = 0
+    # What the parent adds to the amount (OPR-012); not a part of it.
+    bonus_halers: int = 0
+
+
+@dataclass(frozen=True)
+class MatchedLine:
+    """A line with its bonus and what the matching rule of its envelope did."""
+
+    line: DepositLine
+    # None: the envelope never had a rule (OPR-017 point 1).
+    outcome: MatchingOutcome | None
 
 
 def allocate_deposit(
@@ -51,3 +63,22 @@ def allocate_deposit(
         DepositLine(envelope_id, amount, remainder if envelope_id == default_envelope_id else 0)
         for envelope_id, amount in amounts.items()
     )
+
+
+def match_deposit(
+    lines: Sequence[DepositLine], rules: Mapping[str, MatchingRule | None], now_utc_ms: int
+) -> tuple[MatchedLine, ...]:
+    """Add the bonus to every line. Both the summary and the posting use this (DAT-011).
+
+    `lines` come from `allocate_deposit`: a bonus is calculated once from the whole amount for an
+    envelope (OPR-010, OPR-012). `rules` has the current rule of the envelope of every line.
+    """
+
+    def match(line: DepositLine) -> MatchedLine:
+        rule = rules[line.envelope_id]
+        if rule is None:
+            return MatchedLine(line, None)
+        outcome = assess_deposit(rule, line.amount_halers, now_utc_ms)
+        return MatchedLine(replace(line, bonus_halers=outcome.bonus_halers), outcome)
+
+    return tuple(match(line) for line in lines)

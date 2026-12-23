@@ -20,6 +20,7 @@ from domain.errors import (
     SummaryChanged,
     UnknownId,
 )
+from domain.gateway import PlannedOperation
 from domain.interest import RatePeriod
 from domain.ledger import CorrectionCategory, ItemType, MatchingReason, PlannedItem
 from domain.matching import MatchingRule, MatchingTerms, TerminationReason
@@ -106,7 +107,9 @@ class Bank:
             source_position=1,
         )
         self.gateway.execute_operation(
-            FormKind.DEPOSIT, self.token(FormKind.DEPOSIT), lambda context: [source, bonus]
+            FormKind.DEPOSIT,
+            self.token(FormKind.DEPOSIT),
+            lambda _: PlannedOperation([source, bonus]),
         )
 
 
