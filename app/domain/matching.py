@@ -6,14 +6,24 @@ posts an item or ends a rule.
 
 from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
 
-from domain.bank_store import TerminationReason
 from domain.errors import CoefficientOutOfRange, LedgerInconsistent
 from domain.ledger import MatchingReason
 from domain.money import require_non_negative_amount, require_positive_amount
 
 _MIN_COEFFICIENT = 1
 _MAX_COEFFICIENT = 1_000
+
+
+class TerminationReason(StrEnum):
+    """Why a matching rule ended for good (OPR-019); values as in the backup format."""
+
+    DISABLED_BY_PARENT = "disabledByParent"
+    ARCHIVED_ENVELOPE = "disabledArchivedEnvelope"
+    ARCHIVED_PROFILE = "disabledArchivedProfile"
+    EXPIRED = "expired"
+    EXHAUSTED = "exhausted"
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +79,11 @@ def check_terms(terms: MatchingTerms) -> None:
         require_positive_amount(terms.budget_halers)
 
 
+def has_expired(expires_at_utc_ms: int | None, now_utc_ms: int) -> bool:
+    """Whether the end of a rule has come; the instant itself is already after it (OPR-013)."""
+    return expires_at_utc_ms is not None and now_utc_ms >= expires_at_utc_ms
+
+
 def assess_deposit(rule: MatchingRule, allocation_halers: int, now_utc_ms: int) -> MatchingOutcome:
     """The outcome of the rule for the whole amount deposited into its envelope (OPR-017)."""
     require_positive_amount(allocation_halers)
@@ -99,7 +114,7 @@ def _reason_and_bonus(
     """The first reason that applies, in the order of OPR-017 point 2, and its bonus."""
     if rule.termination_reason is not None:
         return MatchingReason.INACTIVE, 0
-    if rule.expires_at_utc_ms is not None and now_utc_ms >= rule.expires_at_utc_ms:
+    if has_expired(rule.expires_at_utc_ms, now_utc_ms):
         return MatchingReason.EXPIRED, 0
     if allocation_halers < rule.terms.min_deposit_halers:
         return MatchingReason.BELOW_MINIMUM, 0

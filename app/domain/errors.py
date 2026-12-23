@@ -1,5 +1,11 @@
 """Errors raised by domain rules. They carry data only; the UI turns them into text."""
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    # Only for the annotation: that module imports this one.
+    from domain.matching import TerminationReason
+
 
 class DomainError(Exception):
     """An input or operation refused by a domain rule."""
@@ -178,6 +184,39 @@ class ReferenceToAnotherEnvelope(DomainError):
         self.item_id = item_id
 
 
+class MatchingAlreadyActive(DomainError):
+    """The envelope has an active matching rule, which must be ended first (OPR-021)."""
+
+    def __init__(self, *, matching_id: str) -> None:
+        super().__init__(matching_id)
+        self.matching_id = matching_id
+
+
+class MatchingEnded(DomainError):
+    """The matching rule has ended for good, or its end has passed (OPR-019)."""
+
+    def __init__(self, *, matching_id: str, reason: "TerminationReason") -> None:
+        super().__init__(matching_id, reason)
+        self.matching_id = matching_id
+        self.reason = reason
+
+
+class EndNotInFuture(DomainError):
+    """The new end of a matching rule is not later than now (OPR-020)."""
+
+    def __init__(self, *, expires_at_utc_ms: int) -> None:
+        super().__init__(expires_at_utc_ms)
+        self.expires_at_utc_ms = expires_at_utc_ms
+
+
+class BudgetBelowDrawdown(DomainError):
+    """The new budget is lower than what the matching rule has already paid (OPR-018)."""
+
+    def __init__(self, *, drawn_halers: int) -> None:
+        super().__init__(drawn_halers)
+        self.drawn_halers = drawn_halers
+
+
 class InvalidRequestToken(DomainError):
     """The request token does not verify; the reason is deliberately not given (TIM-018)."""
 
@@ -211,7 +250,8 @@ class SummaryChanged(DomainError):
     """What the parent confirmed no longer holds; `current` is what would be shown now.
 
     The type of `current` is that of the confirmed value; if that was the instant of a cycle,
-    `current` is the whole `NextCycle` (OPR-029, DAT-011).
+    `current` is the whole `NextCycle`, and for the terms and drawdown of a matching rule the
+    whole `MatchingRule` (OPR-029, DAT-011).
     """
 
     def __init__(self, *, current: object) -> None:

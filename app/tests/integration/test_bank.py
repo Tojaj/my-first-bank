@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from domain.bank import BankService
-from domain.bank_store import EnvelopeSettings, TerminationReason
+from domain.bank_store import EnvelopeSettings
 from domain.clock import FakeClock
 from domain.deposits import DepositLine, DepositPart
 from domain.errors import (
@@ -21,6 +21,7 @@ from domain.errors import (
 )
 from domain.gateway import WriteGateway
 from domain.ledger import CorrectionCategory, ItemType, Metrics, PlannedItem
+from domain.matching import TerminationReason
 from domain.operations import LedgerService
 from domain.requests import FormKind
 from persistence.bank import BankStore

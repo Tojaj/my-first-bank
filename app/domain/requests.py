@@ -19,4 +19,7 @@ class FormKind(StrEnum):
     RESTORE_ENVELOPE = "restore_envelope"
     ARCHIVE_PROFILE = "archive_profile"
     RESTORE_PROFILE = "restore_profile"
+    CREATE_MATCHING = "create_matching"
+    EDIT_MATCHING = "edit_matching"
+    END_MATCHING = "end_matching"
     ACTIVATE = "activate"

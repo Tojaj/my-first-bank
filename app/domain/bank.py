@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
-from domain.bank_store import EnvelopeSettings, OpenRule, ProfileState, TerminationReason
+from domain.bank_store import EnvelopeSettings, ProfileState
 from domain.errors import (
     BalanceNotZero,
     BankNotActivated,
@@ -16,6 +16,7 @@ from domain.errors import (
 )
 from domain.gateway import WriteContext, WriteGateway
 from domain.ledger import EnvelopeState
+from domain.matching import TerminationReason, has_expired
 from domain.money import require_positive_amount
 from domain.requests import FormKind
 from domain.text import clean_name, clean_note
@@ -85,7 +86,7 @@ class BankService:
         """Replace the settings of an envelope, the default one included."""
 
         def change(context: WriteContext) -> dict[str, Any]:
-            _require_active_envelope(context, envelope_id)
+            require_active_envelope(context, envelope_id)
             _require_unchanged(seen, context.bank.envelope_settings(envelope_id))
             context.bank.update_envelope(envelope_id, _checked(settings))
             return {}
@@ -102,7 +103,7 @@ class BankService:
         """Put away an empty envelope and end its matching rule (OPR-024, OPR-025)."""
 
         def change(context: WriteContext) -> dict[str, Any]:
-            envelope = _require_active_envelope(context, envelope_id)
+            envelope = require_active_envelope(context, envelope_id)
             if envelope.is_default:
                 raise DefaultEnvelopeProtected(envelope_id=envelope_id)
             _require_empty([envelope])
@@ -168,7 +169,7 @@ def _require_active_profile(context: WriteContext, profile_id: str) -> ProfileSt
     return profile
 
 
-def _require_active_envelope(context: WriteContext, envelope_id: str) -> EnvelopeState:
+def require_active_envelope(context: WriteContext, envelope_id: str) -> EnvelopeState:
     envelope = context.ledger.envelope(envelope_id)
     if envelope.profile_archived:
         raise ProfileArchived(profile_id=envelope.profile_id)
@@ -196,14 +197,10 @@ def _end_rules(
     rules = [rule for rule in found if rule is not None]
     _require_unchanged(confirmed_rule_ids, frozenset(rule.id for rule in rules))
     for rule in rules:
-        expired = _has_expired(rule, context.now_utc_ms)
+        expired = has_expired(rule.expires_at_utc_ms, context.now_utc_ms)
         context.bank.end_rule(
             rule.id, TerminationReason.EXPIRED if expired else reason, context.now_utc_ms
         )
-
-
-def _has_expired(rule: OpenRule, now_utc_ms: int) -> bool:
-    return rule.expires_at_utc_ms is not None and now_utc_ms >= rule.expires_at_utc_ms
 
 
 def _require_unchanged[Value](seen: Value, current: Value) -> None:
