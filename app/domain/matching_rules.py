@@ -4,8 +4,8 @@ from datetime import date
 from typing import Any
 
 from domain.bank import require_active_envelope
+from domain.configuration import require_configuration
 from domain.errors import (
-    BankNotActivated,
     BudgetBelowDrawdown,
     EndNotInFuture,
     MatchingAlreadyActive,
@@ -122,9 +122,7 @@ def _end_reason(rule: MatchingRule, now_utc_ms: int) -> TerminationReason | None
 
 def _new_end(context: WriteContext, expires_date: date | None) -> int | None:
     """The end of that day in the zone of the bank; it must be later than now (OPR-020)."""
-    configuration = context.bank.configuration()
-    if configuration is None:
-        raise BankNotActivated
+    configuration = require_configuration(context)
     if expires_date is None:
         return None
     expires_at = end_of_day(expires_date, configuration.schedule.zone_id)

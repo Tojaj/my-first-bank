@@ -42,14 +42,10 @@ class NewFakeBank(FakeBank):
     def __init__(self) -> None:
         super().__init__()
         self.now = BEFORE_DEADLINE
-        self.stored: BankConfiguration | None = None
         self.latest_completed: int | None = None
 
     def is_activated(self) -> bool:
         return self.stored is not None
-
-    def configuration(self) -> BankConfiguration | None:
-        return self.stored
 
     def add_configuration(self, configuration: BankConfiguration) -> None:
         self.stored = configuration
@@ -196,3 +192,51 @@ def test_tim_001_new_zone_must_be_known(activated: NewFakeBank):
 def test_spr_029_schedule_change_needs_an_activated_bank(bank: NewFakeBank):
     with pytest.raises(BankNotActivated):
         ConfigurationService(bank).change_schedule("u", SETTINGS.schedule, WEDNESDAYS, WEDNESDAY)
+
+
+@pytest.mark.parametrize("units", [0, 20, 10_000])
+def test_fr4_5_only_the_global_rate_changes(activated: NewFakeBank, units: int):
+    before = activated.stored
+    assert before is not None
+    ConfigurationService(activated).change_global_rate("t", 20, units, DEADLINE)
+    assert activated.stored == replace(before, global_rate_units=units)
+    assert activated.requests == [(FormKind.CHANGE_GLOBAL_RATE, "t")]
+
+
+@pytest.mark.parametrize("period", list(RatePeriod))
+def test_tim_022_rate_range_of_the_period(bank: NewFakeBank, period: RatePeriod):
+    service = ConfigurationService(bank)
+    service.activate("a", replace(SETTINGS, rate_period=period), DEADLINE)
+    before = bank.stored
+    for units in (-1, period.max_rate_units + 1):
+        # Said before the changed summary, which would be confirmed in vain.
+        with pytest.raises(RateOutOfRange) as raised:
+            service.change_global_rate("t", 5, units, 1)
+        assert (raised.value.units, raised.value.maximum) == (units, period.max_rate_units)
+        assert bank.stored == before
+    service.change_global_rate("t", 20, period.max_rate_units, DEADLINE)
+    assert bank.stored is not None
+    assert bank.stored.global_rate_units == period.max_rate_units
+
+
+def test_opr_029_global_rate_changed_meanwhile(activated: NewFakeBank):
+    before = activated.stored
+    with pytest.raises(SummaryChanged) as raised:
+        ConfigurationService(activated).change_global_rate("t", 19, 30, DEADLINE)
+    assert raised.value.current == 20
+    assert activated.stored == before
+
+
+@pytest.mark.parametrize("confirmed", [DEADLINE - 1, DEADLINE + 1])
+def test_opr_029_another_first_date_of_the_global_rate(activated: NewFakeBank, confirmed: int):
+    before = activated.stored
+    with pytest.raises(SummaryChanged) as raised:
+        ConfigurationService(activated).change_global_rate("t", 20, 30, confirmed)
+    assert raised.value.current == cycle(date(2026, 7, 12), DEADLINE)
+    assert activated.stored == before
+
+
+def test_spr_029_no_global_rate_before_activation(bank: NewFakeBank):
+    with pytest.raises(BankNotActivated):
+        ConfigurationService(bank).change_global_rate("t", 20, 30, DEADLINE)
+    assert bank.stored is None

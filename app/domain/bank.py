@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from domain.bank_store import EnvelopeSettings, ProfileState
+from domain.configuration import check_rate_change, require_configuration
 from domain.errors import (
     BalanceNotZero,
     BankNotActivated,
@@ -92,6 +93,42 @@ class BankService:
             return {}
 
         self._gateway.execute_change(FormKind.EDIT_ENVELOPE, token, change)
+
+    def change_envelope_rate(
+        self,
+        token: str,
+        envelope_id: str,
+        seen_units: int | None,
+        units: int | None,
+        confirmed_next_cycle_utc_ms: int,
+        *,
+        seen_global_units: int,
+    ) -> None:
+        """Give the envelope its own rate, or None for the global one; 0 is a rate of its own.
+
+        `SummaryChanged` carries the envelope's stored rate if it is not the seen one, or the
+        `NextCycle` if it is not the confirmed one. If the envelope uses the global rate before
+        or after the change and that is not the seen one, it carries the `BankConfiguration`.
+        """
+
+        def change(context: WriteContext) -> dict[str, Any]:
+            configuration = require_configuration(context)
+            require_active_envelope(context, envelope_id)
+            check_rate_change(
+                configuration,
+                stored_units=context.bank.envelope_rate(envelope_id),
+                seen_units=seen_units,
+                units=units,
+                confirmed_next_cycle_utc_ms=confirmed_next_cycle_utc_ms,
+            )
+            # Between two individual rates the global one has no effect (OPR-029 point 3).
+            uses_global = seen_units is None or units is None
+            if uses_global and seen_global_units != configuration.global_rate_units:
+                raise SummaryChanged(current=configuration)
+            context.bank.set_envelope_rate(envelope_id, units)
+            return {}
+
+        self._gateway.execute_change(FormKind.CHANGE_ENVELOPE_RATE, token, change)
 
     # Archiving ends matching rules for good. `confirmed_rule_ids` are the rules that the parent
     # was told will end: every rule without a recorded end (`BankStore.open_rule`), also one that

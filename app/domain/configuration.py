@@ -80,9 +80,7 @@ class ConfigurationService:
         """
 
         def change(context: WriteContext) -> dict[str, Any]:
-            configuration = context.bank.configuration()
-            if configuration is None:
-                raise BankNotActivated
+            configuration = require_configuration(context)
             if configuration.schedule != seen:
                 raise SummaryChanged(current=configuration.schedule)
             if new == seen:
@@ -99,3 +97,54 @@ class ConfigurationService:
 
         result = self._gateway.execute_change(FormKind.CHANGE_SCHEDULE, token, change)
         return result["next_cycle_utc_ms"]
+
+    def change_global_rate(
+        self, token: str, seen_units: int, units: int, confirmed_next_cycle_utc_ms: int
+    ) -> None:
+        """Change the rate of all envelopes without their own rate, from the next cycle on.
+
+        `SummaryChanged` carries the stored rate if it is not the seen one, or the `NextCycle`
+        if it is not the confirmed one (OPR-029).
+        """
+
+        def change(context: WriteContext) -> dict[str, Any]:
+            configuration = require_configuration(context)
+            check_rate_change(
+                configuration,
+                stored_units=configuration.global_rate_units,
+                seen_units=seen_units,
+                units=units,
+                confirmed_next_cycle_utc_ms=confirmed_next_cycle_utc_ms,
+            )
+            context.bank.set_global_rate(units)
+            return {}
+
+        self._gateway.execute_change(FormKind.CHANGE_GLOBAL_RATE, token, change)
+
+
+def require_configuration(context: WriteContext) -> BankConfiguration:
+    configuration = context.bank.configuration()
+    if configuration is None:
+        raise BankNotActivated
+    return configuration
+
+
+def check_rate_change(
+    configuration: BankConfiguration,
+    *,
+    stored_units: int | None,
+    seen_units: int | None,
+    units: int | None,
+    confirmed_next_cycle_utc_ms: int,
+) -> None:
+    """Refuse a new rate outside the range, or one whose summary no longer holds.
+
+    None is the rate of an envelope that uses the global one. The gateway has settled the due
+    cycles by now, so the next cycle is the first one with the new rate (TIM-002 point 6).
+    """
+    if units is not None:
+        require_rate_units(units, configuration.rate_period)
+    if seen_units != stored_units:
+        raise SummaryChanged(current=stored_units)
+    if confirmed_next_cycle_utc_ms != configuration.next_cycle.scheduled_for_utc_ms:
+        raise SummaryChanged(current=configuration.next_cycle)
