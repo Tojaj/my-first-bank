@@ -12,11 +12,13 @@ from domain.ledger import (
     CorrectionCategory,
     EnvelopeState,
     ItemType,
+    MatchingReason,
     Metrics,
     PlannedItem,
     PostedItem,
     PostedOperation,
     check_operation,
+    check_operation_id,
     metrics_from_sums,
 )
 from persistence.models import Envelope, Item, Operation, Profile
@@ -66,7 +68,7 @@ class LedgerStore:
     def post_operation(
         self, operation_id: str, now_utc_ms: int, items: Sequence[PlannedItem]
     ) -> PostedOperation:
-        """Check and store an operation; a `DomainError` means that nothing was written.
+        """Check and store an operation; a `DomainError` or `ValueError` means nothing was written.
 
         Only the write gateway may call this, in its transaction: the checks, the sequence number
         and the rows must see the same state (DAT-010).
@@ -75,15 +77,17 @@ class LedgerStore:
             raise TransactionManagementError("post_operation needs an open transaction")
         _require_integers(now_utc_ms, *(item.delta_halers for item in items))
         check_operation(self, items)
+        check_operation_id(operation_id, items)
 
         last = Operation.objects.aggregate(last=Max("operation_sequence", default=0))["last"]
         operation = Operation.objects.create(
             operation_id=operation_id, operation_sequence=last + 1, posted_at_utc_ms=now_utc_ms
         )
         envelopes = Envelope.objects.in_bulk({item.envelope_id for item in items})
+        item_ids = [str(uuid.uuid4()) for _ in items]
         rows = [
             Item(
-                item_id=str(uuid.uuid4()),
+                item_id=item_ids[position - 1],
                 operation=operation,
                 position=position,
                 child_id=envelopes[item.envelope_id].profile_id,
@@ -94,6 +98,10 @@ class LedgerStore:
                 note=item.note,
                 correction_category=item.correction_category and item.correction_category.value,
                 correction_ref_item_id=item.correction_ref_item_id,
+                cycle_id=item.cycle_id,
+                matching_id=item.matching_id,
+                matching_reason=item.matching_reason and item.matching_reason.value,
+                source_deposit_item_id=item.source_position and item_ids[item.source_position - 1],
             )
             for position, item in enumerate(items, start=1)
         ]
@@ -143,6 +151,10 @@ def _category(value: str | None) -> CorrectionCategory | None:
     return None if value is None else CorrectionCategory(value)
 
 
+def _matching_reason(value: str | None) -> MatchingReason | None:
+    return None if value is None else MatchingReason(value)
+
+
 def _require_integers(*values: int) -> None:
     """Refuse floats at run time too: Django would silently cut 1.5 to 1 when storing it."""
     for value in values:
@@ -168,6 +180,10 @@ def _posted_operation(
                 note=item.note,
                 correction_category=_category(item.correction_category),
                 correction_ref_item_id=item.correction_ref_item_id,
+                cycle_id=item.cycle_id,
+                matching_id=item.matching_id,
+                matching_reason=_matching_reason(item.matching_reason),
+                source_deposit_item_id=item.source_deposit_item_id,
             )
             for item in items
         ),

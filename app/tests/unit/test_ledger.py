@@ -3,6 +3,7 @@
 import json
 from dataclasses import astuple, replace
 from pathlib import Path
+from typing import Any
 
 import pytest
 from hypothesis import given
@@ -23,9 +24,11 @@ from domain.ledger import (
     CorrectionCategory,
     EnvelopeState,
     ItemType,
+    MatchingReason,
     Metrics,
     PlannedItem,
     check_operation,
+    check_operation_id,
     metrics_from_sums,
 )
 from domain.money import MAX_MONEY_HALERS
@@ -72,7 +75,42 @@ def envelope(id: str = "a", balance: int = 0, profile_id: str = "child") -> Enve
 
 def item(type: ItemType, delta: int, envelope_id: str = "a") -> PlannedItem:
     category = CorrectionCategory.NONE if type is ItemType.CORRECTION else None
-    return PlannedItem(envelope_id, type, delta, correction_category=category)
+    cycle_id = "1" if type is ItemType.INTEREST else None
+    return PlannedItem(envelope_id, type, delta, correction_category=category, cycle_id=cycle_id)
+
+
+def matched_deposit(
+    reason: MatchingReason = MatchingReason.APPLIED,
+    envelope_id: str = "a",
+    matching_id: str = "rule",
+    delta: int = 1,
+) -> PlannedItem:
+    return PlannedItem(
+        envelope_id,
+        ItemType.CHILD_DEPOSIT,
+        delta,
+        matching_id=matching_id,
+        matching_reason=reason,
+    )
+
+
+def bonus(
+    source_position: int, envelope_id: str = "a", matching_id: str = "rule", delta: int = 1
+) -> PlannedItem:
+    return PlannedItem(
+        envelope_id,
+        ItemType.MATCHING,
+        delta,
+        matching_id=matching_id,
+        source_position=source_position,
+    )
+
+
+def operation(type: ItemType, delta: int, envelope_id: str = "a") -> list[PlannedItem]:
+    """An operation with one item of `type`; a bonus comes with a deposit of 1."""
+    if type is ItemType.MATCHING:
+        return [matched_deposit(envelope_id=envelope_id), bonus(1, envelope_id, delta=delta)]
+    return [item(type, delta, envelope_id)]
 
 
 def transfer(source_delta: int, target_delta: int, target_id: str = "b") -> list[PlannedItem]:
@@ -83,14 +121,20 @@ def transfer(source_delta: int, target_delta: int, target_id: str = "b") -> list
 
 
 @pytest.mark.parametrize(
-    ("enum", "definition"),
-    [(ItemType, "ItemType"), (CorrectionCategory, "CorrectionCategory")],
+    ("enum", "path"),
+    [
+        (ItemType, ["ItemType"]),
+        (CorrectionCategory, ["CorrectionCategory"]),
+        (MatchingReason, ["Item", "properties", "matchingReason"]),
+    ],
 )
 def test_sch_005_enum_values_match_the_backup_schema(
-    enum: type[ItemType] | type[CorrectionCategory], definition: str
+    enum: type[ItemType] | type[CorrectionCategory] | type[MatchingReason], path: list[str]
 ):
-    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
-    assert [str(member) for member in enum] == schema["$defs"][definition]["enum"]
+    definition = json.loads(SCHEMA.read_text(encoding="utf-8"))["$defs"]
+    for key in path:
+        definition = definition[key]
+    assert [str(member) for member in enum] == definition["enum"]
 
 
 def test_sch_005_correction_fields_only_on_corrections():
@@ -100,6 +144,139 @@ def test_sch_005_correction_fields_only_on_corrections():
         PlannedItem("a", ItemType.WITHDRAWAL, -1, correction_category=CorrectionCategory.NONE)
     with pytest.raises(ValueError, match="refer"):
         PlannedItem("a", ItemType.WITHDRAWAL, -1, correction_ref_item_id="item")
+
+
+CYCLE: dict[str, Any] = {"cycle_id": "1"}
+RULE: dict[str, Any] = {"matching_id": "rule"}
+REASON: dict[str, Any] = {"matching_reason": MatchingReason.INACTIVE}
+SOURCE: dict[str, Any] = {"source_position": 1}
+OTHER_TYPES = [
+    ItemType.PARENT_BONUS,
+    ItemType.WITHDRAWAL,
+    ItemType.TRANSFER,
+    ItemType.CORRECTION,
+]
+
+
+def planned(type: ItemType, fields: dict[str, Any]) -> PlannedItem:
+    category = CorrectionCategory.NONE if type is ItemType.CORRECTION else None
+    return PlannedItem("a", type, 1, correction_category=category, **fields)
+
+
+@pytest.mark.parametrize(
+    ("type", "fields"),
+    [
+        (ItemType.INTEREST, {}),
+        (ItemType.INTEREST, CYCLE | RULE),
+        (ItemType.INTEREST, CYCLE | REASON),
+        (ItemType.INTEREST, CYCLE | SOURCE),
+        (ItemType.MATCHING, {}),
+        (ItemType.MATCHING, RULE),
+        (ItemType.MATCHING, SOURCE),
+        (ItemType.MATCHING, RULE | SOURCE | REASON),
+        (ItemType.MATCHING, RULE | SOURCE | CYCLE),
+        (ItemType.CHILD_DEPOSIT, RULE),
+        (ItemType.CHILD_DEPOSIT, REASON),
+        (ItemType.CHILD_DEPOSIT, SOURCE),
+        (ItemType.CHILD_DEPOSIT, RULE | REASON | SOURCE),
+        (ItemType.CHILD_DEPOSIT, CYCLE),
+        *((type, fields) for type in OTHER_TYPES for fields in (CYCLE, RULE, REASON, SOURCE)),
+        *((type, RULE | REASON) for type in OTHER_TYPES),
+    ],
+)
+def test_sch_005_planned_item_fields(type: ItemType, fields: dict[str, Any]):
+    with pytest.raises(ValueError, match=r"cycle|matching|source"):
+        planned(type, fields)
+
+
+def test_sch_005_planned_item_fields_accepted():
+    for type, fields in (
+        (ItemType.INTEREST, CYCLE),
+        (ItemType.MATCHING, RULE | SOURCE),
+        (ItemType.CHILD_DEPOSIT, {}),
+        (ItemType.CHILD_DEPOSIT, RULE | REASON),
+        *((type, {}) for type in OTHER_TYPES),
+    ):
+        planned(type, fields)
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        pytest.param([matched_deposit(), bonus(1, "b")], id="wrong envelope"),
+        pytest.param([matched_deposit(), bonus(1, matching_id="other")], id="wrong rule"),
+        pytest.param([bonus(1)], id="its own source"),
+        pytest.param([matched_deposit(), bonus(1), bonus(3)], id="source after the end"),
+        pytest.param([matched_deposit(), bonus(0)], id="source 0"),
+        pytest.param([bonus(-1), matched_deposit()], id="source counted from the end"),
+        pytest.param([item(ItemType.PARENT_BONUS, 1), bonus(1)], id="source is not a deposit"),
+        pytest.param([item(ItemType.CHILD_DEPOSIT, 1), bonus(1)], id="deposit without a rule"),
+        *(
+            pytest.param([matched_deposit(reason), bonus(1)], id=f"{reason} with a bonus")
+            for reason in MatchingReason
+            if reason not in (MatchingReason.APPLIED, MatchingReason.CAPPED)
+        ),
+        pytest.param([matched_deposit()], id="applied without a bonus"),
+        pytest.param([matched_deposit(MatchingReason.CAPPED)], id="capped without a bonus"),
+        pytest.param([matched_deposit(), bonus(1), bonus(1)], id="two bonuses for one deposit"),
+        pytest.param(
+            [matched_deposit(), matched_deposit(), bonus(1), bonus(1)],
+            id="both bonuses for the first deposit",
+        ),
+    ],
+)
+def test_opr_017_bonus_needs_its_deposit(items: list[PlannedItem]):
+    with pytest.raises(ValueError, match=r"bonus|deposit"):
+        check_operation(FakeLedger(envelope(), envelope("b")), items)
+
+
+def test_opr_017_bonus_with_its_deposit_accepted():
+    ledger = FakeLedger(envelope(), envelope("b"))
+    check_operation(
+        ledger,
+        [
+            matched_deposit(),
+            matched_deposit(MatchingReason.CAPPED, "b", "other"),
+            bonus(2, "b", "other"),
+            bonus(1),
+        ],
+    )
+    for reason in MatchingReason:
+        if reason not in (MatchingReason.APPLIED, MatchingReason.CAPPED):
+            check_operation(ledger, [matched_deposit(reason)])
+
+
+def interest(envelope_id: str, cycle_id: str = "1") -> PlannedItem:
+    return PlannedItem(envelope_id, ItemType.INTEREST, 1, cycle_id=cycle_id)
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        pytest.param([interest("a"), item(ItemType.CHILD_DEPOSIT, 1, "b")], id="another type"),
+        pytest.param([item(ItemType.CHILD_DEPOSIT, 1, "b"), interest("a")], id="interest last"),
+        pytest.param([interest("a"), interest("b", "2")], id="another cycle"),
+        pytest.param([interest("a"), interest("b"), interest("a")], id="one envelope twice"),
+    ],
+)
+def test_tim_003_interest_operation_shape(items: list[PlannedItem]):
+    ledger = FakeLedger(envelope(), envelope("b"))
+    with pytest.raises(ValueError, match="interest"):
+        check_operation(ledger, items)
+    check_operation(ledger, [interest("a"), interest("b")])
+
+
+def test_tim_017_operation_id_follows_the_items():
+    check_operation_id("interest:1", [interest("a"), interest("b")])
+    check_operation_id("some-uuid", [item(ItemType.CHILD_DEPOSIT, 1)])
+    for operation_id, items in (
+        ("some-uuid", [interest("a")]),
+        ("interest:2", [interest("a")]),
+        ("interest:1", [item(ItemType.CHILD_DEPOSIT, 1)]),
+        ("interest:", [item(ItemType.CHILD_DEPOSIT, 1)]),
+    ):
+        with pytest.raises(ValueError, match="interest"):
+            check_operation_id(operation_id, items)
 
 
 @pytest.mark.parametrize("d", [4000, -4000])
@@ -209,10 +386,9 @@ def test_dat_015_balance_limit():
 
 def test_dat_015_balance_limit_uses_the_sum_of_the_items():
     ledger = FakeLedger(envelope(balance=9_999_999_998), envelope("b"))
-    deposit_with_matching = [item(ItemType.CHILD_DEPOSIT, 1), item(ItemType.MATCHING, 1)]
     with pytest.raises(MoneyLimitExceeded):
-        check_operation(ledger, deposit_with_matching)
-    check_operation(ledger, [item(ItemType.CHILD_DEPOSIT, 1), item(ItemType.MATCHING, 1, "b")])
+        check_operation(ledger, [matched_deposit(), bonus(1)])
+    check_operation(ledger, [item(ItemType.CHILD_DEPOSIT, 1), item(ItemType.CHILD_DEPOSIT, 1, "b")])
 
 
 @pytest.mark.parametrize("type", INCOMING)
@@ -220,7 +396,7 @@ def test_dat_015_balance_limit_uses_the_sum_of_the_items():
 def test_opr_007_incoming_item_must_be_positive(type: ItemType, delta: int):
     ledger = FakeLedger(envelope(balance=100))
     with pytest.raises(AmountOutOfRangeError):
-        check_operation(ledger, [item(type, delta)])
+        check_operation(ledger, operation(type, delta))
 
 
 @pytest.mark.parametrize("delta", [0, 1, -MAX_MONEY_HALERS - 1])
@@ -242,8 +418,12 @@ def test_opr_007_correction_and_transfer_amounts():
 def test_opr_007_range_limits_are_inclusive():
     empty, full = FakeLedger(envelope()), FakeLedger(envelope(balance=MAX_MONEY_HALERS))
     for type in [*INCOMING, ItemType.CORRECTION]:
-        check_operation(empty, [item(type, 1)])
-        check_operation(empty, [item(type, MAX_MONEY_HALERS)])
+        check_operation(empty, operation(type, 1))
+        if type is not ItemType.MATCHING:
+            check_operation(empty, [item(type, MAX_MONEY_HALERS)])
+    # The amount of the bonus is in range; only its sum with the deposit is not.
+    with pytest.raises(MoneyLimitExceeded):
+        check_operation(empty, operation(ItemType.MATCHING, MAX_MONEY_HALERS))
     for type in [ItemType.WITHDRAWAL, ItemType.CORRECTION]:
         check_operation(full, [item(type, -1)])
         check_operation(full, [item(type, -MAX_MONEY_HALERS)])
@@ -306,7 +486,7 @@ def test_opr_024_archived_envelope_rejected(type: ItemType):
     if type is ItemType.TRANSFER:
         items = transfer(-1, 1)
     else:
-        items = [item(type, -1 if type is ItemType.WITHDRAWAL else 1, "b")]
+        items = operation(type, -1 if type is ItemType.WITHDRAWAL else 1, "b")
     with pytest.raises(EnvelopeArchived) as caught:
         check_operation(ledger, items)
     assert caught.value.envelope_id == "b"

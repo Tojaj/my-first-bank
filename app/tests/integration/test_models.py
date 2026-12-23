@@ -472,3 +472,34 @@ def test_dat_002_posted_rows_are_immutable():
     item.refresh_from_db()
     operation.refresh_from_db()
     assert (item.note, operation.operation_sequence) == ("first", 1)
+
+
+def test_dat_002_completed_cycle_is_immutable():
+    cycle = make_cycle()
+    row = make_cycle_row(cycle, make_envelope())
+    for saved in (cycle, row, CompletedCycle.objects.get(), CompletedCycleRow.objects.get()):
+        with pytest.raises(ImmutableRowError):
+            saved.save()
+        with pytest.raises(ImmutableRowError):
+            saved.delete()
+
+    with refused("completed_cycles.cycle_id"):
+        CompletedCycle(
+            cycle_id=cycle.cycle_id, scheduled_for=CYCLE_MS, actual_processed_at_utc_ms=9
+        ).save()
+    with refused("completed_cycle_rows.id"):
+        CompletedCycleRow(
+            id=row.pk,
+            cycle=cycle,
+            child_id=row.child_id,
+            envelope=make_envelope(),
+            base_halers=0,
+            rate_units=0,
+            rate_source_kind="global",
+            interest_halers=0,
+            capped=False,
+            carry_after=0,
+        ).save()
+    cycle.refresh_from_db()
+    row.refresh_from_db()
+    assert (cycle.actual_processed_at_utc_ms, row.interest_halers) == (CYCLE_MS + 5, 400)

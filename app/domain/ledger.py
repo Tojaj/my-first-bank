@@ -38,6 +38,22 @@ class CorrectionCategory(StrEnum):
     NONE = "none"
 
 
+class MatchingReason(StrEnum):
+    """Outcome of matching stored on a child deposit, in order of precedence (OPR-017)."""
+
+    INACTIVE = "inactive"
+    EXPIRED = "expired"
+    BELOW_MINIMUM = "belowMinimum"
+    EXHAUSTED = "exhausted"
+    ZERO_NO_ITEM = "zeroNoItem"
+    CAPPED = "capped"
+    APPLIED = "applied"
+
+
+# Reserved for interest operations (SCH-003 point 5).
+_INTEREST_PREFIX = "interest:"
+
+
 @dataclass(frozen=True)
 class PlannedItem:
     """An item to be posted."""
@@ -48,6 +64,11 @@ class PlannedItem:
     note: str = ""
     correction_category: CorrectionCategory | None = None
     correction_ref_item_id: str | None = None
+    cycle_id: str | None = None
+    matching_id: str | None = None
+    matching_reason: MatchingReason | None = None
+    # Position, from 1, of the matched deposit in the same operation.
+    source_position: int | None = None
 
     def __post_init__(self) -> None:
         # A mistake in the calling code, not in the parent's input, hence no DomainError.
@@ -56,6 +77,15 @@ class PlannedItem:
             raise ValueError("a correction, and only a correction, has a category")
         if self.correction_ref_item_id is not None and not is_correction:
             raise ValueError("only a correction may refer to another item")
+        if (self.type is ItemType.INTEREST) != (self.cycle_id is not None):
+            raise ValueError("interest, and only interest, has a cycle")
+        is_bonus = self.type is ItemType.MATCHING
+        if is_bonus != (self.source_position is not None):
+            raise ValueError("a matching bonus, and only a matching bonus, has a source deposit")
+        if self.matching_reason is not None and self.type is not ItemType.CHILD_DEPOSIT:
+            raise ValueError("only a child deposit has a matching reason")
+        if (self.matching_id is not None) != (is_bonus or self.matching_reason is not None):
+            raise ValueError("a matching rule belongs to a bonus or to a deposit with a reason")
 
 
 @dataclass(frozen=True)
@@ -84,6 +114,10 @@ class PostedItem:
     note: str
     correction_category: CorrectionCategory | None
     correction_ref_item_id: str | None
+    cycle_id: str | None = None
+    matching_id: str | None = None
+    matching_reason: MatchingReason | None = None
+    source_deposit_item_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -147,11 +181,16 @@ def metrics_from_sums(
 
 
 def check_operation(view: LedgerView, items: Sequence[PlannedItem]) -> None:
-    """Raise a `DomainError` unless all items may be posted together as one operation."""
+    """Raise a `DomainError` unless all items may be posted together as one operation.
+
+    Interest or a bonus linked wrongly is a mistake in the calling code, hence a `ValueError`.
+    """
     if not items:
         raise EmptyOperation
     for item in items:
         _check_amount(item)
+    _check_interest(items)
+    _check_bonuses(items)
     # Keyed by ID, so an envelope with several items is checked once, for their sum.
     envelopes = {item.envelope_id: view.envelope(item.envelope_id) for item in items}
     if any(item.type is ItemType.TRANSFER for item in items):
@@ -164,6 +203,49 @@ def check_operation(view: LedgerView, items: Sequence[PlannedItem]) -> None:
     for envelope_id, envelope in envelopes.items():
         change = sum(item.delta_halers for item in items if item.envelope_id == envelope_id)
         _check_balance(envelope, change)
+
+
+def interest_operation_id(cycle_id: str) -> str:
+    """The only ID that the interest operation of a cycle may have (TIM-017 point 7)."""
+    return f"{_INTEREST_PREFIX}{cycle_id}"
+
+
+def check_operation_id(operation_id: str, items: Sequence[PlannedItem]) -> None:
+    """Raise a `ValueError` unless the ID fits the items, which passed `check_operation`."""
+    cycle_id = items[0].cycle_id
+    if cycle_id is not None:
+        if operation_id != interest_operation_id(cycle_id):
+            raise ValueError("the operation ID of interest must be derived from its cycle")
+    elif operation_id.startswith(_INTEREST_PREFIX):
+        raise ValueError("only an interest operation may have an ID with the interest prefix")
+
+
+def _check_interest(items: Sequence[PlannedItem]) -> None:
+    if all(item.type is not ItemType.INTEREST for item in items):
+        return
+    # Only interest has a cycle, so one shared cycle also means one type.
+    if len({item.cycle_id for item in items}) != 1:
+        raise ValueError("an interest operation has only interest of one cycle")
+    if len({item.envelope_id for item in items}) != len(items):
+        raise ValueError("an envelope gets interest at most once in a cycle")
+
+
+def _check_bonuses(items: Sequence[PlannedItem]) -> None:
+    """Pair every bonus with its deposit, and every deposit that earned one with its bonus."""
+    # What a bonus must have in common with its deposit.
+    expected = {
+        position: (item.envelope_id, item.matching_id)
+        for position, item in enumerate(items, start=1)
+        if item.matching_reason in (MatchingReason.APPLIED, MatchingReason.CAPPED)
+    }
+    for item in items:
+        if item.source_position is None:
+            continue
+        # Popped, so a second bonus for the same deposit finds nothing.
+        if expected.pop(item.source_position, None) != (item.envelope_id, item.matching_id):
+            raise ValueError("a bonus needs its own deposit with the same envelope and rule")
+    if expected:
+        raise ValueError("a deposit with an applied or capped bonus needs that bonus")
 
 
 def _check_amount(item: PlannedItem) -> None:
