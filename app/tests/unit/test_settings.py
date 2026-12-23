@@ -72,6 +72,17 @@ def test_allowed_hosts_from_env():
     assert result.stdout.strip() == "['a.local', 'b.local']"
 
 
+def test_section_6_10_setup_code_of_spaces_counts_as_not_set():
+    for env, expected in (
+        ({}, ""),
+        ({"MFB_SETUP_CODE": " \t"}, ""),
+        ({"MFB_SETUP_CODE": "a b "}, "a b"),
+    ):
+        result = _settings_value("repr(settings.SETUP_CODE)", {"MFB_SECRET_KEY": "x", **env})
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == repr(expected)
+
+
 def test_tim_021_tick_is_on_unless_switched_off():
     for env, expected in (({}, "True"), ({"MFB_TICK": "1"}, "True"), ({"MFB_TICK": "0"}, "False")):
         result = _settings_value("settings.TICK_ENABLED", {"MFB_SECRET_KEY": "x", **env})

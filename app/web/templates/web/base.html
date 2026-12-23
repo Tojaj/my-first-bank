@@ -8,6 +8,7 @@
 <body>
   <main>
     <h1>{% block heading %}{% endblock %}</h1>
+    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
 </body>
