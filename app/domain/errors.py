@@ -84,6 +84,19 @@ class TextLengthError(DomainError):
         self.maximum = maximum
 
 
+class PasswordTooShort(DomainError):
+    """The new password has fewer code points than the minimum (section 5 point 5)."""
+
+    def __init__(self, *, length: int, minimum: int) -> None:
+        super().__init__(length, minimum)
+        self.length = length
+        self.minimum = minimum
+
+
+class PasswordMismatch(DomainError):
+    """The two entries of the new password differ (section 5 point 5)."""
+
+
 class UnknownId(DomainError):
     """No envelope, profile or ledger item has this ID."""
 
