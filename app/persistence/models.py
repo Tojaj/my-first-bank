@@ -440,6 +440,8 @@ class AppState(models.Model):
         db_table = "app_state"
         constraints = (
             models.CheckConstraint(condition=models.Q(id=1), name="app_state_single_row"),
+            # With an empty key anyone could sign a token.
+            _length("app_state", "token_key", 1, 64),
         )
 
     def __str__(self) -> str:

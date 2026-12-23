@@ -1,22 +1,31 @@
 """The serialized write path of the bank (DAT-010, DAT-017)."""
 
+import logging
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from django.db import IntegrityError, transaction
+from django.db.models import Max
 
+from domain.backup import BankData
 from domain.clock import Clock
-from domain.errors import BankNotReady
+from domain.errors import BankNotActivated, BankNotReady, SummaryChanged
 from domain.gateway import Change, DueCycleSettler, Plan, WriteContext
 from domain.ledger import PostedOperation
 from domain.requests import FormKind
+from persistence.app_state import withdraw_all_tokens
 from persistence.bank import BankStore
+from persistence.bank_data import clear_bank, load_bank, store_bank
 from persistence.ledger import LedgerStore
-from persistence.models import AppState, RequestResult
+from persistence.models import AppState, Operation, RequestResult
 from persistence.request_tokens import verify_token
-from persistence.startup import startup_check_passed
+from persistence.snapshots import keep_latest, take_snapshot
+from persistence.startup import StartupResult, run_startup_check, startup_check_passed
+
+logger = logging.getLogger(__name__)
 
 # One for the process, not one per gateway. Reentrant, so that a command which wrongly calls the
 # gateway fails on the nested durable transaction instead of blocking the only worker for ever.
@@ -34,7 +43,7 @@ class _FixedClock:
 
 
 class DomainWriteGateway:
-    """Implements `domain.gateway.WriteGateway`."""
+    """Implements `domain.gateway.WriteGateway`, and what concerns the bank as a whole."""
 
     def __init__(self, clock: Clock, settler: DueCycleSettler) -> None:
         self._clock = clock
@@ -81,6 +90,64 @@ class DomainWriteGateway:
         with _write_lock:
             self._settler.settle_due(self._clock.now_utc_ms())
 
+    def capture_bank(self) -> BankData:
+        """Read the whole bank at one moment, for an export (SPR-015).
+
+        Settles nothing: due cycles stay due, also in the export (SPR-014). Raises `BankNotReady`
+        or `BankNotActivated`.
+        """
+        with _write_lock, transaction.atomic(durable=True):
+            _require_ready()
+            bank = load_bank()
+        if bank is None:
+            raise BankNotActivated
+        return bank
+
+    def last_sequence(self) -> int:
+        """The sequence number of the last operation, 0 if there is none; for the summary."""
+        return Operation.objects.aggregate(last=Max("operation_sequence", default=0))["last"]
+
+    def replace_bank(
+        self, token: str, candidate: BankData, *, seen_sequence: int, snapshot_dir: Path
+    ) -> StartupResult:
+        """Replace the whole bank and return the result of the startup check that follows.
+
+        `candidate` must come from a backup file that passed every check: nothing here checks it
+        again. `seen_sequence` is the `last_sequence` of the confirmed summary. The current bank
+        need not be ready, consistent or even activated (DAT-014 point 4), and its due cycles are
+        not settled. An exception means that it is unchanged and as ready as before: besides
+        errors of the disk and the database `InvalidRequestToken`, or `SummaryChanged` with the
+        current last sequence.
+        """
+        with _write_lock:
+            now = self._clock.now_utc_ms()
+
+            def check() -> None:
+                verify_token(FormKind.IMPORT_BANK, token, _FixedClock(now))
+                if (last := self.last_sequence()) != seen_sequence:
+                    raise SummaryChanged(current=last)
+
+            with transaction.atomic(durable=True):
+                check()
+            snapshot = take_snapshot(snapshot_dir, now)
+            try:
+                with transaction.atomic(durable=True):
+                    check()
+                    clear_bank()
+                    store_bank(candidate)
+                    RequestResult.objects.all().delete()
+                    withdraw_all_tokens()
+            except BaseException:
+                # Otherwise failed attempts would push out the snapshots of real imports.
+                _discard(snapshot)
+                raise
+            result = run_startup_check(self.settle_at_start)
+            try:
+                keep_latest(snapshot_dir)
+            except OSError:
+                logger.exception("Could not delete old snapshots")
+            return result
+
     def _execute[Result](
         self,
         kind: FormKind,
@@ -123,6 +190,14 @@ def _require_ready() -> None:
     # The stored flag alone may be left over from the previous run of the server.
     if not (startup_check_passed() and AppState.objects.filter(is_ready=True).exists()):
         raise BankNotReady
+
+
+def _discard(snapshot: Path) -> None:
+    try:
+        snapshot.unlink()
+    except OSError:
+        # Must not hide why the import failed.
+        logger.exception("Could not delete the snapshot of a failed import")
 
 
 def _find_result(request_id: str) -> dict[str, Any] | None:

@@ -75,6 +75,11 @@ flowchart LR
   one job at a time for the whole server. Its state is only in memory: a restart forgets it (SPR-022).
 - Working files are in `mfb-work/` next to the database, snapshots in `snapshots/`. The server empties
   `mfb-work/` at its start; management commands never do, because they run beside a working server.
+- `persistence/bank_data.py` reads and stores the whole bank as one `BankData`; it is the only code that
+  deletes ledger rows. `persistence/snapshots.py` copies the database file with SQLite's online backup
+  and later deletes only files with its own names, because `MFB_DB_PATH` may share its directory with
+  other files. Snapshots are ordered by modification time, which it keeps growing even if the clock is
+  set back.
 - Trust boundaries and controls are in [THREAT_MODEL.md](THREAT_MODEL.md).
 
 ## Key flows
@@ -112,6 +117,12 @@ with IDs only; the server still starts, but writes stay blocked (DAT-014).
 credentials (SPR-007, SPR-011). Import validates the whole candidate first, asks for confirmation
 with fresh password verification, snapshots the current state, then replaces all domain tables in
 one transaction and replaces `tokenKey` (SPR-001, SPR-025, SPR-026, TIM-018).
+
+The gateway does the parts that touch the bank. `capture_bank` reads it under the write lock and
+settles nothing; making the file needs no lock. `replace_bank` holds the lock from the check of the
+token and of the last `operationSequence` until the startup check of the new bank has settled what is
+due. It works on a bank that is not ready, and a failure before the commit leaves the old bank as it
+was, without the snapshot.
 
 ## Repository map
 

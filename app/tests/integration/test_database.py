@@ -119,3 +119,29 @@ def test_spr_031_accounts_migration_keeps_the_bank(
         # The cycle that became due during the upgrade is settled afterwards.
         bank.settle(SUNDAY + WEEK)
         assert completed() == [SUNDAY, SUNDAY + WEEK]
+
+
+@pytest.fixture
+def migrate_back_to_0004(transactional_db: None) -> Iterator[Callable[[], None]]:
+    def migrate_back() -> None:
+        call_command("migrate", "persistence", "0004", verbosity=0)
+
+    yield migrate_back
+    call_command("migrate", verbosity=0)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_dat_017_token_key_migration_keeps_the_bank(
+    migrate_back_to_0004: Callable[[], None],
+    activated_gateway: WriteGateway,
+    activated_bank: FakeClock,
+):
+    bank = Bank(activated_gateway, activated_bank)
+    bank.bonus(bank.savings, 100_000)
+    migrate_back_to_0004()
+    before = _all_rows()
+    call_command("migrate", verbosity=0)
+    assert _all_rows() == before
+    assert before["app_state"]
+    assert run_startup_check().status is StartupStatus.PASSED
+    bank.bonus(bank.savings, 1)

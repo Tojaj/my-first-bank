@@ -179,7 +179,7 @@ class BankStore:
             matching_id=str(uuid.uuid4()),
             envelope_id=envelope_id,
             created_at_utc_ms=_integer(now_utc_ms),
-            **_rule_columns(terms, expires_at_utc_ms),
+            **rule_columns(terms, expires_at_utc_ms),
         ).matching_id
 
     def update_rule(
@@ -187,7 +187,7 @@ class BankStore:
     ) -> None:
         updated = MatchingRule.objects.filter(
             matching_id=matching_id, termination_reason__isnull=True
-        ).update(**_rule_columns(terms, expires_at_utc_ms))
+        ).update(**rule_columns(terms, expires_at_utc_ms))
         if not updated:
             raise UnknownId(unknown_id=matching_id)
 
@@ -217,7 +217,8 @@ def _rule_state(rule: MatchingRule) -> RuleState:
     )
 
 
-def _rule_columns(terms: MatchingTerms, expires_at_utc_ms: int | None) -> dict[str, Any]:
+def rule_columns(terms: MatchingTerms, expires_at_utc_ms: int | None) -> dict[str, Any]:
+    """The columns that a parent can change (OPR-018)."""
     return {
         "coefficient_hundredths": _integer(terms.coefficient_hundredths),
         "min_deposit_halers": _integer(terms.min_deposit_halers),

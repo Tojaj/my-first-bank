@@ -25,4 +25,5 @@ def test_tim_018_one_form_kind_per_write_form():
         "activate",
         "change_schedule",
         "change_global_rate",
+        "import_bank",
     }

@@ -26,3 +26,4 @@ class FormKind(StrEnum):
     ACTIVATE = "activate"
     CHANGE_SCHEDULE = "change_schedule"
     CHANGE_GLOBAL_RATE = "change_global_rate"
+    IMPORT_BANK = "import_bank"

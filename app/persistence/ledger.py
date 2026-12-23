@@ -63,7 +63,7 @@ class LedgerStore:
         if operation is None:
             return None
         items = Item.objects.filter(operation_id=operation_id).order_by("position")
-        return _posted_operation(operation, items)
+        return posted_operation(operation, items)
 
     def post_operation(
         self, operation_id: str, now_utc_ms: int, items: Sequence[PlannedItem]
@@ -106,7 +106,7 @@ class LedgerStore:
             for position, item in enumerate(items, start=1)
         ]
         Item.objects.bulk_create(rows)
-        return _posted_operation(operation, rows)
+        return posted_operation(operation, rows)
 
 
 def _envelope_state(envelopes: QuerySet[Envelope], searched_id: str) -> EnvelopeState:
@@ -162,9 +162,10 @@ def _require_integers(*values: int) -> None:
             raise TypeError(f"expected an integer, got {value!r}")
 
 
-def _posted_operation(
+def posted_operation(
     operation: Operation, items: Sequence[Item] | QuerySet[Item]
 ) -> PostedOperation:
+    """The stored operation as a value; `items` must be in the order of `position`."""
     return PostedOperation(
         operation_id=operation.operation_id,
         sequence=operation.operation_sequence,
