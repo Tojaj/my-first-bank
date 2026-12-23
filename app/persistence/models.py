@@ -17,15 +17,14 @@ from django.db.models import Q
 from django.db.models.functions import Cast, Length
 from django.db.models.lookups import Range
 
+from domain.interest import RatePeriod
 from domain.money import MAX_MONEY_HALERS
 from domain.text import NAME_MAX_LENGTH, NOTE_MAX_LENGTH
 
 # A UUID; `interest:` with the largest 64-bit cycle ID fits too.
 ID_LENGTH = 36
 
-# 100 % per week in each rate period (TIM-022 point 2).
-MAX_RATE_UNITS = {"week": 10_000, "month": 40_000, "year": 520_000}
-MAX_RATE_UNITS_ANY_PERIOD = max(MAX_RATE_UNITS.values())
+MAX_RATE_UNITS_ANY_PERIOD = max(period.max_rate_units for period in RatePeriod)
 
 
 def _range(table: str, field: str, minimum: Any, maximum: Any) -> models.CheckConstraint:
@@ -407,8 +406,11 @@ class BankConfiguration(models.Model):
             models.CheckConstraint(
                 condition=Q(
                     *(
-                        Q(rate_period=period, global_rate_units__range=(0, maximum))
-                        for period, maximum in MAX_RATE_UNITS.items()
+                        Q(
+                            rate_period=period.value,
+                            global_rate_units__range=(0, period.max_rate_units),
+                        )
+                        for period in RatePeriod
                     ),
                     _connector=Q.OR,
                 ),

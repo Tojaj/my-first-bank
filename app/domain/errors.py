@@ -28,6 +28,15 @@ class AmountOutOfRangeError(DomainError):
         self.maximum = maximum
 
 
+class RateOutOfRange(DomainError):
+    """The rate is outside 0 to the maximum of its period, in rate units (TIM-022)."""
+
+    def __init__(self, *, units: int, maximum: int) -> None:
+        super().__init__(units, maximum)
+        self.units = units
+        self.maximum = maximum
+
+
 class ZeroAmountError(DomainError):
     """The amount may have either sign but not be zero."""
 
