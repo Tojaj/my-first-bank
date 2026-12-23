@@ -18,13 +18,19 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("MFB_ALLOWED_HOSTS", "").split(",") if h.strip()]
 
-# django.contrib.auth, contenttypes and messages stay out until M3 chooses the user model:
-# the first `migrate` on the Pi would otherwise create auth_user, which is hard to replace.
+# `persistence` comes before django.contrib.auth, so that our management commands win over
+# Django's of the same name.
 INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.staticfiles",
     "persistence.apps.PersistenceConfig",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
 ]
+
+AUTH_USER_MODEL = "persistence.ParentAccount"
+# The only one: no other hash is ever written or accepted (section 6 point 2).
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher"]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

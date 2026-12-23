@@ -1,9 +1,19 @@
-"""SQLite connection settings and migrations (issue #33)."""
+"""SQLite connection settings and migrations (issues #33 and #106)."""
+
+from collections.abc import Callable, Iterator
+from typing import Any
 
 import pytest
 from django.core.management import call_command
 from django.db import connection, transaction
 from django.test.utils import CaptureQueriesContext
+
+from domain.clock import FakeClock
+from domain.gateway import WriteGateway
+from persistence.models import AppState, RequestResult
+from persistence.startup import StartupStatus, run_startup_check
+from tests.integration.test_models import BANK_TABLES
+from tests.integration.test_settlement import SUNDAY, WEEK, Bank, completed
 
 pytestmark = pytest.mark.django_db
 
@@ -31,7 +41,77 @@ def test_spr_031_no_missing_migrations():
     call_command("makemigrations", check=True, dry_run=True, verbosity=0)
 
 
-def test_accounts_tables_wait_for_the_m3_user_model():
+def test_no_default_user_table():
     tables = set(connection.introspection.table_names())
-    assert {"app_state", "request_results", "django_session"} <= tables
-    assert not {t for t in tables if t.startswith(("auth_", "django_content_type"))}
+    assert {"app_state", "request_results", "django_session", "parent_accounts"} <= tables
+    assert "auth_user" not in tables
+
+
+def _all_rows() -> dict[str, list[tuple[Any, ...]]]:
+    """Every row of the bank and of the server-local tables, read without the models."""
+    rows = {}
+    with connection.cursor() as cursor:
+        for model in (*BANK_TABLES, AppState, RequestResult):
+            table = model._meta.db_table
+            cursor.execute(f"SELECT * FROM {table} ORDER BY 1")  # noqa: S608 - our own tables
+            rows[table] = cursor.fetchall()
+    return rows
+
+
+@pytest.fixture
+def migrate_back_to_0003(transactional_db: None) -> Iterator[Callable[[], None]]:
+    """Take the schema back to the one before accounts; the latest returns after the test."""
+
+    def migrate_back() -> None:
+        call_command("migrate", "persistence", "0003", verbosity=0)
+        # A server of that version has none of Django's account tables either.
+        call_command("migrate", "auth", "zero", verbosity=0)
+        call_command("migrate", "contenttypes", "zero", verbosity=0)
+
+    yield migrate_back
+    call_command("migrate", verbosity=0)
+
+
+def _upgrade_keeps_rows(migrate_back: Callable[[], None]) -> dict[str, list[tuple[Any, ...]]]:
+    migrate_back()
+    tables = connection.introspection.table_names()
+    assert not {t for t in tables if t.startswith(("parent_", "auth_", "django_content_type"))}
+    before = _all_rows()
+    call_command("migrate", verbosity=0)
+    assert _all_rows() == before
+    return before
+
+
+@pytest.mark.django_db(transaction=True)
+def test_spr_031_accounts_migration_keeps_an_empty_bank(
+    migrate_back_to_0003: Callable[[], None],
+):
+    rows = _upgrade_keeps_rows(migrate_back_to_0003)
+    assert not any(rows.values())
+    assert run_startup_check().status is StartupStatus.PASSED
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("cycles", ["none", "completed and due"])
+def test_spr_031_accounts_migration_keeps_the_bank(
+    cycles: str,
+    migrate_back_to_0003: Callable[[], None],
+    activated_gateway: WriteGateway,
+    activated_bank: FakeClock,
+):
+    bank = Bank(activated_gateway, activated_bank)
+    bank.bonus(bank.savings, 100_000)
+    bank.withdraw(bank.savings, 10_000)
+    if cycles == "completed and due":
+        bank.settle(SUNDAY)
+        assert completed() == [SUNDAY]
+
+    rows = _upgrade_keeps_rows(migrate_back_to_0003)
+    assert rows["items"]
+    assert rows["request_results"]
+
+    assert run_startup_check().status is StartupStatus.PASSED
+    if cycles == "completed and due":
+        # The cycle that became due during the upgrade is settled afterwards.
+        bank.settle(SUNDAY + WEEK)
+        assert completed() == [SUNDAY, SUNDAY + WEEK]

@@ -124,11 +124,11 @@ def test_env_example_lists_variables_without_values():
     assert assignments.get("MFB_DEBUG") == "0"
 
 
-def test_gunicorn_is_the_only_new_runtime_dependency():
+def test_runtime_dependencies_are_the_approved_ones():
     pyproject = tomllib.loads(_read(REPO_ROOT / "app" / "pyproject.toml"))
     deps = pyproject["project"]["dependencies"]
     names = sorted(re.split(r"[<>=!~\[ ]", dep, maxsplit=1)[0] for dep in deps)
-    assert names == ["django", "gunicorn"]
+    assert names == ["argon2-cffi", "django", "gunicorn"]
 
 
 def test_make_ci_runs_container_smoke():
