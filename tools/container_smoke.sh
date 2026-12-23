@@ -65,6 +65,8 @@ body=$(curl -fsS -H 'Host: localhost' "http://127.0.0.1:$MFB_PORT/healthz")
 uid=$("$engine" exec "$container" id -u)
 [ "$uid" != 0 ] || fail "process runs as root"
 has_app_state || fail "/data/db.sqlite3 has no app_state table"
+"$engine" exec "$container" python -c "from zoneinfo import ZoneInfo; ZoneInfo('Europe/Prague')" ||
+  fail "the image has no time zone database"
 
 # Leave a mark in the database to prove that the restart keeps it.
 "$engine" exec "$container" python -c "import sqlite3; db = sqlite3.connect('/data/db.sqlite3'); db.execute('CREATE TABLE smoke_mark (x)'); db.commit()"

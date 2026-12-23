@@ -179,3 +179,19 @@ class SummaryChanged(DomainError):
     def __init__(self, *, current: object) -> None:
         super().__init__(current)
         self.current = current
+
+
+class UnknownZone(DomainError):
+    """Not an IANA zone `Area/Location` of the system database (TIM-001)."""
+
+    def __init__(self, *, zone_id: str) -> None:
+        super().__init__(zone_id)
+        self.zone_id = zone_id
+
+
+class InvalidLocalTime(DomainError):
+    """The text is not a time `HH:mm` from 00:00 to 23:59."""
+
+
+class InvalidDate(DomainError):
+    """The text is not an existing date `YYYY-MM-DD` from 2000-01-01 to 2100-12-31."""
