@@ -92,6 +92,7 @@ source_paths = ["domain/"]
 # mutmut does not copy. test_mutation_setup.py keeps this list complete.
 pytest_add_cli_args_test_selection = [
     "tests/unit/test_access.py",
+    "tests/unit/test_backup_json.py",
     "tests/unit/test_bank.py",
     "tests/unit/test_clock.py",
     "tests/unit/test_configuration.py",
