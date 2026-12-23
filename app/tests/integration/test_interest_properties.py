@@ -1,15 +1,23 @@
-"""Random sequences of weeks, actions and changes pay interest and bonuses exactly once (#88)."""
+"""Random sequences of weeks, actions and changes pay interest and bonuses exactly once (#88).
 
+An export and an import of the bank in between change nothing (#135).
+"""
+
+import json
+import runpy
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import date, time, timedelta
 from itertools import pairwise
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import Sum
 from hypothesis import settings
 from hypothesis import strategies as st
@@ -23,7 +31,10 @@ from hypothesis.stateful import (
     run_state_machine_as_test,
 )
 
-from domain.bank import BankService
+from domain.backup import BankData
+from domain.backup_check import check_bank
+from domain.backup_json import read_bank, write_bank
+from domain.bank import DEFAULT_ENVELOPE_NAME, BankService
 from domain.bank_store import EnvelopeSettings
 from domain.clock import FakeClock, utc_ms_to_datetime
 from domain.configuration import ConfigurationService, NewBank
@@ -54,6 +65,7 @@ from domain.requests import FormKind
 from domain.schedule import Schedule, end_of_day, first_cycle_after, following_cycle
 from persistence import startup
 from persistence.bank import BankStore
+from persistence.bank_data import clear_bank, load_bank, store_bank
 from persistence.gateway import DomainWriteGateway
 from persistence.models import (
     BankConfiguration,
@@ -69,10 +81,16 @@ from persistence.models import (
 from persistence.request_tokens import issue_token
 from persistence.settlement import InterestSettler
 from persistence.startup import StartupResult, StartupStatus, run_startup_check
+from tests.conftest import FIXTURES
+from tests.contract.test_backup_format import VALIDATOR
+from tests.integration.test_bank_data import bank_rows
 
 type Refusals = set[type[DomainError]]
 # Envelope, type, balance change, matching rule and matching reason of one expected item.
 type Change = tuple[str, ItemType, int, str | None, MatchingReason | None]
+
+# Checks what the schema cannot express; a script of the specification, not a module of ours.
+domain_checks = runpy.run_path(str(FIXTURES.parents[1] / "tools/validate.py"))["domain_checks"]
 
 START = 1_783_871_880_000  # Sunday 2026-07-12 17:58 in Prague
 DAY = 24 * 60 * 60_000
@@ -114,6 +132,15 @@ BUDGETS = st.none() | st.integers(1, 2_000) | st.integers(1, 50_000)
 # The last day of a rule, counted from today; the rule of yesterday is refused.
 DAYS_LEFT = st.none() | st.integers(-1, 1) | st.integers(1, 20)
 
+# With characters that JSON escapes or that take several bytes.
+SETTINGS = st.sampled_from(
+    [
+        EnvelopeSettings("Lego"),
+        EnvelopeSettings("Hrad", 'Velký "hrad" \\\\ 🏰', 250_000),
+        EnvelopeSettings("Žluťoučké kolo", "", 1),
+    ]
+)
+
 
 def _known(attribute: str) -> st.SearchStrategy[Any]:
     """One of the values that the running machine has collected in a list or dictionary."""
@@ -130,6 +157,7 @@ RULES = _known("open_or_all_rules") | _known("rules")
 
 @dataclass
 class ExpectedEnvelope:
+    settings: EnvelopeSettings
     balance: int = 0
     carry: int = 0
     rate: int | None = None
@@ -156,6 +184,8 @@ class Request:
     run: Callable[[], object]
     result: object
     issued_at: int
+    # How many imports there were before it; each one withdraws all tokens.
+    imports: int
 
 
 @dataclass
@@ -194,6 +224,7 @@ class InterestMachine(RuleBasedStateMachine):
         self.cycles = ExpectedCycles()
         self.counts: Counter[Any] = Counter()
         self.requests: list[Request] = []
+        self.imports = 0
         # The first correct answer of the database for every rule that has ended.
         self.ended_rows: dict[str, dict[str, Any]] = {}
 
@@ -205,6 +236,8 @@ class InterestMachine(RuleBasedStateMachine):
         minimum=MINIMUMS,
         budget=BUDGETS,
         days_left=st.integers(1, 20),
+        # Only here, because a drawn rule would rarely run before the first week is settled.
+        clock_set_back=st.sampled_from([False, False, True]),
     )
     def activate(
         self,
@@ -215,6 +248,7 @@ class InterestMachine(RuleBasedStateMachine):
         minimum: int,
         budget: int | None,
         days_left: int,
+        clock_set_back: bool,
     ) -> None:
         self.schedule, self.period = schedule, period
         self.global_rate = self.within_period(rate)
@@ -235,7 +269,7 @@ class InterestMachine(RuleBasedStateMachine):
         )
         assert child is not None
         self.profile_id, self.default = child.profile_id, child.default_envelope_id
-        self.envelopes[self.default] = ExpectedEnvelope()
+        self.envelopes[self.default] = ExpectedEnvelope(EnvelopeSettings(DEFAULT_ENVELOPE_NAME))
         # From an empty bank, most sequences would end before a week with interest and a bonus.
         self.create_envelope()
         self.create_envelope()
@@ -243,6 +277,8 @@ class InterestMachine(RuleBasedStateMachine):
         _, lego, _ = self.envelopes
         self.create_rule(self.default, 100, 0, budget, None)
         self.create_rule(lego, coefficient, minimum, None, days_left)
+        if clock_set_back:
+            self.change_schedule_before_activation()
 
     # The model
 
@@ -373,7 +409,7 @@ class InterestMachine(RuleBasedStateMachine):
             return None
         result = run(token)
         self.counts.update(new_rows)
-        self.requests.append(Request(lambda: run(token), result, self.now))
+        self.requests.append(Request(lambda: run(token), result, self.now, self.imports))
         return result
 
     def change[Result](
@@ -475,6 +511,15 @@ class InterestMachine(RuleBasedStateMachine):
         self.set_clock_back(2 * DAY)
         self.change_schedule(replace(self.schedule, day=self.schedule.day - 1 or 7))
 
+    def change_schedule_before_activation(self) -> None:
+        """With the clock set back, the new schedule has a time after now but before the activation.
+
+        That time is skipped; a backup with such a next week would be refused (SCH-005 point 7).
+        """
+        self.clock.set(START - 2 * DAY)
+        # Saturday, between that Friday and the activation on Sunday.
+        self.change_schedule(replace(self.schedule, day=6))
+
     @rule(units=RATES)
     def change_global_rate(self, units: int) -> None:
         self.settle()
@@ -516,16 +561,29 @@ class InterestMachine(RuleBasedStateMachine):
     @rule()
     def create_envelope(self) -> None:
         self.settle()
+        settings = EnvelopeSettings("Lego")
         envelope_id = self.change(
             FormKind.CREATE_ENVELOPE,
-            lambda token: self.bank.create_envelope(
-                token, self.profile_id, EnvelopeSettings("Lego")
-            ),
+            lambda token: self.bank.create_envelope(token, self.profile_id, settings),
             self.read_only(),
             {Envelope: 1},
         )
         if envelope_id is not None:
-            self.envelopes[envelope_id] = ExpectedEnvelope()
+            self.envelopes[envelope_id] = ExpectedEnvelope(settings)
+
+    @rule(envelope_id=ACTIVE, new=SETTINGS)
+    def edit_envelope(self, envelope_id: str, new: EnvelopeSettings) -> None:
+        """Items posted before keep the earlier name."""
+        self.settle()
+        seen = self.envelopes[envelope_id].settings
+        refusals = self.read_only(envelope_id)
+        self.change(
+            FormKind.EDIT_ENVELOPE,
+            lambda token: self.bank.edit_envelope(token, envelope_id, seen=seen, settings=new),
+            refusals,
+        )
+        if not refusals:
+            self.envelopes[envelope_id].settings = new
 
     def end_rules(self, rules: dict[str, ExpectedRule], reason: TerminationReason) -> None:
         for each in rules.values():
@@ -808,9 +866,21 @@ class InterestMachine(RuleBasedStateMachine):
             [(envelope_id, ItemType.WITHDRAWAL, -amount, None, None)],
         )
 
-    @rule(source_id=ACTIVE, target_id=ACTIVE, amount=AMOUNTS, share=SHARES)
-    def transfer(self, source_id: str, target_id: str, amount: int, share: int | None) -> None:
+    @rule(
+        source_id=ACTIVE,
+        target_id=ACTIVE,
+        to_itself=st.sampled_from([False, False, True]),
+        amount=AMOUNTS,
+        share=SHARES,
+    )
+    def transfer(
+        self, source_id: str, target_id: str, to_itself: bool, amount: int, share: int | None
+    ) -> None:
         self.settle()
+        others = [key for key in self.active if key != source_id]
+        # Otherwise most transfers would have equal sides and be refused.
+        if target_id == source_id and others and not to_itself:
+            target_id = others[0]
         amount = self.share_of(source_id, share) or amount
         self.post(
             FormKind.TRANSFER,
@@ -842,14 +912,67 @@ class InterestMachine(RuleBasedStateMachine):
 
     @rule(request=_known("requests"), when_due=st.booleans())
     def repeat(self, request: Request, when_due: bool) -> None:
-        """A used token gives its first result and settles nothing, or has expired (TIM-018)."""
+        """A used token gives its first result and settles nothing, or is refused (TIM-018).
+
+        It is refused after 30 days and after an import.
+        """
         if when_due:
             self.advance_to_next_cycle(0)
-        if self.now - request.issued_at > TOKEN_LIFE:
+        if self.now - request.issued_at > TOKEN_LIFE or request.imports < self.imports:
             with pytest.raises(InvalidRequestToken):
                 request.run()
         else:
             assert request.run() == request.result
+
+    # Export and import
+
+    def export(self) -> BankData:
+        """The bank as another server reads it from a backup, after every check."""
+        bank = self.gateway.capture_bank()
+        check_bank(bank)
+        data = write_bank(bank)
+        document = json.loads(data)
+        VALIDATOR.validate(document)
+        assert domain_checks(document) == []
+        candidate = read_bank(data)
+        assert candidate == bank
+        return candidate
+
+    @rule(when_due=st.booleans(), weeks=st.integers(0, 2), amount=st.integers(1, 20_000))
+    def export_and_import(self, when_due: bool, weeks: int, amount: int) -> None:
+        """Later weeks and deposits, here and in other rules, are as without the import."""
+        if when_due:
+            self.advance_to_next_cycle(0)
+        candidate = self.export()
+        with (
+            TemporaryDirectory() as directory,
+            # A real one needs committed data; test_replace_bank.py covers it.
+            patch("persistence.gateway.take_snapshot", return_value=Path(directory, "unused")),
+        ):
+            result = self.gateway.replace_bank(
+                issue_token(FormKind.IMPORT_BANK, self.clock),
+                candidate,
+                seen_sequence=self.gateway.last_sequence(),
+                snapshot_dir=Path(directory),
+            )
+        assert result == StartupResult(StartupStatus.PASSED)
+        self.imports += 1
+        self.counts[RequestResult] = 0
+        # What was due in the backup is settled at once.
+        self.settle()
+        self.pass_weeks(weeks)
+        self.deposit({self.with_rule[0]: amount}, 0)
+
+    @rule()
+    def import_after_a_skipped_day(self) -> None:
+        """The stored next week is kept: a new calculation would find an earlier one (SPR-021).
+
+        The new day of the schedule has passed since the last week, which drawn values rarely give.
+        """
+        self.pass_weeks(1)
+        self.clock.advance(2 * DAY)
+        self.change_schedule(replace(self.schedule, day=self.schedule.day % 7 + 1))
+        self.export_and_import(when_due=False, weeks=1, amount=1)
 
     # What holds after every action
 
@@ -964,6 +1087,23 @@ class InterestMachine(RuleBasedStateMachine):
 
     def teardown(self) -> None:
         assert run_startup_check() == StartupResult(StartupStatus.PASSED)
+        if not self.envelopes:
+            return  # The activation failed, which is the error to report.
+        candidate = self.export()
+        # Row by row, because reading and storing could make the same mistake.
+        before = bank_rows()
+        with transaction.atomic():
+            clear_bank()
+            assert not any(bank_rows().values())
+            store_bank(candidate)
+        assert bank_rows() == before
+        assert load_bank() == candidate
+        assert run_startup_check() == StartupResult(StartupStatus.PASSED)
+        self.nothing_else_is_stored()
+        self.balances_match_the_model()
+        self.cycles_only_go_forward()
+        self.interest_follows_from_the_rows()
+        self.bonuses_stay_within_the_rules()
 
 
 class InterestPropertiesTest(TestCase):

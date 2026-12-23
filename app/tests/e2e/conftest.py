@@ -67,6 +67,14 @@ def server(db: None, monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> Itera
     """
     shutil.rmtree(settings.WORK_DIR, ignore_errors=True)
     shutil.rmtree(settings.SNAPSHOT_DIR, ignore_errors=True)
+    start_server(monkeypatch, clock)
+    yield
+    if (job := services.jobs.current) is not None:
+        assert job.wait(10)
+
+
+def start_server(monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> None:
+    """Give the process new shared objects, as a start of the server does."""
     monkeypatch.setattr(startup, "_passed_in_this_process", False)
     startup.run_startup_check()
     gateway = DomainWriteGateway(clock, InterestSettler())
@@ -78,9 +86,6 @@ def server(db: None, monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> Itera
     monkeypatch.setattr(services, "exports", exports)
     monkeypatch.setattr(services, "imports", imports)
     monkeypatch.setattr(services, "deletion", deletion)
-    yield
-    if jobs.current is not None:
-        assert jobs.current.wait(10)
 
 
 @pytest.fixture

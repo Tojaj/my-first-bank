@@ -41,8 +41,9 @@ def prague(day: str, local_time: str) -> int:
 class FamilyBank:
     """Eva's bank: Sunday 18:00, 1 % per week, activated two minutes before the first cycle."""
 
-    def __init__(self, activation_day: str = "2026-07-12") -> None:
-        self.clock = FakeClock(prague(activation_day, "17:58"))
+    def __init__(self, activation_day: str = "2026-07-12", clock: FakeClock | None = None) -> None:
+        self.clock = clock or FakeClock(0)
+        self.clock.set(prague(activation_day, "17:58"))
         gateway = DomainWriteGateway(self.clock, InterestSettler())
         self.configuration = ConfigurationService(gateway)
         self.profiles = BankService(gateway)
@@ -88,6 +89,9 @@ class FamilyBank:
 
     def bonus(self, envelope_id: str, halers: int) -> PostedOperation:
         return self.ledger.bonus(self.token(FormKind.BONUS), envelope_id, halers, "")
+
+    def withdraw(self, envelope_id: str, halers: int) -> PostedOperation:
+        return self.ledger.withdraw(self.token(FormKind.WITHDRAWAL), envelope_id, halers, "")
 
     def transfer(self, source_id: str, target_id: str, halers: int) -> PostedOperation:
         return self.ledger.transfer(self.token(FormKind.TRANSFER), source_id, target_id, halers)
