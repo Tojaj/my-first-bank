@@ -199,10 +199,15 @@ def test_section_6_6_unknown_name_stores_nothing(
 
 
 @pytest.mark.django_db(transaction=True)
-def test_section_6_6_guesses_at_once_are_all_counted(clock: FakeClock, hashed: list[str]):
-    eva = ParentAccounts(clock).create("eva", "Eva", PASSWORD, PASSWORD)
+@pytest.mark.parametrize("shared", [True, False], ids=["as in the server", "one per thread"])
+def test_section_6_6_parallel_wrong_passwords(clock: FakeClock, hashed: list[str], shared: bool):
+    server = ParentAccounts(clock)
+    eva = server.create("eva", "Eva", PASSWORD, PASSWORD)
     hashed.clear()
-    results = in_threads(8, lambda _: ParentAccounts(clock).verify_password("eva", WRONG))
+    results = in_threads(
+        8,
+        lambda _: (server if shared else ParentAccounts(clock)).verify_password("eva", WRONG),
+    )
     assert sorted(type(result).__name__ for result in results) == (
         ["SignInLocked"] * 4 + ["WrongCredentials"] * 4
     )

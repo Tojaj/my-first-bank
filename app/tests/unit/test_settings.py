@@ -44,6 +44,22 @@ def test_db_path_from_env():
     assert result.stdout.strip() == "/tmp/x.sqlite3"  # noqa: S108
 
 
+def test_working_files_and_snapshots_are_next_to_the_database():
+    result = _settings_value(
+        "settings.WORK_DIR, settings.SNAPSHOT_DIR",
+        {"MFB_SECRET_KEY": "x", "MFB_DB_PATH": "/data/db.sqlite3"},
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "/data/mfb-work /data/snapshots"
+
+
+def test_tests_keep_working_files_out_of_the_dev_directory():
+    from django.conf import settings
+
+    for directory in (settings.WORK_DIR, settings.SNAPSHOT_DIR):
+        assert not directory.is_relative_to(settings.DB_PATH.parent)
+
+
 def test_default_db_directory_is_created(tmp_path: Path):
     # Run a copy, so that the developer's own app/var stays untouched.
     shutil.copytree(APP_DIR / "mfb", tmp_path / "mfb")

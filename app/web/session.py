@@ -46,6 +46,9 @@ def lock(request: HttpRequest) -> None:
     """Switch to child view; the parent stays signed in."""
     request.session.pop(PASSWORD_AUTHENTICATED_AT, None)
     request.session.pop(LAST_PARENT_WRITE_AT, None)
+    # A new key. A page still in progress stores the whole session as it read it before; under
+    # the same key that would bring write mode back.
+    request.session.cycle_key()
 
 
 def saved(request: HttpRequest, url: str) -> HttpResponse:

@@ -80,6 +80,11 @@ else:
     DB_PATH = APP_DIR / "var" / "db.sqlite3"
     DB_PATH.parent.mkdir(exist_ok=True)
 
+# Both hold bank data, so they are on the volume of the database. The start of the server deletes
+# everything in WORK_DIR, so its name must be one that nobody else uses; snapshots stay.
+WORK_DIR = DB_PATH.with_name("mfb-work")
+SNAPSHOT_DIR = DB_PATH.with_name("snapshots")
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
@@ -90,6 +95,9 @@ DATABASES = {
             "transaction_mode": "IMMEDIATE",
             # Django itself turns on PRAGMA foreign_keys (DAT-016 point 4).
             "init_command": "PRAGMA journal_mode=WAL",
+            # Seconds to wait for the write lock. Every page stores its session, so it also waits
+            # while an import writes; the default of 5 would be too short for that.
+            "timeout": 30,
         },
         # A file, because an in-memory database cannot use WAL.
         "TEST": {"NAME": str(DB_PATH.with_name(f"test_{DB_PATH.name}"))},

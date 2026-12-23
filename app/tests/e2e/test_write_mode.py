@@ -5,12 +5,14 @@ from collections import Counter
 from typing import Any
 
 import pytest
+from django.contrib.sessions.backends.base import UpdateError
 from django.http import HttpRequest, HttpResponse
 from django.test import Client
 from django.urls import include, path
 
 from domain.clock import FakeClock
 from persistence.models import ParentAccount
+from persistence.sessions import SessionStore
 from tests.e2e.conftest import PASSWORD, SignIn, T
 from web.decorators import fresh_password_required
 from web.session import saved
@@ -172,8 +174,10 @@ def test_section_6_4_manual_lock(client: Client, sign_in: SignIn):
     assert (response.status_code, response["Location"]) == (302, "/")
     assert not can_save(client)
     assert not can_export(client)
-    assert client.get("/deposit").status_code == 200
-    assert client.cookies["sessionid"].value == cookie
+    assert client.get("/deposit").status_code == 200  # still signed in
+    # Under a new key, see test_section_6_5_page_open_during_locking_does_not_undo_it.
+    assert client.cookies["sessionid"].value != cookie
+    assert not SessionStore(cookie).exists(cookie)
 
 
 def test_section_6_4_lock_needs_a_post(client: Client, sign_in: SignIn):
@@ -347,3 +351,15 @@ def test_section_6_4_remaining_minutes_respect_the_hour(
         clock.advance(10 * MINUTE)
         assert can_save(client)
     assert "10 more minutes" in client.get("/").content.decode()
+
+
+def test_section_6_5_page_open_during_locking_does_not_undo_it(client: Client, sign_in: SignIn):
+    """Requests run in parallel, and each stores the whole session at its end."""
+    sign_in()
+    slow = SessionStore(client.cookies["sessionid"].value)
+    assert "password_authenticated_at" in slow  # read before the lock, stored after it
+    client.post("/lock")
+    with pytest.raises(UpdateError):
+        slow.save()
+    assert is_refused(client.post("/deposit"), "/deposit")
+    assert client.get("/").status_code == 200  # still signed in
