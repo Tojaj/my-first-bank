@@ -37,8 +37,8 @@ private infrastructure details appear here.
 
 | Boundary | Controls | Rules |
 |---|---|---|
-| Browser to server | Server sessions (HttpOnly, SameSite=Lax), CSRF on all writes, anonymous users see only sign-in | NFR2.3, section 6 |
-| Child view to write mode | Write mode 15 min after password; export, import, bank deletion need verification within 5 min | section 6 pt. 4 |
+| Browser to server | Server sessions (HttpOnly, SameSite=Lax), CSRF on all writes, anonymous users see only sign-in (and setup while no parent account exists) | NFR2.3, section 6 |
+| Child view to write mode | Write mode 15 min after the last saved change or password, at most 60 min after the password; export, import, bank deletion need verification within 5 min | section 6 pt. 4 |
 | Sign-in | Argon2id, 10+ characters, persistent throttling (5 failures: 15 min, then 60 min) | section 6 pt. 2, 6 |
 | Repeated or forged submits | Signed one-time tokens, stored results, 30-day expiry | TIM-018 |
 | Concurrent writes | One gateway, one transaction per atomic range | DAT-016, DAT-017 |
@@ -51,7 +51,8 @@ private infrastructure details appear here.
 | Threat | Mitigation | Residual risk |
 |---|---|---|
 | Password guessing | Throttling, Argon2id | Weak chosen passwords |
-| Stolen active session | Child view after 15 min, fresh check for export and import | Theft within a session on HTTP LAN (section 6 pt. 7) |
+| Stolen active session | Child view 15 min after the last saved change or password, at most 60 min after the password; fresh check for export and import | Theft within a session on HTTP LAN (section 6 pt. 7) |
+| Someone else creates the first account | Optional setup code (`MFB_SETUP_CODE`); the bank is still empty at that time (section 6 pt. 10) | Without a code, anyone who reaches the server before the parent can create it |
 | Traffic sniffing on LAN | VPN overlay recommended | Plain HTTP exposes cookies and passwords on an untrusted LAN |
 | Copied database | Hashes only, no `SECRET_KEY` or sessions inside | Offline guessing of weak passwords |
 | Unencrypted backup copied | Operator keeps it safe | Full bank readable by whoever holds the ZIP (SPR-007 pt. 6) |
