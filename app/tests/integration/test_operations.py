@@ -21,7 +21,7 @@ from domain.errors import (
     UnknownId,
     ZeroAmountError,
 )
-from domain.gateway import WriteGateway
+from domain.gateway import PlannedOperation, WriteGateway
 from domain.ledger import CorrectionCategory, ItemType, Metrics, PlannedItem, PostedOperation
 from domain.money import MAX_MONEY_HALERS
 from domain.operations import LedgerService
@@ -326,7 +326,7 @@ class CorrectedBank(Bank):
         operation = self.gateway.execute_operation(
             FormKind.DEPOSIT,
             self.token(),
-            lambda context: [PlannedItem(self.lego, item_type, kc * 100)],
+            lambda _: PlannedOperation([PlannedItem(self.lego, item_type, kc * 100)]),
         )
         return operation.items[0].item_id
 

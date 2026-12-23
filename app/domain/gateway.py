@@ -6,6 +6,7 @@ from typing import Any, Protocol
 
 from domain.bank_store import BankStore
 from domain.ledger import LedgerView, PlannedItem, PostedOperation
+from domain.matching import TerminationReason
 from domain.requests import FormKind
 
 
@@ -19,8 +20,24 @@ class WriteContext:
     bank: BankStore
 
 
-# Returns the items to post. Must not write anything itself.
-type Plan = Callable[[WriteContext], Sequence[PlannedItem]]
+@dataclass(frozen=True)
+class EndedRule:
+    """An open matching rule that an operation ends for good (OPR-019)."""
+
+    matching_id: str
+    reason: TerminationReason
+
+
+@dataclass(frozen=True)
+class PlannedOperation:
+    """What the gateway stores in one transaction: the items and the rules that end with them."""
+
+    items: Sequence[PlannedItem]
+    ended_rules: Sequence[EndedRule] = ()
+
+
+# Must not write anything itself.
+type Plan = Callable[[WriteContext], PlannedOperation]
 # Performs a change that posts no items and returns a small JSON object describing its result.
 type Change = Callable[[WriteContext], dict[str, Any]]
 

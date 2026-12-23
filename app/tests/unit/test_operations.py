@@ -23,24 +23,35 @@ from domain.errors import (
     UnknownId,
     ZeroAmountError,
 )
-from domain.gateway import Change, Plan, WriteContext
-from domain.ledger import CorrectionCategory, EnvelopeState, ItemType, PlannedItem, PostedOperation
+from domain.gateway import Change, EndedRule, Plan, WriteContext
+from domain.ledger import (
+    CorrectionCategory,
+    EnvelopeState,
+    ItemType,
+    MatchingReason,
+    PlannedItem,
+    PostedOperation,
+)
+from domain.matching import MatchingRule, MatchingTerms, TerminationReason
 from domain.money import MAX_MONEY_HALERS
 from domain.operations import LedgerService
 from domain.requests import FormKind
 
+NOW = 1_000
 POSTED = PostedOperation("operation", 1, 0, ())
 LEGO_AND_SAVINGS = [DepositLine("lego", 30), DepositLine("savings", 70, 70)]
 
 
 class FakeLedger:
-    """`LedgerView` and `WriteGateway` that only record the planned items."""
+    """`LedgerView` and `WriteGateway` that only record what is planned."""
 
     def __init__(self, *envelopes: EnvelopeState) -> None:
         self.envelopes = {envelope.id: envelope for envelope in envelopes}
         self.item_envelopes: dict[str, str] = {}
         self.requests: list[tuple[FormKind, str]] = []
         self.planned: list[PlannedItem] = []
+        self.rules: dict[str, MatchingRule] = {}
+        self.ended: list[EndedRule] = []
 
     def change(self, envelope_id: str, **values: Any) -> None:
         self.envelopes[envelope_id] = replace(self.envelopes[envelope_id], **values)
@@ -56,6 +67,9 @@ class FakeLedger:
                 return envelope
         raise UnknownId(unknown_id=profile_id)
 
+    def current_rule(self, envelope_id: str) -> MatchingRule | None:
+        return self.rules.get(envelope_id)
+
     def item_envelope_id(self, item_id: str) -> str:
         if item_id not in self.item_envelopes:
             raise UnknownId(unknown_id=item_id)
@@ -66,9 +80,10 @@ class FakeLedger:
 
     def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation:
         self.requests.append((kind, token))
-        # The operations need no bank store.
-        context = WriteContext(now_utc_ms=0, ledger=self, bank=cast(BankStore, None))
-        self.planned.extend(plan(context))
+        # Of the bank store, the operations need only `current_rule`.
+        planned = plan(WriteContext(now_utc_ms=NOW, ledger=self, bank=cast(BankStore, self)))
+        self.planned.extend(planned.items)
+        self.ended.extend(planned.ended_rules)
         return POSTED
 
     def execute_change(self, kind: FormKind, token: str, change: Change) -> dict[str, Any]:
@@ -175,6 +190,81 @@ def test_dat_011_inadmissible_deposit_is_not_offered_for_confirmation(ledger: Fa
     assert refuse(ledger, EnvelopeArchived, confirmed=[]).envelope_id == "lego"
     ledger.change("lego", profile_archived=True)
     assert refuse(ledger, ProfileArchived, confirmed=[]).profile_id == "eva"
+
+
+# Matching (issue #87)
+
+
+def add_rule(ledger: FakeLedger, envelope_id: str, *, drawn: int = 0, **terms: Any) -> None:
+    """Match the deposits into the envelope 1:1, with a budget of 1000, until just after now."""
+    entered = MatchingTerms(**{"coefficient_hundredths": 100, "budget_halers": 1_000, **terms})
+    ledger.rules[envelope_id] = MatchingRule(
+        f"{envelope_id} rule", envelope_id, entered, NOW + 1, drawn, None
+    )
+
+
+def test_opr_017_bonus_follows_its_deposit(ledger: FakeLedger):
+    add_rule(ledger, "lego")
+    add_rule(ledger, "savings", drawn=950)
+    deposit(
+        ledger,
+        note="Birthday",
+        confirmed=[DepositLine("lego", 30, 0, 30), DepositLine("savings", 70, 70, 50)],
+    )
+    own, bonus = ItemType.CHILD_DEPOSIT, ItemType.MATCHING
+    applied, capped = MatchingReason.APPLIED, MatchingReason.CAPPED
+    lego, savings = "lego rule", "savings rule"
+    assert ledger.planned == [
+        PlannedItem("lego", own, 30, "Birthday", matching_id=lego, matching_reason=applied),
+        PlannedItem("lego", bonus, 30, matching_id=lego, source_position=1),
+        PlannedItem("savings", own, 70, "Birthday", matching_id=savings, matching_reason=capped),
+        PlannedItem("savings", bonus, 50, matching_id=savings, source_position=3),
+    ]
+    assert ledger.ended == [EndedRule(savings, TerminationReason.EXHAUSTED)]
+
+
+def test_opr_015_deposit_without_a_bonus_keeps_the_reason(ledger: FakeLedger):
+    add_rule(ledger, "lego", min_deposit_halers=31)
+    deposit(ledger)
+    assert ledger.planned == [
+        PlannedItem(
+            "lego",
+            ItemType.CHILD_DEPOSIT,
+            30,
+            matching_id="lego rule",
+            matching_reason=MatchingReason.BELOW_MINIMUM,
+        ),
+        PlannedItem("savings", ItemType.CHILD_DEPOSIT, 70),
+    ]
+    assert ledger.ended == []
+
+
+def test_opr_013_deposit_ends_an_expired_rule(ledger: FakeLedger):
+    add_rule(ledger, "lego")
+    ledger.rules["lego"] = replace(ledger.rules["lego"], expires_at_utc_ms=NOW)
+    deposit(ledger)
+    assert ledger.planned[0].matching_reason is MatchingReason.EXPIRED
+    assert ledger.ended == [EndedRule("lego rule", TerminationReason.EXPIRED)]
+
+
+def test_dat_011_changed_bonus_carries_the_current_one(ledger: FakeLedger):
+    add_rule(ledger, "lego", coefficient_hundredths=50)
+    error = refuse(ledger, SummaryChanged)
+    assert error.current == (DepositLine("lego", 30, 0, 15), DepositLine("savings", 70, 70))
+    assert ledger.ended == []
+
+
+def test_dat_015_bonus_over_the_limit_refuses_the_deposit(ledger: FakeLedger):
+    add_rule(ledger, "lego", budget_halers=None)
+    ledger.change("lego", balance_halers=MAX_MONEY_HALERS - 59)
+    assert refuse(ledger, MoneyLimitExceeded).envelope_id == "lego"
+    # A bonus that alone is above the maximum is not reported as an invalid input.
+    add_rule(ledger, "lego", budget_halers=None, coefficient_hundredths=1_000)
+    ledger.change("lego", balance_halers=0)
+    error = refuse(
+        ledger, MoneyLimitExceeded, total=MAX_MONEY_HALERS, parts=[("lego", MAX_MONEY_HALERS)]
+    )
+    assert error.envelope_id == "lego"
 
 
 # Bonus, withdrawal and transfer (issue #43)

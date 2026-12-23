@@ -1,11 +1,13 @@
-"""Allocation of a child's deposit (issue #42)."""
+"""Allocation of a child's deposit and its matching (issues #42 and #87)."""
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from domain.deposits import DepositPart, allocate_deposit
+from domain.deposits import DepositLine, DepositPart, MatchedLine, allocate_deposit, match_deposit
 from domain.errors import AllocationExceedsTotal, AmountOutOfRangeError
+from domain.ledger import MatchingReason
+from domain.matching import MatchingOutcome, MatchingRule, MatchingTerms
 from domain.money import MAX_MONEY_HALERS
 
 
@@ -109,3 +111,32 @@ def test_opr_004_lines_sum_to_the_total_and_are_positive_property(
         manual = sum(part for id, part in parts if id == envelope_id)
         assert amount == manual + automatic
         assert automatic == (total - entered if envelope_id == "savings" else 0)
+
+
+def test_opr_010_each_line_is_matched_by_its_own_rule():
+    lines = (DepositLine("lego", 30), DepositLine("bike", 40), DepositLine("savings", 70, 50))
+    lego = MatchingRule("a", "lego", MatchingTerms(50), None, 0, None)
+    savings = MatchingRule("b", "savings", MatchingTerms(100, 71, 500), None, 100, None)
+
+    # The rule of an envelope that gets nothing plays no part.
+    rules = {"lego": lego, "bike": None, "savings": savings, "other": lego}
+    assert match_deposit(lines, rules, 0) == (
+        MatchedLine(
+            DepositLine("lego", 30, 0, 15),
+            MatchingOutcome("a", MatchingReason.APPLIED, 15, None, None),
+        ),
+        MatchedLine(DepositLine("bike", 40), None),
+        MatchedLine(
+            DepositLine("savings", 70, 50, 0),
+            MatchingOutcome("b", MatchingReason.BELOW_MINIMUM, 0, 400, None),
+        ),
+    )
+
+
+def test_opr_013_line_is_matched_only_before_the_end():
+    rules = {"lego": MatchingRule("a", "lego", MatchingTerms(100), 1_000, 0, None)}
+    lines = (DepositLine("lego", 30),)
+    assert [match_deposit(lines, rules, now)[0].line.bonus_halers for now in (999, 1_000)] == [
+        30,
+        0,
+    ]
