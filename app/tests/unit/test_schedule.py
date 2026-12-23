@@ -15,6 +15,7 @@ from domain.schedule import (
     end_of_day,
     first_cycle_after,
     following_cycle,
+    next_cycle_after_change,
     parse_date,
     parse_local_time,
     require_zone,
@@ -71,6 +72,25 @@ def test_tim_007_first_cycle_uses_the_local_day_of_the_bank() -> None:
     # Sunday 23:30 UTC is already Monday 01:30 in Prague.
     cycle = first_cycle_after(Schedule(PRAGUE, 1, time(1, 0)), 1783899000000)
     assert cycle.requested_local_date == date(2026, 7, 20)
+
+
+@pytest.mark.parametrize(
+    ("latest_completed_utc_ms", "scheduled_for_utc_ms"),
+    [
+        pytest.param(None, 1792857600000, id="nothing-completed"),
+        pytest.param(1792339200000, 1792857600000, id="completed-before-now"),
+        pytest.param(1792947600000, 1793466000000, id="clock-set-back"),
+        pytest.param(1792857600000, 1793466000000, id="completed-at-the-new-instant"),
+    ],
+)
+def test_tim_010_change_starts_after_now_and_the_boundary(
+    latest_completed_utc_ms: int | None, scheduled_for_utc_ms: int
+) -> None:
+    # Friday 2026-10-23 at 12:00 in Prague.
+    cycle = next_cycle_after_change(
+        Schedule(PRAGUE, SATURDAY, time(18, 0)), 1792749600000, latest_completed_utc_ms
+    )
+    assert cycle.scheduled_for_utc_ms == scheduled_for_utc_ms
 
 
 def test_tim_007_week_is_not_168_hours() -> None:

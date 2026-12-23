@@ -1,4 +1,4 @@
-"""Rules for the first activation of the bank (issue #81), without a database."""
+"""Rules for the settings of the bank (issues #81 and #84), without a database."""
 
 from dataclasses import replace
 from datetime import date, time
@@ -16,6 +16,7 @@ from domain.configuration import (
 )
 from domain.errors import (
     BankAlreadyActivated,
+    BankNotActivated,
     DomainError,
     RateOutOfRange,
     SummaryChanged,
@@ -42,6 +43,7 @@ class NewFakeBank(FakeBank):
         super().__init__()
         self.now = BEFORE_DEADLINE
         self.stored: BankConfiguration | None = None
+        self.latest_completed: int | None = None
 
     def is_activated(self) -> bool:
         return self.stored is not None
@@ -51,6 +53,13 @@ class NewFakeBank(FakeBank):
 
     def add_configuration(self, configuration: BankConfiguration) -> None:
         self.stored = configuration
+
+    def latest_completed_cycle_utc_ms(self) -> int | None:
+        return self.latest_completed
+
+    def update_schedule(self, schedule: Schedule, next_cycle: NextCycle) -> None:
+        assert self.stored is not None
+        self.stored = replace(self.stored, schedule=schedule, next_cycle=next_cycle)
 
     def execute_change(self, kind: FormKind, token: str, change: Change) -> dict[str, Any]:
         self.requests.append((kind, token))
@@ -126,3 +135,64 @@ def test_tim_026_presets_of_the_wizard():
     assert (7, time(18, 0)) == (DEFAULT_SCHEDULE_DAY, DEFAULT_SCHEDULE_TIME)
     # Month and year start empty (SPR-030 point 3).
     assert DEFAULT_RATE_UNITS == {RatePeriod.WEEK: 20}
+
+
+WEDNESDAYS = replace(SETTINGS.schedule, day=3)
+# Wednesday 2026-07-15 at 18:00 in Prague.
+WEDNESDAY = 1_784_131_200_000
+
+
+@pytest.fixture
+def activated(bank: NewFakeBank) -> NewFakeBank:
+    ConfigurationService(bank).activate("t", SETTINGS, DEADLINE)
+    bank.requests.clear()
+    return bank
+
+
+def test_tim_009_schedule_and_next_cycle_change_together(activated: NewFakeBank):
+    before = activated.stored
+    assert before is not None
+    service = ConfigurationService(activated)
+    assert service.change_schedule("u", SETTINGS.schedule, WEDNESDAYS, WEDNESDAY) == WEDNESDAY
+    assert activated.requests == [(FormKind.CHANGE_SCHEDULE, "u")]
+    assert activated.stored == replace(
+        before, schedule=WEDNESDAYS, next_cycle=cycle(date(2026, 7, 15), WEDNESDAY)
+    )
+
+
+def test_tim_010_new_schedule_starts_after_the_boundary(activated: NewFakeBank):
+    activated.latest_completed = WEDNESDAY
+    with pytest.raises(SummaryChanged) as raised:
+        ConfigurationService(activated).change_schedule(
+            "u", SETTINGS.schedule, WEDNESDAYS, WEDNESDAY
+        )
+    assert raised.value.current == cycle(date(2026, 7, 22), WEDNESDAY + 7 * 86_400_000)
+    assert activated.stored is not None
+    assert activated.stored.schedule == SETTINGS.schedule
+
+
+def test_opr_029_unseen_schedule_is_reported_first(activated: NewFakeBank):
+    # Even if the request asks for what is stored already.
+    with pytest.raises(SummaryChanged) as raised:
+        ConfigurationService(activated).change_schedule("u", WEDNESDAYS, SETTINGS.schedule, 1)
+    assert raised.value.current == SETTINGS.schedule
+
+
+def test_tim_009_same_schedule_keeps_the_next_cycle(activated: NewFakeBank):
+    before = activated.stored
+    service = ConfigurationService(activated)
+    assert service.change_schedule("u", SETTINGS.schedule, SETTINGS.schedule, 1) == DEADLINE
+    assert activated.stored is before
+
+
+def test_tim_001_new_zone_must_be_known(activated: NewFakeBank):
+    before = activated.stored
+    unknown = replace(SETTINGS.schedule, zone_id="Europe/Atlantis")
+    with pytest.raises(UnknownZone):
+        ConfigurationService(activated).change_schedule("u", SETTINGS.schedule, unknown, DEADLINE)
+    assert activated.stored is before
+
+
+def test_spr_029_schedule_change_needs_an_activated_bank(bank: NewFakeBank):
+    with pytest.raises(BankNotActivated):
+        ConfigurationService(bank).change_schedule("u", SETTINGS.schedule, WEDNESDAYS, WEDNESDAY)

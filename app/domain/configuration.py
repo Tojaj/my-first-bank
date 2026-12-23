@@ -6,11 +6,11 @@ from types import MappingProxyType
 from typing import Any
 
 from domain.bank_store import BankConfiguration
-from domain.errors import BankAlreadyActivated, SummaryChanged
+from domain.errors import BankAlreadyActivated, BankNotActivated, SummaryChanged
 from domain.gateway import WriteContext, WriteGateway
 from domain.interest import RatePeriod, require_rate_units
 from domain.requests import FormKind
-from domain.schedule import Schedule, first_cycle_after, require_zone
+from domain.schedule import Schedule, first_cycle_after, next_cycle_after_change, require_zone
 
 # What the setup wizard pre-fills (TIM-026, SPR-030 point 3). Only the wizard may use these:
 # the service never puts them in place of a missing value.
@@ -68,3 +68,34 @@ class ConfigurationService:
 
         result = self._gateway.execute_change(FormKind.ACTIVATE, token, change)
         return result["first_cycle_utc_ms"]
+
+    def change_schedule(
+        self, token: str, seen: Schedule, new: Schedule, confirmed_next_cycle_utc_ms: int
+    ) -> int:
+        """Replace the schedule at once and return the instant of the next cycle (TIM-009).
+
+        The gateway has settled what was due under the old schedule. `SummaryChanged` carries the
+        stored `Schedule` if it is not the one the parent has seen, or the new `NextCycle` if it
+        is not at the confirmed instant (OPR-029).
+        """
+
+        def change(context: WriteContext) -> dict[str, Any]:
+            configuration = context.bank.configuration()
+            if configuration is None:
+                raise BankNotActivated
+            if configuration.schedule != seen:
+                raise SummaryChanged(current=configuration.schedule)
+            if new == seen:
+                # Not a change: the planned cycle stays, whatever today's zone rules say.
+                return {"next_cycle_utc_ms": configuration.next_cycle.scheduled_for_utc_ms}
+            require_zone(new.zone_id)
+            next_cycle = next_cycle_after_change(
+                new, context.now_utc_ms, context.bank.latest_completed_cycle_utc_ms()
+            )
+            if next_cycle.scheduled_for_utc_ms != confirmed_next_cycle_utc_ms:
+                raise SummaryChanged(current=next_cycle)
+            context.bank.update_schedule(new, next_cycle)
+            return {"next_cycle_utc_ms": next_cycle.scheduled_for_utc_ms}
+
+        result = self._gateway.execute_change(FormKind.CHANGE_SCHEDULE, token, change)
+        return result["next_cycle_utc_ms"]

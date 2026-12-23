@@ -31,6 +31,7 @@ from domain.gateway import Change, Plan, WriteContext
 from domain.ledger import EnvelopeState, PostedOperation
 from domain.matching import MatchingRule, MatchingTerms, TerminationReason
 from domain.requests import FormKind
+from domain.schedule import NextCycle, Schedule
 
 LEGO = EnvelopeSettings("Lego", "Castle", 50_000)
 NOW = 1_000
@@ -56,6 +57,12 @@ class FakeBank:
         raise NotImplementedError
 
     def add_configuration(self, configuration: BankConfiguration) -> None:
+        raise NotImplementedError
+
+    def latest_completed_cycle_utc_ms(self) -> int | None:
+        raise NotImplementedError
+
+    def update_schedule(self, schedule: Schedule, next_cycle: NextCycle) -> None:
         raise NotImplementedError
 
     def profile(self, profile_id: str) -> ProfileState:

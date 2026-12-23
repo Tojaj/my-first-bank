@@ -70,6 +70,18 @@ def first_cycle_after(schedule: Schedule, after_utc_ms: int) -> NextCycle:
     return cycle
 
 
+def next_cycle_after_change(
+    new: Schedule, now_utc_ms: int, latest_completed_utc_ms: int | None
+) -> NextCycle:
+    """The first cycle of a changed schedule (TIM-009, TIM-010 point 5).
+
+    After a clock was set back, the latest completed cycle can be later than now.
+    """
+    if latest_completed_utc_ms is None:
+        return first_cycle_after(new, now_utc_ms)
+    return first_cycle_after(new, max(now_utc_ms, latest_completed_utc_ms))
+
+
 def following_cycle(schedule: Schedule, cycle: NextCycle) -> NextCycle:
     """The cycle one calendar week later, whatever moved the instant of this one (TIM-017)."""
     return _cycle(schedule, cycle.requested_local_date + _WEEK)
