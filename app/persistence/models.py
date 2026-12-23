@@ -12,10 +12,11 @@ The bare `..._id: str` lines tell pyright about the columns that Django adds for
 import datetime
 from typing import Any
 
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.db import models
 from django.db.models import Q
-from django.db.models.functions import Cast, Length
-from django.db.models.lookups import Range
+from django.db.models.functions import Cast, Left, Length
+from django.db.models.lookups import Exact, Range
 
 from domain.interest import RatePeriod
 from domain.money import MAX_MONEY_HALERS
@@ -23,6 +24,9 @@ from domain.text import NAME_MAX_LENGTH, NOTE_MAX_LENGTH
 
 # A UUID; `interest:` with the largest 64-bit cycle ID fits too.
 ID_LENGTH = 36
+
+# How Django's Argon2 hasher starts every hash.
+ARGON2ID_PREFIX = "argon2$argon2id$"
 
 MAX_RATE_UNITS_ANY_PERIOD = max(period.max_rate_units for period in RatePeriod)
 
@@ -456,3 +460,34 @@ class RequestResult(models.Model):
 
     def __str__(self) -> str:
         return f"{self.form_kind} {self.request_id}"
+
+
+class ParentAccount(AbstractBaseUser):
+    """A parent who can sign in; all have the same rights (section 6 point 1). Never exported."""
+
+    # Already cleaned and case-folded by the domain code, so that UNIQUE ignores case.
+    sign_in_name = models.CharField(max_length=NAME_MAX_LENGTH, unique=True)
+    display_name = models.CharField(max_length=NAME_MAX_LENGTH)
+    # Consecutive failed sign-ins and the lock that follows from them (section 6 point 6).
+    failed_attempts = models.PositiveIntegerField(default=0)
+    # NULL: not locked.
+    locked_until_utc_ms = models.PositiveBigIntegerField(null=True, blank=True)
+    # Removes the column of the base class; the app does not use it.
+    last_login = None  # pyright: ignore[reportAssignmentType] - Django's way to drop a field
+
+    USERNAME_FIELD = "sign_in_name"
+
+    class Meta:
+        db_table = "parent_accounts"
+        constraints = (
+            _length("parent_account", "sign_in_name", 1, NAME_MAX_LENGTH),
+            _length("parent_account", "display_name", 1, NAME_MAX_LENGTH),
+            # Not `startswith`: that is LIKE, which ignores case in SQLite.
+            models.CheckConstraint(
+                condition=Exact(Left("password", len(ARGON2ID_PREFIX)), ARGON2ID_PREFIX),
+                name="parent_account_password_argon2id",
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"parent account {self.pk}"

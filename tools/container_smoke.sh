@@ -67,6 +67,9 @@ uid=$("$engine" exec "$container" id -u)
 has_app_state || fail "/data/db.sqlite3 has no app_state table"
 "$engine" exec "$container" python -c "from zoneinfo import ZoneInfo; ZoneInfo('Europe/Prague')" ||
   fail "the image has no time zone database"
+# Argon2 is a native library; hashing proves that it loads on this architecture.
+"$engine" exec "$container" env DJANGO_SETTINGS_MODULE=mfb.settings python -c "from django.contrib.auth.hashers import make_password; assert make_password('smoke-only').startswith('argon2\$argon2id\$')" ||
+  fail "the image cannot hash a password with Argon2id"
 
 # Leave a mark in the database to prove that the restart keeps it.
 "$engine" exec "$container" python -c "import sqlite3; db = sqlite3.connect('/data/db.sqlite3'); db.execute('CREATE TABLE smoke_mark (x)'); db.commit()"

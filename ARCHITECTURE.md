@@ -45,8 +45,11 @@ flowchart LR
 - `domain/` holds rules, formulas and the `Clock`. It is the only place money and time logic lives.
 - `persistence/` owns models and the gateway; it must not import `web`.
 - SQLite runs in WAL mode with foreign keys on, and transactions start with `BEGIN IMMEDIATE`
-  (DAT-016). `app_state` and `request_results` are local to the server: not part of the ledger or
-  of an export (DAT-017).
+  (DAT-016). `app_state`, `request_results` and `parent_accounts` are local to the server: not part
+  of the ledger or of an export (DAT-017, SPR-011).
+- `ParentAccount` is Django's user model ([ADR 0006](docs/adr/0006-own-parent-account-model-on-abstractbaseuser.md)).
+  Its row also counts failed sign-ins and holds the lock. Passwords are stored only as Argon2id
+  hashes; the database refuses anything else. Django's permission and group tables exist, unused.
 - The tick (`mfb/tick.py`) is a daemon thread of the one server process. It shares the gateway,
   built in `mfb/services.py`, and respects `isReady` (TIM-021). A second worker would run a second
   tick, so gunicorn keeps one worker, without `--preload`.

@@ -39,7 +39,7 @@ private infrastructure details appear here.
 |---|---|---|
 | Browser to server | Server sessions (HttpOnly, SameSite=Lax), CSRF on all writes, anonymous users see only sign-in (and setup while no parent account exists) | NFR2.3, section 6 |
 | Child view to write mode | Write mode 15 min after the last saved change or password, at most 60 min after the password; export, import, bank deletion need verification within 5 min | section 6 pt. 4 |
-| Sign-in | Argon2id, 10+ characters, persistent throttling (5 failures: 15 min, then 60 min) | section 6 pt. 2, 6 |
+| Sign-in | Argon2id only (a database constraint refuses other values), 10+ characters, persistent throttling (5 failures: 15 min, then 60 min) | section 6 pt. 2, 6 |
 | Repeated or forged submits | Signed one-time tokens, stored results, 30-day expiry | TIM-018 |
 | Concurrent writes | One gateway, one transaction per atomic range | DAT-016, DAT-017 |
 | Import | Limited ZIP profile, size and depth limits, SHA-256, full validation, confirmation, snapshot, atomic replace | SPR-001, SPR-025, SPR-026 |
