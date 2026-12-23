@@ -1,19 +1,24 @@
-"""Settings, profiles and envelopes in the database (DAT-016)."""
+"""Settings, profiles, envelopes and matching rules in the database (DAT-016)."""
 
 import uuid
+from typing import Any
+
+from django.db.models import Sum
 
 from domain.bank_store import (
     BankConfiguration,
     EnvelopeSettings,
     OpenRule,
     ProfileState,
-    TerminationReason,
 )
 from domain.errors import UnknownId
 from domain.interest import RatePeriod
+from domain.ledger import ItemType
+from domain.matching import MatchingRule as RuleState
+from domain.matching import MatchingTerms, TerminationReason
 from domain.schedule import NextCycle, Schedule
 from persistence import models
-from persistence.models import Envelope, MatchingRule, Profile
+from persistence.models import Envelope, Item, MatchingRule, Profile
 
 
 class BankStore:
@@ -127,12 +132,84 @@ class BankStore:
             return None
         return OpenRule(id=rule.matching_id, expires_at_utc_ms=rule.expires_at_utc_ms)
 
+    def matching_rule(self, matching_id: str) -> RuleState:
+        rule = MatchingRule.objects.filter(matching_id=matching_id).first()
+        if rule is None:
+            raise UnknownId(unknown_id=matching_id)
+        return _rule_state(rule)
+
+    def current_rule(self, envelope_id: str) -> RuleState | None:
+        rules = MatchingRule.objects.filter(envelope_id=envelope_id)
+        # The open one first: the clock may have been set back before it was created.
+        rule = (
+            rules.filter(termination_reason__isnull=True).first()
+            or rules.order_by("-created_at_utc_ms", "matching_id").first()
+        )
+        if rule is None:
+            # Raises for an unknown envelope.
+            self.envelope_settings(envelope_id)
+            return None
+        return _rule_state(rule)
+
+    def add_rule(
+        self,
+        envelope_id: str,
+        terms: MatchingTerms,
+        expires_at_utc_ms: int | None,
+        now_utc_ms: int,
+    ) -> str:
+        # Not left to the foreign key, which SQLite checks only at the end of the transaction.
+        self.envelope_settings(envelope_id)
+        return MatchingRule.objects.create(
+            matching_id=str(uuid.uuid4()),
+            envelope_id=envelope_id,
+            created_at_utc_ms=_integer(now_utc_ms),
+            **_rule_columns(terms, expires_at_utc_ms),
+        ).matching_id
+
+    def update_rule(
+        self, matching_id: str, terms: MatchingTerms, expires_at_utc_ms: int | None
+    ) -> None:
+        updated = MatchingRule.objects.filter(
+            matching_id=matching_id, termination_reason__isnull=True
+        ).update(**_rule_columns(terms, expires_at_utc_ms))
+        if not updated:
+            raise UnknownId(unknown_id=matching_id)
+
     def end_rule(self, matching_id: str, reason: TerminationReason, now_utc_ms: int) -> None:
         ended = MatchingRule.objects.filter(
             matching_id=matching_id, termination_reason__isnull=True
         ).update(termination_reason=reason.value, recognized_at_utc_ms=_integer_or_none(now_utc_ms))
         if not ended:
             raise UnknownId(unknown_id=matching_id)
+
+
+def _rule_state(rule: MatchingRule) -> RuleState:
+    bonuses = Item.objects.filter(matching_id=rule.matching_id, type=ItemType.MATCHING.value)
+    reason = rule.termination_reason
+    return RuleState(
+        id=rule.matching_id,
+        envelope_id=rule.envelope_id,
+        terms=MatchingTerms(
+            coefficient_hundredths=rule.coefficient_hundredths,
+            min_deposit_halers=rule.min_deposit_halers,
+            budget_halers=rule.total_budget_halers,
+            expires_date=rule.expires_date,
+        ),
+        expires_at_utc_ms=rule.expires_at_utc_ms,
+        drawn_halers=bonuses.aggregate(drawn=Sum("balance_delta_halers", default=0))["drawn"],
+        termination_reason=None if reason is None else TerminationReason(reason),
+    )
+
+
+def _rule_columns(terms: MatchingTerms, expires_at_utc_ms: int | None) -> dict[str, Any]:
+    return {
+        "coefficient_hundredths": _integer(terms.coefficient_hundredths),
+        "min_deposit_halers": _integer(terms.min_deposit_halers),
+        "total_budget_halers": _integer_or_none(terms.budget_halers),
+        "expires_date": terms.expires_date,
+        "expires_at_utc_ms": _integer_or_none(expires_at_utc_ms),
+    }
 
 
 def _integer(value: int) -> int:

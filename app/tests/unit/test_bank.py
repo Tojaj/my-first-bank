@@ -12,7 +12,6 @@ from domain.bank_store import (
     EnvelopeSettings,
     OpenRule,
     ProfileState,
-    TerminationReason,
 )
 from domain.errors import (
     AmountOutOfRangeError,
@@ -30,6 +29,7 @@ from domain.errors import (
 )
 from domain.gateway import Change, Plan, WriteContext
 from domain.ledger import EnvelopeState, PostedOperation
+from domain.matching import MatchingRule, MatchingTerms, TerminationReason
 from domain.requests import FormKind
 
 LEGO = EnvelopeSettings("Lego", "Castle", 50_000)
@@ -100,6 +100,26 @@ class FakeBank:
 
     def open_rule(self, envelope_id: str) -> OpenRule | None:
         return self.rules.get(envelope_id)
+
+    def matching_rule(self, matching_id: str) -> MatchingRule:
+        raise NotImplementedError
+
+    def current_rule(self, envelope_id: str) -> MatchingRule | None:
+        raise NotImplementedError
+
+    def add_rule(
+        self,
+        envelope_id: str,
+        terms: MatchingTerms,
+        expires_at_utc_ms: int | None,
+        now_utc_ms: int,
+    ) -> str:
+        raise NotImplementedError
+
+    def update_rule(
+        self, matching_id: str, terms: MatchingTerms, expires_at_utc_ms: int | None
+    ) -> None:
+        raise NotImplementedError
 
     def end_rule(self, matching_id: str, reason: TerminationReason, now_utc_ms: int) -> None:
         self.rules = {e: rule for e, rule in self.rules.items() if rule.id != matching_id}

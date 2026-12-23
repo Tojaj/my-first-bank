@@ -6,13 +6,13 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from domain.bank_store import TerminationReason
 from domain.errors import AmountOutOfRangeError, CoefficientOutOfRange, LedgerInconsistent
 from domain.ledger import MatchingReason
 from domain.matching import (
     MatchingOutcome,
     MatchingRule,
     MatchingTerms,
+    TerminationReason,
     assess_deposit,
     check_terms,
 )

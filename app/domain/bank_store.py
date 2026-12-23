@@ -1,11 +1,11 @@
-"""Settings, profiles and envelopes as the domain services read and store them."""
+"""Settings, profiles, envelopes and matching rules as the domain services read and store them."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import Protocol
 
 from domain.interest import RatePeriod
+from domain.matching import MatchingRule, MatchingTerms, TerminationReason
 from domain.schedule import NextCycle, Schedule
 
 
@@ -38,16 +38,6 @@ class EnvelopeSettings:
     description: str = ""
     # None: no goal; never 0 (OPR-023).
     goal_halers: int | None = None
-
-
-class TerminationReason(StrEnum):
-    """Why a matching rule ended for good (OPR-019); values as in the backup format."""
-
-    DISABLED_BY_PARENT = "disabledByParent"
-    ARCHIVED_ENVELOPE = "disabledArchivedEnvelope"
-    ARCHIVED_PROFILE = "disabledArchivedProfile"
-    EXPIRED = "expired"
-    EXHAUSTED = "exhausted"
 
 
 @dataclass(frozen=True)
@@ -107,6 +97,28 @@ class BankStore(Protocol):
 
     def open_rule(self, envelope_id: str) -> OpenRule | None:
         """Return the only rule of the envelope without a recorded end, if there is one."""
+        ...
+
+    def matching_rule(self, matching_id: str) -> MatchingRule: ...
+
+    def current_rule(self, envelope_id: str) -> MatchingRule | None:
+        """Return the open rule of the envelope, otherwise the one created last, if any."""
+        ...
+
+    def add_rule(
+        self,
+        envelope_id: str,
+        terms: MatchingTerms,
+        expires_at_utc_ms: int | None,
+        now_utc_ms: int,
+    ) -> str:
+        """Return the ID of the new rule. The envelope must have no open one (OPR-021)."""
+        ...
+
+    def update_rule(
+        self, matching_id: str, terms: MatchingTerms, expires_at_utc_ms: int | None
+    ) -> None:
+        """Change an open rule. A rule that has ended is unknown here (OPR-019)."""
         ...
 
     def end_rule(self, matching_id: str, reason: TerminationReason, now_utc_ms: int) -> None:
