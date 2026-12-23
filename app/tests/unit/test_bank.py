@@ -119,6 +119,9 @@ class FakeBank:
     def item_envelope_id(self, item_id: str) -> str:
         raise NotImplementedError
 
+    def settle_due_cycles(self) -> None:
+        raise NotImplementedError
+
     def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation:
         raise NotImplementedError
 

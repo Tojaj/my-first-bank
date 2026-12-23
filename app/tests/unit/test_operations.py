@@ -61,6 +61,9 @@ class FakeLedger:
             raise UnknownId(unknown_id=item_id)
         return self.item_envelopes[item_id]
 
+    def settle_due_cycles(self) -> None:
+        raise NotImplementedError
+
     def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation:
         self.requests.append((kind, token))
         # The operations need no bank store.

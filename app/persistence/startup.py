@@ -48,32 +48,37 @@ def startup_check_passed() -> bool:
     return _passed_in_this_process
 
 
-def run_startup_check() -> StartupResult:
-    """Check the ledger and set `is_ready` to the outcome; bank data is only read.
+def run_startup_check(settle: Callable[[], None] | None = None) -> StartupResult:
+    """Check the ledger and set `is_ready` to the outcome; the check only reads bank data.
 
-    A database error is logged, not raised, so that the server can start and show the state.
+    `settle` settles due cycles. It runs only after a passed check and before `is_ready` is set
+    (DAT-017 point 3). A database error is logged, not raised, so that the server can start and
+    show the state.
     """
     global _passed_in_this_process
     _passed_in_this_process = False
-    result = _check_and_store()
+    result = _check_and_store(settle)
     _passed_in_this_process = result.status is StartupStatus.PASSED
     return result
 
 
-def _check_and_store() -> StartupResult:
+def _check_and_store(settle: Callable[[], None] | None) -> StartupResult:
     findings: list[Finding] = []
     try:
         ensure_app_state()
         # Committed before the checks: if the process dies during them, writes stay blocked.
         AppState.objects.update(is_ready=False)
         AppState.objects.update(schema_version=_last_migration())
-        # One transaction, so that `is_ready` is true only for the very data that passed.
+        # One transaction, so that all checks see the same data.
         with transaction.atomic(durable=True):
             for name, find in _CHECKS:
                 if ids := tuple(find()):
                     findings.append(Finding(name, ids))
-            if not findings:
-                AppState.objects.update(is_ready=True)
+        if not findings:
+            # Outside that transaction, because each cycle is stored in one of its own.
+            if settle is not None:
+                _settle(settle)
+            AppState.objects.update(is_ready=True)
     except Error:
         logger.exception("Startup check did not finish; writes stay blocked")
         # Damage found before the error stays proven.
@@ -84,6 +89,15 @@ def _check_and_store() -> StartupResult:
     for finding in findings:
         logger.error("Startup check %s failed: %s", finding.check, ", ".join(finding.ids))
     return StartupResult(StartupStatus.INCONSISTENT, tuple(findings))
+
+
+def _settle(settle: Callable[[], None]) -> None:
+    try:
+        settle()
+    except Exception:
+        # The check passed, so writes are safe: each settles due cycles first, and the tick
+        # tries again. Without `is_ready` both would be blocked until the next restart.
+        logger.exception("Settlement at start failed; the next tick or write tries again")
 
 
 def _last_migration() -> str:

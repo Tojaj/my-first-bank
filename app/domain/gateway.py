@@ -38,9 +38,16 @@ class WriteGateway(Protocol):
 
     def execute_change(self, kind: FormKind, token: str, change: Change) -> dict[str, Any]: ...
 
+    def settle_due_cycles(self) -> None:
+        """Settle every due cycle without any other write (TIM-002).
+
+        Raises `BankNotReady` and whatever the settlement raises; cycles already settled stay.
+        """
+        ...
+
 
 class DueCycleSettler(Protocol):
-    """Settles interest cycles before a write (TIM-002)."""
+    """Settles due interest cycles (TIM-002)."""
 
     def settle_due(self, now_utc_ms: int) -> None:
         """Settle every cycle scheduled at or before `now_utc_ms`, or raise.

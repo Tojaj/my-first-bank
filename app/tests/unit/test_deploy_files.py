@@ -70,6 +70,9 @@ def test_single_worker_gunicorn_server():
     assert argv[0] == "gunicorn"
     assert argv[argv.index("--workers") + 1] == "1"
     assert argv[argv.index("--threads") + 1] == "1"
+    # A second worker would run a second tick, and with --preload the tick thread would start
+    # in the master process and not exist in the worker (TIM-021).
+    assert "--preload" not in argv
     assert argv[-1] == "mfb.wsgi:application"
 
 
