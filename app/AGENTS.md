@@ -14,6 +14,7 @@ Local rules for `app/`; general rules are in `../AGENTS.md`. Commands run from t
 
 Read time only through an injected `domain.clock.Clock` (`now_utc_ms()` returns int UTC ms).
 Tests use `FakeClock`. Never call `time.time`, `datetime.now` or similar in `domain/`.
+The zone database (`zoneinfo`) may be read there: it is constant data, not the clock.
 
 ## Tests
 
