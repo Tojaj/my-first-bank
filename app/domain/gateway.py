@@ -30,8 +30,8 @@ class WriteGateway(Protocol):
 
     A repeated token returns the stored result; the plan or change is then not called. Any
     exception means that nothing of this request was stored and its token can be used again.
-    Raises `BankNotReady`, `InvalidRequestToken`, `SettlementPending` and whatever the command
-    raises.
+    Raises `BankNotReady`, `InvalidRequestToken`, whatever the settlement raises
+    (`LedgerInconsistent`) and whatever the command raises.
     """
 
     def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation: ...

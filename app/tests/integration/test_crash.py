@@ -24,7 +24,7 @@ from domain.requests import FormKind
 from persistence.gateway import DomainWriteGateway
 from persistence.ledger import LedgerStore
 from persistence.request_tokens import issue_token
-from persistence.settlement import BlockingSettler
+from persistence.settlement import InterestSettler
 from persistence.startup import StartupStatus, run_startup_check
 from tests.integration.test_models import make_configuration
 
@@ -40,7 +40,7 @@ CRASHED = 42
 def _start() -> tuple[FakeClock, DomainWriteGateway]:
     clock = FakeClock(NOW)
     assert run_startup_check().status is StartupStatus.PASSED
-    return clock, DomainWriteGateway(clock, BlockingSettler())
+    return clock, DomainWriteGateway(clock, InterestSettler())
 
 
 def prepare() -> None:

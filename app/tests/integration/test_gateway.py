@@ -1,5 +1,6 @@
 """The serialized write path (issue #40)."""
 
+import datetime
 import threading
 from collections.abc import Callable
 from typing import Any
@@ -12,7 +13,7 @@ from domain.errors import (
     BankNotReady,
     InsufficientFunds,
     InvalidRequestToken,
-    SettlementPending,
+    LedgerInconsistent,
 )
 from domain.gateway import Change, Plan, WriteContext, WriteGateway
 from domain.ledger import ItemType, PlannedItem
@@ -21,9 +22,16 @@ from persistence import gateway as gateway_module
 from persistence import startup
 from persistence.gateway import DomainWriteGateway
 from persistence.ledger import LedgerStore
-from persistence.models import AppState, Item, Operation, Profile, RequestResult
+from persistence.models import (
+    AppState,
+    CompletedCycle,
+    Item,
+    Operation,
+    Profile,
+    RequestResult,
+)
 from persistence.request_tokens import issue_token
-from persistence.settlement import BlockingSettler
+from persistence.settlement import InterestSettler
 from tests.integration.test_models import (
     CYCLE_MS,
     make_configuration,
@@ -47,7 +55,7 @@ def gateway(db: None, clock: FakeClock, monkeypatch: pytest.MonkeyPatch) -> Writ
     # Restores the flag after the test, so that no other test finds a passed check.
     monkeypatch.setattr(startup, "_passed_in_this_process", False)
     startup.run_startup_check()
-    return DomainWriteGateway(clock, BlockingSettler())
+    return DomainWriteGateway(clock, InterestSettler())
 
 
 def deposit(envelope_id: str, halers: int = 100) -> Plan:
@@ -273,10 +281,20 @@ def test_opr_028_failed_change_stores_nothing(gateway: WriteGateway, clock: Fake
 
 
 @pytest.mark.parametrize("late_ms", [0, 1])
-def test_tim_002_due_cycle_blocks_write(gateway: WriteGateway, clock: FakeClock, late_ms: int):
-    make_configuration(next_cycle_scheduled_for=CYCLE_MS)
+def test_tim_002_due_cycle_is_settled_first(gateway: WriteGateway, clock: FakeClock, late_ms: int):
+    make_configuration(
+        next_cycle_scheduled_for=CYCLE_MS,
+        # The Sunday before that instant, so that the following cycle comes after it.
+        next_cycle_requested_local_date=datetime.date(2027, 1, 10),
+    )
     clock.set(CYCLE_MS + late_ms)
-    assert_both_refused(gateway, clock, SettlementPending)
+
+    def change(context: WriteContext) -> dict[str, Any]:
+        return {"settled": list(CompletedCycle.objects.values_list("cycle_id", flat=True))}
+
+    token = issue_token(FormKind.CREATE_PROFILE, clock)
+    result = gateway.execute_change(FormKind.CREATE_PROFILE, token, change)
+    assert result == {"settled": [str(CYCLE_MS)]}
 
 
 def test_tim_002_cycle_due_in_1_ms_does_not_block(gateway: WriteGateway, clock: FakeClock):
@@ -292,7 +310,16 @@ def test_dat_010_replay_works_while_a_cycle_is_due(gateway: WriteGateway, clock:
     token = issue_token(FormKind.DEPOSIT, clock)
     first = gateway.execute_operation(FormKind.DEPOSIT, token, deposit(make_envelope().id))
     clock.advance(1)
-    assert gateway.execute_operation(FormKind.DEPOSIT, token, never) == first
+
+    class Failing:
+        def settle_due(self, now_utc_ms: int) -> None:
+            raise LedgerInconsistent
+
+    failing = DomainWriteGateway(clock, Failing())
+    assert failing.execute_operation(FormKind.DEPOSIT, token, never) == first
+    # Any other write is refused.
+    with pytest.raises(LedgerInconsistent):
+        failing.execute_operation(FormKind.DEPOSIT, issue_token(FormKind.DEPOSIT, clock), never)
 
 
 def test_tim_002_settled_cycles_survive_a_rejected_write(gateway: Any, clock: FakeClock):
@@ -353,7 +380,7 @@ def test_dat_017_writes_are_serialized(gateway: WriteGateway, clock: FakeClock):
     inside = 0
     overlaps: list[int] = []
 
-    class Watching(BlockingSettler):
+    class Watching:
         """Runs outside a transaction, so only the gateway's lock keeps the threads apart."""
 
         def settle_due(self, now_utc_ms: int) -> None:
