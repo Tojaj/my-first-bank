@@ -2,6 +2,8 @@
 
 from urllib.parse import urlsplit
 
+from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpRequest, HttpResponse
@@ -11,11 +13,17 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext, ngettext
 from django.views.decorators.http import require_POST
 
-from domain.errors import SignInLocked, WrongCredentials
+from domain.errors import AccountsExist, DomainError, SignInLocked, WrongCredentials
 from mfb import services
 from web import session
 from web.decorators import allowed_in_child_view
-from web.forms import SignInForm, UnlockForm
+from web.forms import (
+    ChangePasswordForm,
+    NewAccountForm,
+    SetupCodeForm,
+    SignInForm,
+    UnlockForm,
+)
 
 
 @login_not_required
@@ -30,7 +38,33 @@ def home(request: HttpRequest) -> HttpResponse:
 
 @login_not_required
 @allowed_in_child_view
+def setup(request: HttpRequest) -> HttpResponse:
+    """Create the first parent account; closed for good once there is one."""
+    if services.accounts.has_accounts():
+        return redirect("sign-in")
+    form = NewAccountForm(request.POST or None)
+    code_form = SetupCodeForm(request.POST or None) if settings.SETUP_CODE else None
+    if code_form is not None and not code_form.is_valid():
+        # Keeps the names, but says nothing about them without the right code.
+        form = NewAccountForm(initial=request.POST.dict())
+    elif form.is_valid():
+        try:
+            account = services.accounts.create_first(*form.values())
+        except AccountsExist:
+            return redirect("sign-in")
+        except DomainError as error:
+            form.refuse(error)
+        else:
+            session.start_session(request, account)
+            return redirect("home")
+    return render(request, "web/setup.html", {"form": form, "code_form": code_form})
+
+
+@login_not_required
+@allowed_in_child_view
 def sign_in(request: HttpRequest) -> HttpResponse:
+    if not services.accounts.has_accounts():
+        return redirect("setup")
     form = SignInForm(request.POST or None)
     error = None
     if form.is_valid():
@@ -81,6 +115,47 @@ def unlock(request: HttpRequest) -> HttpResponse:
     # Only a refused request brings `next`; the button on the home page does not.
     context = {"form": form, "error": error, "refused": "next" in request.GET}
     return render(request, "web/unlock.html", context)
+
+
+def new_account(request: HttpRequest) -> HttpResponse:
+    form = NewAccountForm(request.POST or None)
+    if form.is_valid():
+        try:
+            account = services.accounts.create(*form.values())
+        except DomainError as error:
+            form.refuse(error)
+        else:
+            message = gettext("%(name)s can sign in now.") % {"name": account.display_name}
+            messages.success(request, message)
+            return session.saved(request, reverse("home"))
+    return render(request, "web/new_account.html", {"form": form})
+
+
+def change_password(request: HttpRequest) -> HttpResponse:
+    """Only for the account of the signed-in parent."""
+    form = ChangePasswordForm(request.POST or None)
+    error = None
+    if form.is_valid():
+        try:
+            account = services.accounts.change_password(
+                request.user.pk,  # pyright: ignore[reportArgumentType] - a stored account
+                form.cleaned_data["current_password"],
+                form.cleaned_data["new_password"],
+                form.cleaned_data["confirmation"],
+            )
+        except WrongCredentials:
+            form.add_error("current_password", gettext("The current password is wrong."))
+        except SignInLocked as locked:
+            error = _locked_message(locked)
+        except DomainError as refused:
+            form.refuse(refused)
+        else:
+            # The current password was just verified. This also keeps the session valid, which
+            # Django ties to the password hash; every other session of the account ends.
+            session.unlock(request, account)
+            messages.success(request, gettext("The password was changed."))
+            return session.saved(request, reverse("home"))
+    return render(request, "web/change_password.html", {"form": form, "error": error})
 
 
 def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:

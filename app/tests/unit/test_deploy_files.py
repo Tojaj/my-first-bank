@@ -121,6 +121,7 @@ def test_env_example_lists_variables_without_values():
     }
     assert assignments.get("MFB_SECRET_KEY") == ""
     assert assignments.get("MFB_ALLOWED_HOSTS") == ""
+    assert assignments.get("MFB_SETUP_CODE") == ""
     assert assignments.get("MFB_DEBUG") == "0"
 
 

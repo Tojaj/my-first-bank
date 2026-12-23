@@ -147,6 +147,19 @@ def test_section_6_3_absolute_maximum(client: Client, sign_in: SignIn, clock: Fa
     assert not Session.objects.exists()
 
 
+def test_section_6_3_unlocking_does_not_extend_the_session(
+    client: Client, sign_in: SignIn, clock: FakeClock
+):
+    sign_in()
+    clock.set(T + 89 * DAY)
+    unlocked: Any = client.post("/unlock", {"password": PASSWORD})
+    assert unlocked.status_code == 302
+    clock.set(T + 90 * DAY - 1)
+    assert is_signed_in(client)
+    clock.advance(1)
+    assert not is_signed_in(client)
+
+
 def test_section_6_3_sign_out(client: Client, sign_in: SignIn):
     sign_in()
     old = cookie(client)

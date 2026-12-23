@@ -16,12 +16,16 @@ if not SECRET_KEY:
         "MFB_SECRET_KEY is required. Set it, or set MFB_DEBUG=1 for local development."
     )
 
+# Asked for on the setup page if set (section 6 point 10).
+SETUP_CODE = os.environ.get("MFB_SETUP_CODE", "").strip()
+
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("MFB_ALLOWED_HOSTS", "").split(",") if h.strip()]
 
 # `persistence` comes before django.contrib.auth, so that our management commands win over
 # Django's of the same name.
 INSTALLED_APPS = [
     "django.contrib.sessions",
+    "django.contrib.messages",
     "django.contrib.staticfiles",
     "persistence.apps.PersistenceConfig",
     "web.apps.WebConfig",
@@ -48,6 +52,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     # Every write needs write mode unless its view is marked `allowed_in_child_view`.
     "web.middleware.WriteModeGuard",
+    "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -62,6 +67,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "django.contrib.messages.context_processors.messages",
                 "web.context_processors.write_mode",
             ],
         },
@@ -108,4 +114,6 @@ SESSION_COOKIE_AGE = 30 * 24 * 60 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
+# Messages after a saved change. In the session, so that no other cookie carries names.
+MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
 CSRF_FAILURE_VIEW = "web.views.csrf_failure"

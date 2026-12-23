@@ -1,27 +1,147 @@
+from typing import Any
+
 from django import forms
+from django.conf import settings
+from django.utils.crypto import constant_time_compare
 from django.utils.translation import gettext_lazy as _
 
+from domain.access import PASSWORD_MIN_LENGTH, clean_sign_in_name
+from domain.errors import (
+    CommonPassword,
+    ControlCharacterError,
+    DomainError,
+    PasswordMismatch,
+    PasswordTooShort,
+    SignInNameTaken,
+    TextLengthError,
+)
+from domain.text import NAME_MAX_LENGTH, clean_name
 
-def _current_password(*, autofocus: bool = False) -> forms.CharField:
+_CONTROL_CHARACTER = _("Remove the tab, line break or other control character.")
+
+
+def _sign_in_name(*, strip: bool = True) -> forms.CharField:
     return forms.CharField(
-        label=_("Password"),
-        strip=False,
-        # Never renders the submitted value.
-        widget=forms.PasswordInput(
-            attrs={"autocomplete": "current-password", "autofocus": autofocus}
-        ),
-    )
-
-
-class SignInForm(forms.Form):
-    sign_in_name = forms.CharField(
         label=_("Sign-in name"),
+        strip=strip,
         widget=forms.TextInput(
             attrs={"autocomplete": "username", "autocapitalize": "none", "autofocus": True}
         ),
     )
-    password = _current_password()
+
+
+def _password(autocomplete: str, *, autofocus: bool = False, **options: Any) -> forms.CharField:
+    return forms.CharField(
+        strip=False,
+        # Never renders the submitted value.
+        widget=forms.PasswordInput(attrs={"autocomplete": autocomplete, "autofocus": autofocus}),
+        **options,
+    )
+
+
+class SignInForm(forms.Form):
+    sign_in_name = _sign_in_name()
+    password = _password("current-password", label=_("Password"))
 
 
 class UnlockForm(forms.Form):
-    password = _current_password(autofocus=True)
+    password = _password("current-password", label=_("Password"), autofocus=True)
+
+
+class SetupCodeForm(forms.Form):
+    """The code that the operator set for creating the first account (section 6 point 10)."""
+
+    setup_code = forms.CharField(
+        label=_("Setup code"),
+        help_text=_("The value of MFB_SETUP_CODE on the server."),
+        widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
+    )
+
+    def clean_setup_code(self) -> str:
+        code = self.cleaned_data["setup_code"]
+        if not constant_time_compare(code, settings.SETUP_CODE):
+            raise forms.ValidationError(_("The setup code is wrong."))
+        return code
+
+
+class _NewPasswordForm(forms.Form):
+    new_password = _password(
+        "new-password",
+        label=_("New password"),
+        help_text=_("At least %(minimum)d characters.") % {"minimum": PASSWORD_MIN_LENGTH},
+    )
+    confirmation = _password("new-password", label=_("New password again"))
+
+    def refuse(self, error: DomainError) -> None:
+        """Show why the service refused the submitted values, at the field to correct."""
+        match error:
+            case PasswordMismatch():
+                self.add_error("confirmation", _("The two passwords differ. Enter both again."))
+            case PasswordTooShort():
+                message = _("The password is too short. Use at least %(minimum)d characters.")
+                self.add_error("new_password", message % {"minimum": error.minimum})
+            case CommonPassword():
+                message = _("This password is too common and easy to guess. Choose another one.")
+                self.add_error("new_password", message)
+            case ControlCharacterError():
+                # Names cannot cause it here: their fields were checked before.
+                self.add_error("new_password", _CONTROL_CHARACTER)
+            case _:
+                raise error
+
+
+class NewAccountForm(_NewPasswordForm):
+    field_order = ("sign_in_name", "display_name", "new_password", "confirmation")
+
+    # Not stripped, so that the domain rules see what was typed.
+    sign_in_name = _sign_in_name(strip=False)
+    display_name = forms.CharField(
+        label=_("Displayed name"),
+        strip=False,
+        widget=forms.TextInput(attrs={"autocomplete": "name"}),
+    )
+
+    def values(self) -> tuple[str, str, str, str]:
+        """The arguments of `ParentAccounts.create` and `create_first`."""
+        data = self.cleaned_data
+        return (
+            data["sign_in_name"],
+            data["display_name"],
+            data["new_password"],
+            data["confirmation"],
+        )
+
+    def clean_sign_in_name(self) -> str:
+        name = self.cleaned_data["sign_in_name"]
+        try:
+            return clean_sign_in_name(name)
+        except (ControlCharacterError, TextLengthError) as error:
+            raise _name_error(error) from None
+
+    def clean_display_name(self) -> str:
+        name = self.cleaned_data["display_name"]
+        try:
+            return clean_name(name)
+        except (ControlCharacterError, TextLengthError) as error:
+            raise _name_error(error) from None
+
+    def refuse(self, error: DomainError) -> None:
+        if isinstance(error, SignInNameTaken):
+            message = _("An account with this sign-in name already exists. Choose another name.")
+            self.add_error("sign_in_name", message)
+        else:
+            super().refuse(error)
+
+
+class ChangePasswordForm(_NewPasswordForm):
+    field_order = ("current_password", "new_password", "confirmation")
+
+    current_password = _password("current-password", label=_("Current password"), autofocus=True)
+
+
+def _name_error(error: ControlCharacterError | TextLengthError) -> forms.ValidationError:
+    if isinstance(error, ControlCharacterError):
+        return forms.ValidationError(_CONTROL_CHARACTER)
+    return forms.ValidationError(
+        _("Use 1 to %(maximum)d characters.") % {"maximum": NAME_MAX_LENGTH}
+    )

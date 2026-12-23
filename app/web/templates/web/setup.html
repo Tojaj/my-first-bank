@@ -1,0 +1,14 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Create the first parent account" %}{% endblock %}
+{% block heading %}{% translate "Create the first parent account" %}{% endblock %}
+{% block content %}
+<p>{% translate "Parents sign in with this account. You can add another parent later." %}</p>
+{% if form.errors or code_form.errors %}<p role="alert">{% translate "Nothing was saved. Correct the marked fields and enter the passwords again." %}</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {% if code_form %}{{ code_form.as_p }}{% endif %}
+  {{ form.as_p }}
+  <button type="submit">{% translate "Create the account" %}</button>
+</form>
+{% endblock %}
