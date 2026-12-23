@@ -91,6 +91,16 @@ def lock_of(account: ParentAccount) -> tuple[int, int | None]:
     return account.failed_attempts, account.locked_until_utc_ms
 
 
+def everything_but_accounts() -> dict[str, list[dict[str, Any]]]:
+    """All rows of all our tables except the accounts."""
+    models = apps.get_app_config("persistence").get_models()
+    return {
+        model.__name__: list(model.objects.order_by("pk").values())
+        for model in models
+        if model is not ParentAccount
+    }
+
+
 def in_threads(count: int, work: Callable[[int], object]) -> list[object]:
     """What `work` returned or raised in each of `count` threads that start together."""
     start = threading.Barrier(count)
@@ -383,15 +393,7 @@ def test_section_6_1_accounts_do_not_touch_the_bank(accounts: ParentAccounts):
     make_configuration()
     assert not AppState.objects.get().is_ready
 
-    def everything_else() -> dict[str, list[dict[str, Any]]]:
-        models = apps.get_app_config("persistence").get_models()
-        return {
-            model.__name__: list(model.objects.order_by("pk").values())
-            for model in models
-            if model is not ParentAccount
-        }
-
-    before = everything_else()
+    before = everything_but_accounts()
     assert before["AppState"]
     assert before["BankConfiguration"]
     eva = accounts.create_first("eva", "Eva", PASSWORD, PASSWORD)
@@ -399,7 +401,7 @@ def test_section_6_1_accounts_do_not_touch_the_bank(accounts: ParentAccounts):
     accounts.change_password(eva.pk, PASSWORD, NEW_PASSWORD, NEW_PASSWORD)
     accounts.reset_password("petr", NEW_PASSWORD, NEW_PASSWORD)
     fail(accounts, 1)
-    assert everything_else() == before
+    assert everything_but_accounts() == before
 
 
 def test_section_6_2_passwords_stay_out_of_errors_and_logs(
