@@ -2,6 +2,8 @@
 
 import ast
 import re
+import runpy
+import shutil
 import tomllib
 from pathlib import Path
 
@@ -45,6 +47,17 @@ def test_every_unit_test_of_the_domain_is_selected_for_mutation_runs():
     ]
     assert domain_tests
     assert sorted(selected) == domain_tests
+
+
+def test_the_spec_fixtures_are_found_from_the_copy_that_mutmut_makes(tmp_path: Path):
+    """mutmut runs the tests from app/mutants/, one level deeper than app/."""
+    fixtures = tmp_path / "web-spec" / "schema" / "fixtures"
+    fixtures.mkdir(parents=True)
+    conftest = tmp_path / "app" / "mutants" / "tests" / "conftest.py"
+    conftest.parent.mkdir(parents=True)
+    shutil.copy(APP / "tests" / "conftest.py", conftest)
+
+    assert runpy.run_path(str(conftest))["FIXTURES"] == fixtures
 
 
 def test_mutation_output_is_ignored_by_git():
