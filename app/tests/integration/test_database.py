@@ -52,13 +52,21 @@ def test_no_default_user_table():
 
 
 def _all_rows() -> dict[str, list[tuple[Any, ...]]]:
-    """Every row of the bank and of the server-local tables, read without the models."""
+    """Every row of the bank and of the server-local tables, read without the models.
+
+    Without the marker of the interest banner, which migration 0006 adds; it has its own test.
+    """
     rows = {}
     with connection.cursor() as cursor:
         for model in (*BANK_TABLES, AppState, RequestResult):
             table = model._meta.db_table
             cursor.execute(f"SELECT * FROM {table} ORDER BY 1")  # noqa: S608 - our own tables
-            rows[table] = cursor.fetchall()
+            keep = [
+                i
+                for i, column in enumerate(cursor.description)
+                if column[0] != "closed_cycle_utc_ms"
+            ]
+            rows[table] = [tuple(row[i] for i in keep) for row in cursor.fetchall()]
     return rows
 
 
@@ -145,3 +153,32 @@ def test_dat_017_token_key_migration_keeps_the_bank(
     assert before["app_state"]
     assert run_startup_check().status is StartupStatus.PASSED
     bank.bonus(bank.savings, 1)
+
+
+@pytest.fixture
+def migrate_back_to_0005(transactional_db: None) -> Iterator[Callable[[], None]]:
+    def migrate_back() -> None:
+        call_command("migrate", "persistence", "0005", verbosity=0)
+
+    yield migrate_back
+    call_command("migrate", verbosity=0)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("weeks", [0, 2])
+def test_section_7_3_migration_of_an_existing_bank(
+    weeks: int,
+    migrate_back_to_0005: Callable[[], None],
+    activated_gateway: WriteGateway,
+    activated_bank: FakeClock,
+):
+    bank = Bank(activated_gateway, activated_bank)
+    bank.bonus(bank.savings, 100_000)
+    if weeks:
+        bank.settle(SUNDAY + (weeks - 1) * WEEK)
+    migrate_back_to_0005()
+    before = _all_rows()
+    call_command("migrate", verbosity=0)
+    assert _all_rows() == before
+    latest = SUNDAY + (weeks - 1) * WEEK if weeks else None
+    assert AppState.objects.get().closed_cycle_utc_ms == latest

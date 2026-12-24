@@ -13,6 +13,7 @@ import pytest
 from django.db import IntegrityError, connection
 
 from domain.backup import BankData
+from domain.backup_json import write_bank
 from domain.clock import FakeClock
 from domain.errors import BankNotActivated, BankNotReady, InvalidRequestToken, SummaryChanged
 from domain.requests import FormKind
@@ -28,6 +29,7 @@ from persistence.models import (
     ParentAccount,
     RequestResult,
 )
+from persistence.overview import BankOverview
 from persistence.request_tokens import issue_token
 from persistence.settlement import InterestSettler
 from persistence.startup import StartupStatus
@@ -155,6 +157,39 @@ def test_spr_001_replaces_everything(bank: Bank, replace: Any, snapshots: Path, 
     assert AppState.objects.get().is_ready
     (name,) = snapshot_files(snapshots)
     assert len(query(snapshots / name, "SELECT * FROM items")) == len(before["items"])
+
+
+def test_section_7_3_import_announces_only_later_interest(bank: Bank, replace: Any):
+    AppState.objects.update(closed_cycle_utc_ms=SUNDAY + WEEK)
+    bank.clock.set(SUNDAY + WEEK + 5)
+    replace()
+    # The cycle that was due is settled right after the import, so it is still announced.
+    assert CompletedCycle.objects.filter(scheduled_for=SUNDAY + WEEK).exists()
+    assert AppState.objects.get().closed_cycle_utc_ms == SUNDAY
+    news = BankOverview(bank.clock).new_interest()
+    assert news is not None
+    assert (news.weeks, news.last_cycle_utc_ms) == (1, SUNDAY + WEEK)
+
+
+def test_section_7_3_failed_import_keeps_the_marker(
+    bank: Bank, replace: Any, monkeypatch: pytest.MonkeyPatch
+):
+    AppState.objects.update(closed_cycle_utc_ms=SUNDAY + WEEK)
+
+    def fail() -> None:
+        raise IntegrityError
+
+    monkeypatch.setattr(gateway_module, "withdraw_all_tokens", fail)
+    with pytest.raises(IntegrityError):
+        replace()
+    assert AppState.objects.get().closed_cycle_utc_ms == SUNDAY + WEEK
+
+
+def test_spr_022_marker_is_not_in_the_backup(gateway: DomainWriteGateway, bank: Bank):
+    before = write_bank(gateway.capture_bank())
+    gateway.close_interest_banner(SUNDAY + WEEK)
+    assert AppState.objects.get().closed_cycle_utc_ms == SUNDAY + WEEK
+    assert write_bank(gateway.capture_bank()) == before
 
 
 def test_spr_001_writes_work_after_the_import(bank: Bank, replace: Any):

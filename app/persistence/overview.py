@@ -10,6 +10,7 @@ from typing import Any
 
 from django.db import Error as DatabaseError
 from django.db.models import Max, Q, QuerySet, Subquery, Sum
+from django.db.models.functions import Coalesce
 
 from domain.bank_store import BankConfiguration
 from domain.clock import Clock
@@ -209,6 +210,21 @@ class BankState:
         )
 
 
+@dataclass(frozen=True)
+class NewInterest:
+    """The interest that nobody has confirmed yet, for one banner (section 7 point 3)."""
+
+    halers: int
+    # Weeks that paid interest; the others are not worth a mention.
+    weeks: int
+    # Planned instant of the last cycle included here; closing the banner sends it back.
+    last_cycle_utc_ms: int
+    # Some of it was reduced by the balance limit (TIM-023).
+    limited: bool
+    # The ID and name of each child that got some of it, sorted by name.
+    children: tuple[tuple[str, str], ...]
+
+
 class BankUnreadable(Exception):
     """The stored data are so damaged that they cannot be shown (DAT-014 point 6).
 
@@ -282,6 +298,34 @@ class BankOverview:
         if limited := _limited_envelopes():
             return BankState(BankCondition.INTEREST_LIMITED, limited=limited)
         return None
+
+    def new_interest(self, child_id: str | None = None) -> NewInterest | None:
+        """The interest since the last closed banner, of one child or of all; None if there is none.
+
+        One query, so that closing the banner covers exactly what it showed.
+        """
+        closed = AppState.objects.values("closed_cycle_utc_ms")[:1]
+        found = CompletedCycleRow.objects.filter(
+            cycle__scheduled_for__gt=Coalesce(Subquery(closed), 0)
+        )
+        if child_id is not None:
+            found = found.filter(child_id=child_id)
+        rows = list(
+            found.values_list("cycle__scheduled_for", "child_id", "child__name").annotate(
+                Sum("interest_halers"), Max("capped")
+            )
+        )
+        paid = [row for row in rows if row[3] > 0]
+        if not paid:
+            return None
+        children = {(row[1], row[2]) for row in paid}
+        return NewInterest(
+            halers=sum(row[3] for row in paid),
+            weeks=len({row[0] for row in paid}),
+            last_cycle_utc_ms=max(row[0] for row in rows),
+            limited=any(row[4] for row in rows),
+            children=tuple(sorted(children, key=lambda child: (_czech_key(child[1]), child[0]))),
+        )
 
     def _is_clock_behind(self) -> bool:
         posted = Operation.objects.aggregate(last=Max("posted_at_utc_ms", default=0))["last"]

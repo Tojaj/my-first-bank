@@ -32,7 +32,7 @@ from persistence.models import AppState, Item, RequestResult
 from persistence.snapshots import take_snapshot
 from persistence.startup import StartupStatus
 from tests.integration.test_bank_data import bank_rows, fill, fixture
-from tests.integration.test_settlement import WEEK, Bank
+from tests.integration.test_settlement import SUNDAY, WEEK, Bank
 
 # transaction=True: VACUUM cannot run inside the transaction of a test case.
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -128,6 +128,12 @@ def test_spr_032_after_a_saved_export(delete: Any):
     assert not RequestResult.objects.exists()
     assert token_key() != key
     assert AppState.objects.get().is_ready
+
+
+def test_spr_032_deletion_clears_the_marker(delete: Any):
+    AppState.objects.update(closed_cycle_utc_ms=SUNDAY + WEEK)
+    delete()
+    assert AppState.objects.get().closed_cycle_utc_ms is None
 
 
 def test_spr_032_with_the_refusal(delete: Any, gateway: DomainWriteGateway):

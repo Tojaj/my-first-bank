@@ -223,6 +223,14 @@ def _name_error(error: ControlCharacterError | TextLengthError) -> forms.Validat
     )
 
 
+class InterestSeenForm(forms.Form):
+    """The hidden fields of the banner about interest."""
+
+    # The largest number that SQLite can compare.
+    cycle = forms.IntegerField(min_value=1, max_value=2**63 - 1)
+    next = forms.CharField(required=False)
+
+
 class HistoryForm(forms.Form):
     """The filter of a history, sent with GET. With wrong values there is no such page."""
 
