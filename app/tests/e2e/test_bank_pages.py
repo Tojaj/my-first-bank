@@ -307,7 +307,8 @@ def test_loc_003_pages_in_czech(parent: Client, czech: None):
 
 
 def bank_urls() -> list[str]:
-    return ["/", child_url("Eva"), envelope_url("Kolo")]
+    kolo = envelope_url("Kolo")
+    return ["/", child_url("Eva"), kolo, "/simulator", f"{kolo}/simulator"]
 
 
 def test_tim_002_opening_settles_due_interest(parent: Client, bank: Bank):
@@ -322,7 +323,7 @@ def test_tim_002_opening_settles_due_interest(parent: Client, bank: Bank):
         assert Operation.objects.count() == before + 1
 
 
-@pytest.mark.parametrize("index", range(3))
+@pytest.mark.parametrize("index", range(5))
 def test_tim_002_every_bank_page_settles(parent: Client, bank: Bank, index: int):
     before = Operation.objects.count()
     bank.clock.set(SUNDAY + 2 * WEEK)
@@ -363,4 +364,5 @@ def test_tim_002_page_opens_when_settling_fails(
     caplog.clear()
     for url in bank_urls():
         assert "Kč" in main(parent.get(url))
-    assert [record.name for record in caplog.records] == ["web.decorators"] * (3 * logged)
+    expected = ["web.decorators"] * (len(bank_urls()) * logged)
+    assert [record.name for record in caplog.records] == expected

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 09:11+0000\n"
+"POT-Creation-Date: 2026-12-24 10:31+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -82,6 +82,109 @@ msgstr "%(name)s (archivovaná)"
 
 msgid "Nothing was saved. Unlock, then repeat the step."
 msgstr "Nic se neuložilo. Odemkněte změny a krok zopakujte."
+
+msgid "Interest in % per week"
+msgstr "Úrok v % za týden"
+
+msgid "Interest in % per month"
+msgstr "Úrok v % za měsíc"
+
+msgid "Interest in % per year"
+msgstr "Úrok v % za rok"
+
+msgid "Money at the start (Kč)"
+msgstr "Peníze na začátku (Kč)"
+
+msgid "Deposit each week (Kč)"
+msgstr "Vklad každý týden (Kč)"
+
+msgid "Amount to save (Kč)"
+msgstr "Částka, kterou chceme naspořit (Kč)"
+
+msgid "Number of weeks"
+msgstr "Počet týdnů"
+
+msgid "How long will it take?"
+msgstr "Jak dlouho to bude trvat?"
+
+msgid "How much will I have?"
+msgstr "Kolik to bude?"
+
+msgid "What do you want to know?"
+msgstr "Co chcete zjistit?"
+
+#, python-format
+msgid "Write a whole number of weeks from 0 to %(maximum)s."
+msgstr "Zadejte celý počet týdnů od 0 do %(maximum)s."
+
+#, python-format
+msgid "Write a number with at most 2 decimal places, for example %(example)s."
+msgstr "Zadejte číslo nejvýše se 2 desetinnými místy, například %(example)s."
+
+msgid "50 or 12.50"
+msgstr "50 nebo 12,50"
+
+#, python-format
+msgid "Write a rate from 0 %% to %(maximum)s."
+msgstr "Zadejte úrok od 0 %% do %(maximum)s."
+
+#, python-format
+msgid "Write an amount from 0 to %(maximum)s."
+msgstr "Zadejte částku od 0 do %(maximum)s."
+
+msgid "You already have enough."
+msgstr "Naspořeno už je dost."
+
+#, python-format
+msgid "You will have it in %(weeks)s week, with %(amount)s."
+msgid_plural "You will have it in %(weeks)s weeks, with %(amount)s."
+msgstr[0] "Naspořeno bude za %(weeks)s týden: %(amount)s."
+msgstr[1] "Naspořeno bude za %(weeks)s týdny: %(amount)s."
+msgstr[2] "Naspořeno bude za %(weeks)s týdne: %(amount)s."
+msgstr[3] "Naspořeno bude za %(weeks)s týdnů: %(amount)s."
+
+#, python-format
+msgid ""
+"You will have it in %(weeks)s week (about %(years)s years), with %(amount)s."
+msgid_plural ""
+"You will have it in %(weeks)s weeks (about %(years)s years), with %(amount)s."
+msgstr[0] ""
+"Naspořeno bude za %(weeks)s týden (asi za %(years)s roku): %(amount)s."
+msgstr[1] ""
+"Naspořeno bude za %(weeks)s týdny (asi za %(years)s roku): %(amount)s."
+msgstr[2] ""
+"Naspořeno bude za %(weeks)s týdne (asi za %(years)s roku): %(amount)s."
+msgstr[3] ""
+"Naspořeno bude za %(weeks)s týdnů (asi za %(years)s roku): %(amount)s."
+
+msgid ""
+"Without deposits and interest the money will not grow, so this amount cannot "
+"be reached."
+msgstr ""
+"Bez vkladů a úroků peníze neporostou, takže této částky nelze dosáhnout."
+
+#, python-format
+msgid ""
+"Not even in %(weeks)s weeks (100 years). By then you would have %(amount)s."
+msgstr ""
+"Ani za %(weeks)s týdnů (100 let) to nebude. Do té doby by bylo naspořeno "
+"%(amount)s."
+
+#, python-format
+msgid ""
+"In week %(week)s the amount would be higher than the app can count "
+"(%(maximum)s). A week before you would have %(amount)s."
+msgstr ""
+"V týdnu %(week)s by částka byla vyšší, než aplikace umí spočítat "
+"(%(maximum)s). O týden dříve by bylo naspořeno %(amount)s."
+
+#, python-format
+msgid "After %(weeks)s week you will have %(amount)s."
+msgid_plural "After %(weeks)s weeks you will have %(amount)s."
+msgstr[0] "Po %(weeks)s týdnu bude naspořeno %(amount)s."
+msgstr[1] "Po %(weeks)s týdnech bude naspořeno %(amount)s."
+msgstr[2] "Po %(weeks)s týdne bude naspořeno %(amount)s."
+msgstr[3] "Po %(weeks)s týdnech bude naspořeno %(amount)s."
 
 msgid "Request not understood"
 msgstr "Nesrozumitelný požadavek"
@@ -166,6 +269,9 @@ msgstr "Obálky"
 
 msgid "Archived envelopes"
 msgstr "Archivované obálky"
+
+msgid "Savings simulator"
+msgstr "Simulátor budoucnosti"
 
 #, python-format
 msgid "History: %(name)s"
@@ -304,6 +410,9 @@ msgstr "Rodič teď ke vkladům nic nepřidává."
 
 msgid "Where the money came from"
 msgstr "Odkud peníze jsou"
+
+msgid "In how many weeks will I reach my goal?"
+msgstr "Za kolik týdnů bude cíl splněn?"
 
 msgid "History"
 msgstr "Historie"
@@ -615,6 +724,31 @@ msgstr ""
 
 msgid "Sign in"
 msgstr "Přihlásit se"
+
+msgid "This child is archived, so there is nothing to simulate."
+msgstr "Toto dítě je archivované, takže tu není co počítat."
+
+msgid "This envelope is archived, so there is nothing to simulate."
+msgstr "Tato obálka je archivovaná, takže tu není co počítat."
+
+#, python-format
+msgid "Balance: %(balance)s"
+msgstr "Zůstatek: %(balance)s"
+
+#, python-format
+msgid "Goal: %(goal)s"
+msgstr "Cíl: %(goal)s"
+
+msgid "Calculate"
+msgstr "Spočítat"
+
+msgid ""
+"This is an estimate. It does not count what the parent adds to deposits."
+msgstr "Je to jen odhad. Nepočítá s tím, co k vkladům přidá rodič."
+
+#, python-format
+msgid "Back to the envelope %(name)s"
+msgstr "Zpět na obálku %(name)s"
 
 msgid "Unlock changes"
 msgstr "Odemknutí změn"
