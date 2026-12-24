@@ -1,6 +1,7 @@
 """HTTP views. Thin: parse, call services, render."""
 
 from urllib.parse import urlsplit
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -8,7 +9,7 @@ from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import BadRequest
-from django.http import HttpRequest, HttpResponse, StreamingHttpResponse
+from django.http import Http404, HttpRequest, HttpResponse, StreamingHttpResponse
 from django.http.response import HttpResponseBase
 from django.shortcuts import redirect, render
 from django.template.defaultfilters import filesizeformat
@@ -19,6 +20,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST, require_safe
 
 from domain.backup import BackupLimit
+from domain.bank_store import BankConfiguration
 from domain.clock import utc_ms_to_datetime
 from domain.errors import (
     AccountsExist,
@@ -32,17 +34,20 @@ from domain.errors import (
     InconsistentBackup,
     InvalidBackupData,
     SignInLocked,
+    UnknownId,
     UnsupportedBackupVersion,
     WrongCredentials,
 )
+from domain.schedule import end_of_day
 from mfb import services
 from mfb.deletion import DELETION_JOB, DeletionProblem
 from mfb.exports import EXPORT_JOB, ExportNotSent, ExportProblem, UnknownExport
 from mfb.imports import IMPORT_JOB, ImportProblem, UnknownCandidate
 from mfb.jobs import JobRunning
 from mfb.uploads import MAX_ZIP_BYTES, StoredUpload, UploadProblem, upload_problem
+from persistence.overview import ActiveRule
 from web import session
-from web.decorators import allowed_in_child_view, fresh_password_required
+from web.decorators import allowed_in_child_view, fresh_password_required, settles_due_interest
 from web.forms import (
     ChangePasswordForm,
     DeleteBankForm,
@@ -60,8 +65,57 @@ def healthz(request: HttpRequest) -> HttpResponse:
     return HttpResponse(b"ok", content_type="text/plain")
 
 
+@require_safe
+@settles_due_interest
 def home(request: HttpRequest) -> HttpResponse:
-    return render(request, "web/home.html")
+    context = {"bank": services.overview.settings(), "children": services.overview.children()}
+    return render(request, "web/home.html", context)
+
+
+@require_safe
+@settles_due_interest
+def child(request: HttpRequest, profile_id: UUID) -> HttpResponse:
+    try:
+        found = services.overview.child(str(profile_id))
+    except UnknownId:
+        raise Http404 from None
+    context = {"bank": _bank_settings(), "child": found}
+    return render(request, "web/child.html", context)
+
+
+@require_safe
+@settles_due_interest
+def envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
+    try:
+        found = services.overview.envelope(str(envelope_id))
+    except UnknownId:
+        raise Http404 from None
+    bank = _bank_settings()
+    context = {
+        "bank": bank,
+        "page": found,
+        "envelope": found.envelope,
+        "rule_ends_otherwise": _ends_otherwise(found.envelope.active_rule, bank.schedule.zone_id),
+    }
+    return render(request, "web/envelope.html", context)
+
+
+def _bank_settings() -> BankConfiguration:
+    bank = services.overview.settings()
+    if bank is None:
+        # The bank was deleted after its child or envelope was read.
+        raise Http404
+    return bank
+
+
+def _ends_otherwise(rule: ActiveRule | None, zone_id: str) -> bool:
+    """Whether the rule ends at another moment than its last day in the zone of the bank.
+
+    Its end was fixed in the zone that the bank had then (OPR-013 point 4).
+    """
+    if rule is None or rule.terms.expires_date is None:
+        return False
+    return rule.expires_at_utc_ms != end_of_day(rule.terms.expires_date, zone_id)
 
 
 def settings_page(request: HttpRequest) -> HttpResponse:

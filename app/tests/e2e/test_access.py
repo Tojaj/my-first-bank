@@ -6,20 +6,26 @@ address that needs less protection has to be added to one of the lists below.
 
 import re
 from collections.abc import Iterator
+from types import ModuleType
 from typing import Any
 
 import pytest
+from django.db import connection
 from django.http import HttpRequest, HttpResponse
 from django.test import Client
 from django.urls import Resolver404, URLPattern, URLResolver, get_resolver, include, path, resolve
 
-from persistence.models import ParentAccount
+from persistence.models import ParentAccount, Profile
 from tests.e2e.conftest import PASSWORD, SignIn
+from tests.integration.test_settlement import Bank
 
 pytestmark = pytest.mark.django_db
 
-# A value for each path argument, by its name, for example {"profile_id": "1"}.
-SAMPLE_VALUES: dict[str, str] = {}
+# A value for each path argument, by its name. There is no bank, so nothing has these IDs.
+SAMPLE_VALUES = {
+    "profile_id": "11111111-1111-4111-8111-111111111111",
+    "envelope_id": "22222222-2222-4222-8222-222222222222",
+}
 
 # Answer without a session. Every other address redirects to the sign-in page.
 OPEN_WITHOUT_SESSION = {"/healthz", "/sign-in", "/setup"}
@@ -27,7 +33,10 @@ OPEN_WITHOUT_SESSION = {"/healthz", "/sign-in", "/setup"}
 POST_IN_CHILD_VIEW = {"/setup", "/sign-in", "/sign-out", "/lock", "/unlock"}
 
 
-def every_path(urlconf: str, sample_values: dict[str, str]) -> list[str]:
+type UrlConf = str | ModuleType
+
+
+def every_path(urlconf: UrlConf, sample_values: dict[str, str]) -> list[str]:
     """One path for each pattern of `urlconf` and of the URL configurations it includes."""
 
     def walk(
@@ -115,6 +124,59 @@ def test_nfr_2_3_every_post_needs_a_csrf_token(eva: ParentAccount):
         home: Any = browser.get("/")
         assert 'action="/lock"' in home.text, "signed in and in write mode"
         assert browser.post(url).status_code == 403, url
+
+
+# Opening a page changes nothing
+
+
+def stored_rows() -> dict[str, list[Any]]:
+    """Every row of every table except the sessions, which each request renews."""
+    with connection.cursor() as cursor:
+        tables = set(connection.introspection.table_names(cursor)) - {"django_session"}
+        rows = {}
+        for table in sorted(tables):
+            cursor.execute(f"SELECT * FROM {connection.ops.quote_name(table)}")  # noqa: S608 - our own tables
+            rows[table] = sorted(cursor.fetchall(), key=repr)
+    return rows
+
+
+def paths_that_change_data(browser: Client, bank: Bank, urlconf: UrlConf) -> set[str]:
+    """The paths whose page changes a row when it is opened, with the IDs of `bank`."""
+    ids = {"profile_id": bank.eva.profile_id, "envelope_id": bank.savings}
+    before = stored_rows()
+    assert before["envelopes"]
+    changing = set()
+    for url in every_path(urlconf, ids):
+        for open_page in (browser.get, browser.head):
+            response: Any = open_page(url)
+            # Every page but these was really shown.
+            special = {"/setup": 302, "/export/file": 404, "/sign-out": 405, "/lock": 405}
+            expected = special.get(url, 200)
+            assert response.status_code == expected, url
+            after = stored_rows()
+            if after != before:
+                changing.add(url)
+            before = after
+    return changing
+
+
+def test_section_6_4_opening_a_page_changes_nothing(parent: Client, bank: Bank):
+    """Nothing is due here; interest that is due is the one exception (TIM-002)."""
+    assert paths_that_change_data(parent, bank, "mfb.urls") == set()
+
+
+def test_section_6_4_a_page_that_changes_data_is_found(parent: Client, bank: Bank, settings: Any):
+    def renames(request: HttpRequest, profile_id: str) -> HttpResponse:
+        profile = Profile.objects.get(id=profile_id)
+        Profile.objects.filter(id=profile_id).update(name=profile.name + "!")
+        return HttpResponse()
+
+    bad = path("renamed/<uuid:profile_id>", renames)
+    urlconf: Any = ModuleType("urls_with_a_bad_page")
+    urlconf.urlpatterns = [bad, path("", include("mfb.urls"))]
+    settings.ROOT_URLCONF = urlconf
+    found = paths_that_change_data(parent, bank, urlconf)
+    assert found == {f"/renamed/{bank.eva.profile_id}"}
 
 
 # The collector itself, on a URL configuration with what the app does not use yet.

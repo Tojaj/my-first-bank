@@ -4,6 +4,8 @@ from web import views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("children/<uuid:profile_id>", views.child, name="child"),
+    path("envelopes/<uuid:envelope_id>", views.envelope, name="envelope"),
     path("healthz", views.healthz, name="healthz"),
     path("settings", views.settings_page, name="settings"),
     path("setup", views.setup, name="setup"),

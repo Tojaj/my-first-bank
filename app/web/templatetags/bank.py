@@ -9,8 +9,10 @@ from zoneinfo import ZoneInfo
 
 from django import template
 from django.utils.formats import date_format, number_format
+from django.utils.translation import gettext
 
 from domain.clock import utc_ms_to_datetime
+from domain.interest import RatePeriod
 
 register = template.Library()
 
@@ -30,10 +32,35 @@ def money(halers: int) -> str:
 
 
 @register.filter
+def signed_money(halers: int) -> str:
+    """An amount that can go either way: `+3 Kč`, `-3 Kč`, `0 Kč`."""
+    return f"{'+' if halers > 0 else ''}{money(halers)}"
+
+
+@register.filter
 def rate(units: int) -> str:
     """A rate in units of 0.01 percentage point as `0,2 %`, without trailing zeros."""
     places = 0 if units % 100 == 0 else 1 if units % 10 == 0 else 2
     return f"{_number(units, places)}{_NB}%"
+
+
+@register.filter
+def rate_per(units: int, period: RatePeriod) -> str:
+    """A rate with the period of the bank: `0,2 % týdně`."""
+    match period:
+        case RatePeriod.WEEK:
+            text = gettext("%(rate)s per week")
+        case RatePeriod.MONTH:
+            text = gettext("%(rate)s per month")
+        case RatePeriod.YEAR:
+            text = gettext("%(rate)s per year")
+    return text % {"rate": rate(units)}
+
+
+@register.filter
+def percent_of(part: int, whole: int) -> int:
+    """Rounded down, so that 99.9 % never looks like a reached goal."""
+    return part * 100 // whole
 
 
 def _local(utc_ms: int, zone_id: str):

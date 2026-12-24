@@ -2,7 +2,15 @@
 
 import pytest
 
-from web.templatetags.bank import day, local_date, local_time, money, rate
+from web.templatetags.bank import (
+    day,
+    local_date,
+    local_time,
+    money,
+    percent_of,
+    rate,
+    signed_money,
+)
 
 pytestmark = pytest.mark.usefixtures("czech")
 
@@ -51,3 +59,18 @@ def test_loc_006_day() -> None:
     from datetime import date
 
     assert day(date(2026, 7, 19)) == "19. července 2026"
+
+
+@pytest.mark.parametrize(
+    ("halers", "text"), [(300, "+3 Kč"), (0, "0 Kč"), (-300, "-3 Kč"), (100_001, "+1 000,01 Kč")]
+)
+def test_fr_7_4_signed_money(halers: int, text: str) -> None:
+    assert signed_money(halers) == text.replace(" ", NB)
+
+
+@pytest.mark.parametrize(
+    ("part", "whole", "percent"),
+    [(0, 1, 0), (99_999, 100_000, 99), (100_000, 100_000, 100), (15, 10, 150)],
+)
+def test_opr_023_percent_is_rounded_down(part: int, whole: int, percent: int) -> None:
+    assert percent_of(part, whole) == percent

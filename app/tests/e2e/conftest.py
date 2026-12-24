@@ -19,6 +19,7 @@ from persistence import startup
 from persistence.accounts import ParentAccounts
 from persistence.gateway import DomainWriteGateway
 from persistence.models import ParentAccount
+from persistence.overview import BankOverview
 from persistence.settlement import InterestSettler
 from tests.integration.test_bank_data import fill
 from tests.integration.test_settlement import Bank
@@ -35,6 +36,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> FakeClock:
     fake = FakeClock(T)
     monkeypatch.setattr(services, "clock", fake)
     monkeypatch.setattr(services, "accounts", ParentAccounts(fake))
+    monkeypatch.setattr(services, "overview", BankOverview(fake))
     return fake
 
 
@@ -81,6 +83,7 @@ def start_server(monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> None:
     jobs = BackgroundJobs()
     monkeypatch.setattr(services, "gateway", gateway)
     monkeypatch.setattr(services, "jobs", jobs)
+    monkeypatch.setattr(services, "overview", BankOverview(clock))
     exports, imports = BankExports(clock, gateway, jobs), BankImports(clock, gateway, jobs)
     deletion = BankDeletion(clock, gateway, jobs, exports, imports)
     monkeypatch.setattr(services, "exports", exports)

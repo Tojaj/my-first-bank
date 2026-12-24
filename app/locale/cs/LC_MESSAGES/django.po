@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 07:15+0000\n"
+"POT-Creation-Date: 2026-12-24 08:26+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -135,6 +135,19 @@ msgstr "Heslo se nezměnilo. Opravte označená pole a zadejte hesla znovu."
 msgid "Change the password"
 msgstr "Změnit heslo"
 
+msgid "This child is archived."
+msgstr "Toto dítě je archivované."
+
+#, python-format
+msgid "Total balance: %(amount)s"
+msgstr "Celkový zůstatek: %(amount)s"
+
+msgid "Envelopes"
+msgstr "Obálky"
+
+msgid "Archived envelopes"
+msgstr "Archivované obálky"
+
 msgid "Page expired"
 msgstr "Stránka vypršela"
 
@@ -226,6 +239,49 @@ msgstr "Rozumím, že bez zálohy data nenávratně ztratím"
 msgid "Delete the entire bank without a backup"
 msgstr "Smazat celou banku bez zálohy"
 
+msgid "This envelope is archived."
+msgstr "Tato obálka je archivovaná."
+
+#, python-format
+msgid "Balance: %(balance)s. Of that, interest: %(interest)s."
+msgstr "Zůstatek: %(balance)s. Z toho úroky: %(interest)s."
+
+msgid "Smallest deposit"
+msgstr "Nejmenší vklad"
+
+msgid "any"
+msgstr "jakýkoli"
+
+msgid "Last day"
+msgstr "Poslední den"
+
+msgid "no end"
+msgstr "bez konce"
+
+msgid "Parent can still add"
+msgstr "Rodič může ještě přidat"
+
+msgid "no limit"
+msgstr "bez omezení"
+
+#, python-format
+msgid ""
+"The time zone of the bank has changed since the last day was chosen, so it "
+"ends on %(time)s."
+msgstr ""
+"Po zvolení posledního dne se změnilo časové pásmo banky, takže přidávání "
+"skončí %(time)s."
+
+msgid "The parent adds nothing to deposits now."
+msgstr "Rodič teď ke vkladům nic nepřidává."
+
+msgid "Where the money came from"
+msgstr "Odkud peníze jsou"
+
+#, python-format
+msgid "All envelopes: %(name)s"
+msgstr "Všechny obálky: %(name)s"
+
 msgid "Checking data. This page reloads by itself until the backup is ready."
 msgstr ""
 "Kontroluji data. Stránka se sama obnovuje, dokud nebude záloha připravená."
@@ -281,6 +337,25 @@ msgstr "Nová záloha nahradí tu výše."
 msgid "Home"
 msgstr "Domů"
 
+msgid "The bank is not set up yet."
+msgstr "Banka ještě není nastavená."
+
+msgid "Children"
+msgstr "Děti"
+
+msgid "All children are archived."
+msgstr "Všechny děti jsou archivované."
+
+msgid "Create the first child"
+msgstr "Založte první dítě"
+
+#, python-format
+msgid "Interest for the whole bank: %(rate)s"
+msgstr "Úrok pro celou banku: %(rate)s"
+
+msgid "Archive"
+msgstr "Archiv"
+
 msgid "Settings"
 msgstr "Nastavení"
 
@@ -321,17 +396,11 @@ msgstr "Data jsou poškozená a nelze je přečíst."
 msgid "No bank yet"
 msgstr "Zatím žádná banka"
 
-msgid "Children"
-msgstr "Děti"
-
 msgid "(archived)"
 msgstr "(archivovaný profil)"
 
 msgid "None"
 msgstr "–"
-
-msgid "Envelopes"
-msgstr "Obálky"
 
 msgid "Total balance"
 msgstr "Celkový zůstatek"
@@ -398,6 +467,52 @@ msgid "Create the account"
 msgstr "Vytvořit účet"
 
 #, python-format
+msgid "Balance: %(amount)s"
+msgstr "Zůstatek: %(amount)s"
+
+#, python-format
+msgid "Goal: %(balance)s / %(goal)s (%(percent)s %%)"
+msgstr "Cíl: %(balance)s / %(goal)s (%(percent)s %%)"
+
+msgid "The goal is reached."
+msgstr "Cíl je splněný."
+
+msgid "Progress to the goal"
+msgstr "Cesta k cíli"
+
+#, python-format
+msgid "Interest: %(rate)s"
+msgstr "Úrok: %(rate)s"
+
+msgid "only this envelope"
+msgstr "jen tato obálka"
+
+msgid "same as the whole bank"
+msgstr "jako celá banka"
+
+#, python-format
+msgid "Parent adds %(amount)s for every 1 Kč of the child"
+msgstr "Rodič přidá %(amount)s za každou 1 Kč dítěte"
+
+msgid "Own deposits"
+msgstr "Vlastní vklady"
+
+msgid "Bonuses"
+msgstr "Bonusy"
+
+msgid "Interest earned"
+msgstr "Získané úroky"
+
+msgid "Withdrawals"
+msgstr "Výběry"
+
+msgid "Internal transfers"
+msgstr "Interní převody"
+
+msgid "Unclassified corrections (total)"
+msgstr "Nezařazené korekce (součet)"
+
+#, python-format
 msgid "Signed in as %(name)s."
 msgstr "Přihlášený účet: %(name)s."
 
@@ -430,6 +545,18 @@ msgstr "Odemknutí změn"
 
 msgid "Enter your password to continue."
 msgstr "Pokračujte zadáním hesla."
+
+#, python-format
+msgid "%(rate)s per week"
+msgstr "%(rate)s týdně"
+
+#, python-format
+msgid "%(rate)s per month"
+msgstr "%(rate)s měsíčně"
+
+#, python-format
+msgid "%(rate)s per year"
+msgstr "%(rate)s ročně"
 
 msgid "The sign-in name or the password is wrong."
 msgstr "Přihlašovací jméno nebo heslo není správné."
