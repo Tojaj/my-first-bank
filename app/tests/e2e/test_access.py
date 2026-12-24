@@ -15,7 +15,7 @@ from django.http import HttpRequest, HttpResponse
 from django.test import Client
 from django.urls import Resolver404, URLPattern, URLResolver, get_resolver, include, path, resolve
 
-from persistence.models import Item, ParentAccount, Profile
+from persistence.models import Envelope, Item, ParentAccount, Profile
 from tests.e2e.conftest import PASSWORD, SignIn
 from tests.integration.test_settlement import Bank
 
@@ -143,8 +143,10 @@ def stored_rows() -> dict[str, list[Any]]:
 
 def paths_that_change_data(browser: Client, bank: Bank, urlconf: UrlConf) -> set[str]:
     """The paths whose page changes a row when it is opened, with the IDs of `bank`."""
-    item_id = Item.objects.filter(envelope_id=bank.savings)[0].item_id
-    ids = {"profile_id": bank.eva.profile_id, "envelope_id": bank.savings, "item_id": item_id}
+    # The only envelope with an active rule; the pages that change a rule need one.
+    castle = Envelope.objects.get(name="Hrad").id
+    item_id = Item.objects.filter(envelope_id=castle)[0].item_id
+    ids = {"profile_id": bank.eva.profile_id, "envelope_id": castle, "item_id": item_id}
     before = stored_rows()
     assert before["envelopes"]
     changing = set()

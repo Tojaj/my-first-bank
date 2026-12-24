@@ -1,0 +1,15 @@
+{% extends "web/base.html" %}
+{% load bank i18n %}
+{# The rule that holds now. Without one, the page is the form for a new rule (change.html). #}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<p class="matching">{% blocktranslate with amount=rule.terms.coefficient_hundredths|money %}Parent adds {{ amount }} for every 1 Kč of the child{% endblocktranslate %}</p>
+{% include "web/parts/active_rule.html" with with_drawn=True %}
+<p>{{ note }}</p>
+<ul class="links">
+  <li><a href="{% url 'edit-matching' envelope.id %}">{% translate "Change the rule" %}</a></li>
+  <li><a href="{% url 'end-matching' envelope.id %}">{% translate "End the rule" %}</a></li>
+</ul>
+<p class="links"><a href="{% url 'envelope' envelope.id %}">{% translate "Back to the envelope" %}</a></p>
+{% endblock %}

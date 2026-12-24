@@ -17,7 +17,7 @@
   <input type="hidden" name="token" value="{{ token }}">
   {% for field in form %}{{ field.as_hidden }}{% endfor %}
   {% buttons %}<button type="submit" name="action" value="confirm">{{ page.button }}</button>
-  <button type="submit" name="action" value="edit">{% translate "Go back and edit" %}</button>{% endbuttons %}
+  {% if form.visible_fields %}<button type="submit" name="action" value="edit">{% translate "Go back and edit" %}</button>{% endif %}{% endbuttons %}
 </form>
 <p class="links"><a href="{{ page.back }}">{% translate "Back without saving" %}</a></p>
 {% endblock %}

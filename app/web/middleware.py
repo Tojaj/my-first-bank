@@ -93,4 +93,4 @@ class WriteModeGuard:
             return None
         # Only the forms of `web.changes` have it.
         form = getattr(view, "change_form", None)
-        return ask_for_password(request, form and form.typed_values(request.POST))
+        return ask_for_password(request, (form and form.typed_values(request.POST)) or None)

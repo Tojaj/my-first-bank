@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 from django.db import connection
-from django.db.models import Max
+from django.db.models import F, Max
 from django.test.utils import CaptureQueriesContext
 
 from domain.clock import FakeClock
@@ -14,7 +14,7 @@ from domain.deposits import DepositPart
 from domain.errors import LedgerInconsistent, SummaryChanged, UnknownId
 from domain.gateway import WriteGateway
 from domain.ledger import CorrectionCategory, ItemType, MatchingReason
-from domain.matching import MatchingTerms
+from domain.matching import MatchingTerms, TerminationReason
 from domain.matching_rules import MatchingService
 from domain.requests import FormKind
 from persistence.bank import BankStore
@@ -168,6 +168,26 @@ def test_opr_019_expired_rule_is_not_active(bank: Bank, overview: BankOverview):
 def test_opr_019_ended_rule_is_not_active(bank: Bank, overview: BankOverview):
     # Ended when its envelope was archived.
     assert rule_of(overview, envelope_id("Staré")) is None
+
+
+def test_opr_019_ended_rules(bank: Bank, overview: BankOverview):
+    def ended(name: str) -> list[tuple[int | None, int, TerminationReason]]:
+        rules = overview.envelope(envelope_id(name)).ended_rules
+        return [(rule.terms.budget_halers, rule.drawn_halers, rule.reason) for rule in rules]
+
+    assert ended("Kolo") == []
+    assert ended("Staré") == [(None, 0, TerminationReason.ARCHIVED_ENVELOPE)]
+    # Both were created in the same millisecond.
+    earlier = {(500, 500, TerminationReason.EXHAUSTED), (None, 0, "disabledByParent")}
+    assert set(ended("Hrad")) == earlier
+
+    active = MatchingRule.objects.get(envelope_id=envelope_id("Hrad"), termination_reason=None)
+    MatchingRule.objects.filter(pk=active.pk).update(created_at_utc_ms=F("created_at_utc_ms") + 1)
+    assert active.expires_at_utc_ms is not None
+    bank.clock.set(active.expires_at_utc_ms)
+    # Not recorded yet; the newest first.
+    assert ended("Hrad")[0] == (None, 0, TerminationReason.EXPIRED)
+    assert set(ended("Hrad")[1:]) == earlier
 
 
 def test_opr_016_remaining_budget(
