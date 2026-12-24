@@ -309,6 +309,36 @@ class LocalTimeField(_CheckedField):
         return f"{value:%H:%M}" if isinstance(value, time) else value
 
 
+class SelectField(_CheckedField):
+    """A list in which nothing is chosen before the parent does it.
+
+    `choice` turns a value into its result, and raises a `ValueError` for one that is not offered.
+    """
+
+    def __init__(
+        self,
+        *,
+        choice: Callable[[str], Any] = str,
+        choices: Sequence[tuple[str, Any]] = (),
+        **options: Any,
+    ) -> None:
+        super().__init__(widget=forms.Select(), **options)
+        self.choice = choice
+        self.offer(choices)
+
+    def offer(self, choices: Sequence[tuple[str, Any]]) -> None:
+        """Set the choices, for a list that depends on the bank."""
+        assert isinstance(self.widget, forms.Select)  # noqa: S101 - set above
+        self.widget.choices = [("", _("Choose")), *choices]
+
+    def checked(self, text: str) -> Any:
+        try:
+            return self.choice(text)
+        except ValueError:
+            # No page of the app could send it.
+            raise BadRequest from None
+
+
 @cache
 def _zones() -> list[tuple[str, str]]:
     return [(zone, zone) for zone in sorted(available_timezones()) if "/" in zone]
@@ -410,6 +440,8 @@ class ChangePage:
     changed: Callable[[Any], Changed] | None = None
     # More arguments of the form, for one whose fields depend on the bank.
     form_options: Mapping[str, Any] = field(default_factory=dict)
+    # Texts and addresses of links that help after this refusal (section 5 point 7).
+    ways_out: Callable[[DomainError], Sequence[tuple[str, str]]] = lambda _error: ()
 
 
 @dataclass(frozen=True)
@@ -522,6 +554,7 @@ def confirmed_form(
         raise BadRequest
     form = _form(request, page, request.POST)
     form.require_hidden_values(seen=action == "confirm")
+    ways_out: Sequence[tuple[str, str]] = ()
     if action != "edit" and form.is_valid():
         warning = ""
         try:
@@ -538,7 +571,8 @@ def confirmed_form(
             return _summary_page(request, page, form, review(form.cleaned_data), warning)
         except DomainError as error:
             form.refuse(error, page.kind)
-    return _form_page(request, page, form)
+            ways_out = page.ways_out(error)
+    return _form_page(request, page, form, ways_out=ways_out)
 
 
 def _form_class(request: HttpRequest) -> type[ChangeForm]:
@@ -598,6 +632,7 @@ def _form_page(
     *,
     button: str = "",
     warning: str = "",
+    ways_out: Sequence[tuple[str, str]] = (),
 ) -> HttpResponse:
     context = {
         "page": page,
@@ -607,6 +642,7 @@ def _form_page(
         "button": button,
         "token": issue_token(page.kind, services.clock) if button else None,
         "warning": warning,
+        "ways_out": ways_out,
     }
     return render(request, "web/change.html", context)
 

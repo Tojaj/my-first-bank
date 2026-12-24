@@ -16,7 +16,7 @@ from domain.errors import (
     ReferenceToAnotherEnvelope,
     SummaryChanged,
 )
-from domain.gateway import EndedRule, PlannedOperation, WriteContext, WriteGateway
+from domain.gateway import EndedRule, Plan, PlannedOperation, WriteContext, WriteGateway
 from domain.ledger import (
     CorrectionCategory,
     ItemType,
@@ -41,6 +41,15 @@ class DepositPreviewLine:
     old_balance_halers: int
     # With the bonus.
     new_balance_halers: int
+
+
+@dataclass(frozen=True)
+class BalanceChange:
+    """What an operation would do with one envelope if it were posted now."""
+
+    envelope_id: str
+    old_halers: int
+    new_halers: int
 
 
 @dataclass(frozen=True)
@@ -111,48 +120,42 @@ class LedgerService:
 
         return self._gateway.preview(read)
 
-    # The impact of the next three follows from the input alone, so there is no changed summary
-    # to confirm (DAT-011). The amount is always positive; the operation gives it its sign.
+    # The impact of the next four follows from the input alone, so there is no changed summary to
+    # confirm (DAT-011). Each has a preview for its summary, which refuses the same input.
 
     def bonus(self, token: str, envelope_id: str, amount_halers: int, note: str) -> PostedOperation:
         """Post a one-off bonus from the parent; it never triggers matching (OPR-006)."""
-
-        def plan(_context: WriteContext) -> PlannedOperation:
-            amount = require_positive_amount(amount_halers)
-            item = PlannedItem(envelope_id, ItemType.PARENT_BONUS, amount, clean_note(note))
-            return PlannedOperation([item])
-
+        plan = _plan_bonus(envelope_id, amount_halers, note)
         return self._gateway.execute_operation(FormKind.BONUS, token, plan)
+
+    def preview_bonus(self, envelope_id: str, amount_halers: int, note: str) -> BalanceChange:
+        [change] = self._preview(_plan_bonus(envelope_id, amount_halers, note))
+        return change
 
     def withdraw(
         self, token: str, envelope_id: str, amount_halers: int, note: str
     ) -> PostedOperation:
         """Pay out money from one envelope (OPR-007)."""
-
-        def plan(_context: WriteContext) -> PlannedOperation:
-            amount = require_positive_amount(amount_halers)
-            item = PlannedItem(envelope_id, ItemType.WITHDRAWAL, -amount, clean_note(note))
-            return PlannedOperation([item])
-
+        plan = _plan_withdrawal(envelope_id, amount_halers, note)
         return self._gateway.execute_operation(FormKind.WITHDRAWAL, token, plan)
+
+    def preview_withdrawal(self, envelope_id: str, amount_halers: int, note: str) -> BalanceChange:
+        [change] = self._preview(_plan_withdrawal(envelope_id, amount_halers, note))
+        return change
 
     def transfer(
         self, token: str, source_id: str, target_id: str, amount_halers: int
     ) -> PostedOperation:
         """Move money between two envelopes of one child (DAT-010); it has no note (FR3.5)."""
-
-        def plan(_context: WriteContext) -> PlannedOperation:
-            # A ledger item may have either sign, so only this stops a negative amount from
-            # moving the money the other way.
-            amount = require_positive_amount(amount_halers)
-            return PlannedOperation(
-                [
-                    PlannedItem(source_id, ItemType.TRANSFER, -amount),
-                    PlannedItem(target_id, ItemType.TRANSFER, amount),
-                ]
-            )
-
+        plan = _plan_transfer(source_id, target_id, amount_halers)
         return self._gateway.execute_operation(FormKind.TRANSFER, token, plan)
+
+    def preview_transfer(
+        self, source_id: str, target_id: str, amount_halers: int
+    ) -> tuple[BalanceChange, BalanceChange]:
+        """The changes of the source and of the target."""
+        source, target = self._preview(_plan_transfer(source_id, target_id, amount_halers))
+        return source, target
 
     def correct(
         self,
@@ -168,26 +171,98 @@ class LedgerService:
         `ref_item_id` only explains which posted item of the same envelope is being corrected. It
         limits neither the amount, its sign nor the category (OPR-008).
         """
-
-        def plan(context: WriteContext) -> PlannedOperation:
-            if (
-                ref_item_id is not None
-                and context.ledger.item_envelope_id(ref_item_id) != envelope_id
-            ):
-                raise ReferenceToAnotherEnvelope(item_id=ref_item_id)
-            item = PlannedItem(
-                envelope_id,
-                ItemType.CORRECTION,
-                delta,
-                clean_note(note),
-                correction_category=category,
-                correction_ref_item_id=ref_item_id,
-            )
-            # The store checks this again. Here, so that a plan is always admissible.
-            check_operation(context.ledger, [item])
-            return PlannedOperation([item])
-
+        plan = _plan_correction(envelope_id, delta, category, note, ref_item_id)
         return self._gateway.execute_operation(FormKind.CORRECTION, token, plan)
+
+    def preview_correction(
+        self,
+        envelope_id: str,
+        delta: int,
+        category: CorrectionCategory,
+        note: str,
+        ref_item_id: str | None = None,
+    ) -> BalanceChange:
+        plan = _plan_correction(envelope_id, delta, category, note, ref_item_id)
+        [change] = self._preview(plan)
+        return change
+
+    def _preview(self, plan: Plan) -> tuple[BalanceChange, ...]:
+        """What each item of the plan would do now. Only for one item for each envelope."""
+
+        def read(context: WriteContext) -> tuple[BalanceChange, ...]:
+            items = plan(context).items
+            # The store checks this when it posts them.
+            check_operation(context.ledger, items)
+            balances = [context.ledger.envelope(item.envelope_id).balance_halers for item in items]
+            return tuple(
+                BalanceChange(item.envelope_id, old, old + item.delta_halers)
+                for item, old in zip(items, balances, strict=True)
+            )
+
+        return self._gateway.preview(read)
+
+
+# The amount of the next three is always positive; the operation gives it its sign.
+
+
+def _plan_bonus(envelope_id: str, amount_halers: int, note: str) -> Plan:
+    def plan(_context: WriteContext) -> PlannedOperation:
+        amount = require_positive_amount(amount_halers)
+        return PlannedOperation(
+            [PlannedItem(envelope_id, ItemType.PARENT_BONUS, amount, clean_note(note))]
+        )
+
+    return plan
+
+
+def _plan_withdrawal(envelope_id: str, amount_halers: int, note: str) -> Plan:
+    def plan(_context: WriteContext) -> PlannedOperation:
+        amount = require_positive_amount(amount_halers)
+        return PlannedOperation(
+            [PlannedItem(envelope_id, ItemType.WITHDRAWAL, -amount, clean_note(note))]
+        )
+
+    return plan
+
+
+def _plan_transfer(source_id: str, target_id: str, amount_halers: int) -> Plan:
+    def plan(_context: WriteContext) -> PlannedOperation:
+        # A ledger item may have either sign, so only this stops a negative amount from moving
+        # the money the other way.
+        amount = require_positive_amount(amount_halers)
+        return PlannedOperation(
+            [
+                PlannedItem(source_id, ItemType.TRANSFER, -amount),
+                PlannedItem(target_id, ItemType.TRANSFER, amount),
+            ]
+        )
+
+    return plan
+
+
+def _plan_correction(
+    envelope_id: str,
+    delta: int,
+    category: CorrectionCategory,
+    note: str,
+    ref_item_id: str | None,
+) -> Plan:
+    def plan(context: WriteContext) -> PlannedOperation:
+        if ref_item_id is not None and context.ledger.item_envelope_id(ref_item_id) != envelope_id:
+            raise ReferenceToAnotherEnvelope(item_id=ref_item_id)
+        item = PlannedItem(
+            envelope_id,
+            ItemType.CORRECTION,
+            delta,
+            clean_note(note),
+            correction_category=category,
+            correction_ref_item_id=ref_item_id,
+        )
+        # The store checks this again. Here, so that a plan is always admissible.
+        check_operation(context.ledger, [item])
+        return PlannedOperation([item])
+
+    return plan
 
 
 def _match_deposit(

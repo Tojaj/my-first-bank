@@ -1,0 +1,12 @@
+{% extends "web/base.html" %}
+{% load i18n parts %}
+{# Instead of the form of a transfer, if the child has only one envelope. #}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+{% message %}{% translate "There is no other envelope to transfer money to." %}{% endmessage %}
+<ul class="links">
+  <li><a href="{% url 'new-envelope' child.id %}">{% translate "Add an envelope" %}</a></li>
+  <li><a href="{{ back }}">{% translate "Back to the envelope" %}</a></li>
+</ul>
+{% endblock %}

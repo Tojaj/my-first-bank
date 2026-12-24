@@ -26,9 +26,18 @@
 {% if write_mode and not envelope.archived and not page.child_archived %}{# Buttons for changes: only in write mode, in child view not even disabled. #}
 <ul class="links">
   <li><a href="{% url 'deposit' page.child_id %}?envelope={{ envelope.id }}">{% translate "Enter a deposit" %}</a></li>
-  <li><a href="{% url 'edit-envelope' envelope.id %}">{% translate "Edit the envelope" %}</a></li>
-  <li><a href="{% url 'envelope-rate' envelope.id %}">{% translate "Change the interest" %}</a></li>
+  <li><a href="{% url 'withdrawal' envelope.id %}">{% translate "Withdraw money" %}</a></li>
+  <li><a href="{% url 'transfer' envelope.id %}">{% translate "Transfer money" %}</a></li>
 </ul>
+<details>
+  <summary>{% translate "More" %}</summary>
+  <ul class="links">
+    <li><a href="{% url 'bonus' envelope.id %}">{% translate "Add a bonus" %}</a></li>
+    <li><a href="{% url 'correction' envelope.id %}">{% translate "Correct the balance" %}</a></li>
+    <li><a href="{% url 'edit-envelope' envelope.id %}">{% translate "Edit the envelope" %}</a></li>
+    <li><a href="{% url 'envelope-rate' envelope.id %}">{% translate "Change the interest" %}</a></li>
+  </ul>
+</details>
 {% endif %}
 <h2>{% translate "Where the money came from" %}</h2>
 {% include "web/parts/metrics.html" with metrics=page.metrics with_transfers=True %}

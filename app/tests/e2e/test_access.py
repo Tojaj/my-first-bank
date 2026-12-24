@@ -15,7 +15,7 @@ from django.http import HttpRequest, HttpResponse
 from django.test import Client
 from django.urls import Resolver404, URLPattern, URLResolver, get_resolver, include, path, resolve
 
-from persistence.models import ParentAccount, Profile
+from persistence.models import Item, ParentAccount, Profile
 from tests.e2e.conftest import PASSWORD, SignIn
 from tests.integration.test_settlement import Bank
 
@@ -25,6 +25,7 @@ pytestmark = pytest.mark.django_db
 SAMPLE_VALUES = {
     "profile_id": "11111111-1111-4111-8111-111111111111",
     "envelope_id": "22222222-2222-4222-8222-222222222222",
+    "item_id": "33333333-3333-4333-8333-333333333333",
 }
 
 # Answer without a session. Every other address redirects to the sign-in page.
@@ -142,7 +143,8 @@ def stored_rows() -> dict[str, list[Any]]:
 
 def paths_that_change_data(browser: Client, bank: Bank, urlconf: UrlConf) -> set[str]:
     """The paths whose page changes a row when it is opened, with the IDs of `bank`."""
-    ids = {"profile_id": bank.eva.profile_id, "envelope_id": bank.savings}
+    item_id = Item.objects.filter(envelope_id=bank.savings)[0].item_id
+    ids = {"profile_id": bank.eva.profile_id, "envelope_id": bank.savings, "item_id": item_id}
     before = stored_rows()
     assert before["envelopes"]
     changing = set()
@@ -156,6 +158,7 @@ def paths_that_change_data(browser: Client, bank: Bank, urlconf: UrlConf) -> set
                 "/export/file": 404,
                 "/sign-out": 405,
                 "/lock": 405,
+                f"/items/{item_id}/correction": 302,
             }
             expected = special.get(url, 200)
             assert response.status_code == expected, url
