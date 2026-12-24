@@ -47,20 +47,42 @@ def year_table() -> list[tuple[int, list[int]]]:
     return rows
 
 
-def year_text(units: int, period: RatePeriod) -> str:
-    """What the rate costs the parent in a year."""
-    result = _after_a_year(units, period)
+def year_text(
+    units: int, period: RatePeriod, *, balance_halers: int | None = None, is_current: bool = False
+) -> str:
+    """What the rate costs the parent in a year, for the example or for a balance of an envelope.
+
+    `is_current`: the rate that a new one will replace.
+    """
+    if balance_halers is None:
+        start_halers = EXAMPLE_HALERS
+        start = money(start_halers)
+    else:
+        start_halers = balance_halers
+        start = gettext("%(balance)s in this envelope") % {"balance": money(start_halers)}
+    result = _after_a_year(units, period, start_halers)
     if isinstance(result, LimitReached):
+        if is_current:
+            text = gettext(
+                "With the current rate %(start)s becomes more than %(maximum)s within one year, "
+                "which is more than the app can count."
+            )
+        else:
+            text = gettext(
+                "With this rate %(start)s becomes more than %(maximum)s within one year, which is "
+                "more than the app can count."
+            )
+        return text % {"start": start, "maximum": money(MAX_MONEY_HALERS)}
+    if is_current:
         text = gettext(
-            "With this rate %(start)s becomes more than %(maximum)s within one year, which is "
-            "more than the app can count."
+            "With the current rate %(start)s becomes %(end)s in one year. You add %(added)s."
         )
-        return text % {"start": money(EXAMPLE_HALERS), "maximum": money(MAX_MONEY_HALERS)}
-    text = gettext("With this rate %(start)s becomes %(end)s in one year. You add %(added)s.")
+    else:
+        text = gettext("With this rate %(start)s becomes %(end)s in one year. You add %(added)s.")
     return text % {
-        "start": money(EXAMPLE_HALERS),
+        "start": start,
         "end": money(result.balance_halers),
-        "added": money(result.balance_halers - EXAMPLE_HALERS),
+        "added": money(result.balance_halers - start_halers),
     }
 
 
@@ -98,6 +120,13 @@ def rate_warnings(units: int, period: RatePeriod, *, is_late: bool = False) -> l
     return warnings
 
 
+def full_first_interest() -> str:
+    return gettext(
+        "The first interest after this change will be at the full weekly amount even for a "
+        "shorter period."
+    )
+
+
 def annual_percent(units: int, period: RatePeriod) -> str:
     """The effective annual yield, already rounded to two digits: `68 %`."""
     # Without the exponent that a large yield has.
@@ -118,5 +147,7 @@ def rate_in_a_year(request: HttpRequest) -> HttpResponse:
     return HttpResponse(escape(typed_year_text(typed, period)))
 
 
-def _after_a_year(units: int, period: RatePeriod) -> BalanceAfter | LimitReached:
-    return balance_after(EXAMPLE_HALERS, 0, units, period, WEEKS_PER_YEAR)
+def _after_a_year(
+    units: int, period: RatePeriod, start_halers: int = EXAMPLE_HALERS
+) -> BalanceAfter | LimitReached:
+    return balance_after(start_halers, 0, units, period, WEEKS_PER_YEAR)

@@ -76,7 +76,7 @@ ul.links {
   width: 100%;
 }
 
-.field > label:has(input[type="checkbox"], input[type="radio"]) {
+.field label:has(input[type="checkbox"], input[type="radio"]) {
   display: flex;
   align-items: center;
   gap: 0.75rem;

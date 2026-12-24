@@ -10,6 +10,7 @@
 <p>{% translate "Child view: the bank can only be viewed." %}</p>
 {% endif %}
 <ul class="links">
+  {% if bank %}<li><a href="{% url 'shared-rate' %}">{% translate "Change the interest of the whole bank" %}</a></li>{% endif %}
   <li><a href="{% url 'new-account' %}">{% translate "Add another parent" %}</a></li>
   <li><a href="{% url 'export' %}">{% translate "Back up the bank" %}</a></li>
   <li><a href="{% url 'import' %}">{% translate "Restore the bank from a backup" %}</a></li>
