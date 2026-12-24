@@ -9,6 +9,7 @@
 <p class="links"><a href="{% url 'child-history' child.id %}">{% translate "History of all envelopes" %}</a></p>
 {% if write_mode and not child.archived %}{# Buttons for changes: only in write mode, in child view not even disabled. #}
 <ul class="links">
+  <li><a href="{% url 'deposit' child.id %}">{% translate "Enter a deposit" %}</a></li>
   <li><a href="{% url 'new-envelope' child.id %}">{% translate "Add an envelope" %}</a></li>
   <li><a href="{% url 'rename-child' child.id %}">{% translate "Change the name" %}</a></li>
 </ul>

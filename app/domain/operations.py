@@ -1,6 +1,7 @@
 """Financial operations entered by a parent."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from domain.deposits import (
     DepositLine,
@@ -23,9 +24,32 @@ from domain.ledger import (
     PostedOperation,
     check_operation,
 )
+from domain.matching import MatchingOutcome, MatchingRule
 from domain.money import MAX_MONEY_HALERS, require_positive_amount
 from domain.requests import FormKind
 from domain.text import clean_note
+
+
+@dataclass(frozen=True)
+class DepositPreviewLine:
+    """What a deposit would do with one envelope if it were posted now."""
+
+    line: DepositLine
+    # The current rule of the envelope and what it does; None: the envelope never had one.
+    rule: MatchingRule | None
+    outcome: MatchingOutcome | None
+    old_balance_halers: int
+    # With the bonus.
+    new_balance_halers: int
+
+
+@dataclass(frozen=True)
+class _MatchedDeposit:
+    """An admissible deposit with everything that its summary says."""
+
+    lines: tuple[MatchedLine, ...]
+    rules: dict[str, MatchingRule | None]
+    planned: PlannedOperation
 
 
 class LedgerService:
@@ -55,27 +79,37 @@ class LedgerService:
         """
 
         def plan(context: WriteContext) -> PlannedOperation:
-            # By its role: a parent may have renamed it (OPR-022).
-            default = context.ledger.default_envelope(profile_id)
-            lines = allocate_deposit(total_halers, parts, default.id)
-            for line in lines:
-                if context.ledger.envelope(line.envelope_id).profile_id != profile_id:
-                    raise EnvelopeOfAnotherProfile(envelope_id=line.envelope_id)
-            rules = {
-                line.envelope_id: context.bank.current_rule(line.envelope_id) for line in lines
-            }
-            matched = match_deposit(lines, rules, context.now_utc_ms)
-            planned = _plan_deposit(matched, clean_note(note))
-            # The store checks this again. Here, so that the parent is not asked to confirm a new
-            # summary of a deposit that would then be refused.
-            check_operation(context.ledger, planned.items)
-            current = tuple(line.line for line in matched)
+            deposit = _match_deposit(context, profile_id, total_halers, parts, note)
+            current = tuple(line.line for line in deposit.lines)
             # Without the reasons: one that changes no money needs no new confirmation.
             if tuple(confirmed) != current:
                 raise SummaryChanged(current=current)
-            return planned
+            return deposit.planned
 
         return self._gateway.execute_operation(FormKind.DEPOSIT, token, plan)
+
+    def preview_deposit(
+        self, profile_id: str, total_halers: int, parts: Sequence[DepositPart], note: str
+    ) -> tuple[DepositPreviewLine, ...]:
+        """What `deposit` would do now, for its summary; refuses the same input (DAT-011)."""
+
+        def read(context: WriteContext) -> tuple[DepositPreviewLine, ...]:
+            deposit = _match_deposit(context, profile_id, total_halers, parts, note)
+
+            def preview(matched: MatchedLine) -> DepositPreviewLine:
+                line = matched.line
+                balance = context.ledger.envelope(line.envelope_id).balance_halers
+                return DepositPreviewLine(
+                    line=line,
+                    rule=deposit.rules[line.envelope_id],
+                    outcome=matched.outcome,
+                    old_balance_halers=balance,
+                    new_balance_halers=balance + line.amount_halers + line.bonus_halers,
+                )
+
+            return tuple(preview(matched) for matched in deposit.lines)
+
+        return self._gateway.preview(read)
 
     # The impact of the next three follows from the input alone, so there is no changed summary
     # to confirm (DAT-011). The amount is always positive; the operation gives it its sign.
@@ -154,6 +188,29 @@ class LedgerService:
             return PlannedOperation([item])
 
         return self._gateway.execute_operation(FormKind.CORRECTION, token, plan)
+
+
+def _match_deposit(
+    context: WriteContext,
+    profile_id: str,
+    total_halers: int,
+    parts: Sequence[DepositPart],
+    note: str,
+) -> _MatchedDeposit:
+    """Split and match the deposit, or raise a `DomainError` if it may not be posted now."""
+    # By its role: a parent may have renamed it (OPR-022).
+    default = context.ledger.default_envelope(profile_id)
+    lines = allocate_deposit(total_halers, parts, default.id)
+    for line in lines:
+        if context.ledger.envelope(line.envelope_id).profile_id != profile_id:
+            raise EnvelopeOfAnotherProfile(envelope_id=line.envelope_id)
+    rules = {line.envelope_id: context.bank.current_rule(line.envelope_id) for line in lines}
+    matched = match_deposit(lines, rules, context.now_utc_ms)
+    planned = _plan_deposit(matched, clean_note(note))
+    # The store checks this again. Here, so that the parent is not asked to confirm a summary of a
+    # deposit that would then be refused.
+    check_operation(context.ledger, planned.items)
+    return _MatchedDeposit(matched, rules, planned)
 
 
 def _plan_deposit(matched: Sequence[MatchedLine], note: str) -> PlannedOperation:

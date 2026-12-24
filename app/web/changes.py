@@ -408,6 +408,8 @@ class ChangePage:
     note: str = ""
     # Explains `SummaryChanged.current`; needed if the service can raise that error.
     changed: Callable[[Any], Changed] | None = None
+    # More arguments of the form, for one whose fields depend on the bank.
+    form_options: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -423,8 +425,19 @@ class Review:
     warnings: Sequence[str] = ()
 
 
+@dataclass(frozen=True)
+class Saved:
+    """Where to go after a change was saved, and what to say beside `ChangePage.done`.
+
+    `more` must come from the result of the service, so that a repeated request says the same.
+    """
+
+    url: str
+    more: str = ""
+
+
 # Saves the values under the token and returns the address of the next page.
-type Save = Callable[[str, dict[str, Any]], str]
+type Save = Callable[[str, dict[str, Any]], str | Saved]
 
 type View = Callable[..., HttpResponseBase]
 
@@ -464,7 +477,7 @@ def direct_form(
     """Answer a form that saves at once: names, goals and captions."""
     if request.method != "POST":
         return _open_form(request, page, initial, button=page.button)
-    form = _form_class(request)(request.POST)
+    form = _form(request, page, request.POST)
     form.require_hidden_values(seen=True)
     warning = ""
     if form.is_valid():
@@ -480,7 +493,7 @@ def direct_form(
             data = request.POST.copy()
             for name, value in changed.seen.items():
                 data[name] = _hidden(value)
-            form = type(form)(data)
+            form = _form(request, page, data)
         except InvalidRequestToken:
             warning = gettext(
                 "The form has expired. Nothing was saved. Check your entries and save them again."
@@ -507,7 +520,7 @@ def confirmed_form(
     action = request.POST.get("action")
     if action not in ("review", "confirm", "edit"):
         raise BadRequest
-    form = _form_class(request)(request.POST)
+    form = _form(request, page, request.POST)
     form.require_hidden_values(seen=action == "confirm")
     if action != "edit" and form.is_valid():
         warning = ""
@@ -534,6 +547,15 @@ def _form_class(request: HttpRequest) -> type[ChangeForm]:
     return request.resolver_match.func.change_form  # type: ignore[attr-defined] - set above
 
 
+def _form(
+    request: HttpRequest,
+    page: ChangePage,
+    data: QueryDict | None = None,
+    initial: dict[str, Any] | None = None,
+) -> ChangeForm:
+    return _form_class(request)(data, initial=initial, **page.form_options)
+
+
 def _token(request: HttpRequest) -> str:
     return request.POST.get("token", "")
 
@@ -544,9 +566,11 @@ def _explained(page: ChangePage, error: SummaryChanged) -> Changed:
     return page.changed(error.current)
 
 
-def _saved(request: HttpRequest, page: ChangePage, url: str) -> HttpResponse:
-    messages.success(request, page.done)
-    return session.saved(request, url)
+def _saved(request: HttpRequest, page: ChangePage, saved: str | Saved) -> HttpResponse:
+    if isinstance(saved, str):
+        saved = Saved(saved)
+    messages.success(request, f"{page.done} {saved.more}".rstrip())
+    return session.saved(request, saved.url)
 
 
 def _open_form(
@@ -556,15 +580,15 @@ def _open_form(
     *,
     button: str = "",
 ) -> HttpResponse:
-    form_class = _form_class(request)
     values = dict(initial or {})
     warning = ""
     # A HEAD request shows nothing.
     if request.method == "GET" and (typed := session.take_typed_values(request)) is not None:
         # Also what the parent saw then, so that a change made meanwhile is noticed.
-        values |= form_class.initial_from(typed)
+        values |= _form_class(request).initial_from(typed)
         warning = session.entries_kept_message()
-    return _form_page(request, page, form_class(initial=values), button=button, warning=warning)
+    form = _form(request, page, initial=values)
+    return _form_page(request, page, form, button=button, warning=warning)
 
 
 def _form_page(
@@ -594,7 +618,7 @@ def _summary_page(
         "page": page,
         "review": review,
         # Not the submitted form: this one carries the normalized values.
-        "form": type(form)(initial={**form.cleaned_data, **review.seen}),
+        "form": _form(request, page, initial={**form.cleaned_data, **review.seen}),
         "token": issue_token(page.kind, services.clock),
         "warning": warning,
     }
