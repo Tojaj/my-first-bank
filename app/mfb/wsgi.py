@@ -18,4 +18,4 @@ from persistence.startup import run_startup_check  # noqa: E402
 clear_work_dir()
 run_startup_check(gateway.settle_at_start)
 if settings.TICK_ENABLED:
-    Tick(gateway).start()
+    Tick(gateway, repeat_check=gateway.repeat_unfinished_check).start()

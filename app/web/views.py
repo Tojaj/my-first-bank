@@ -106,6 +106,9 @@ from web.rates import (
 )
 from web.templatetags.bank import crowns, local_time, money, rate_per
 
+# For the pages about signing in, which show no data of the bank; also with a session.
+_NO_BANNER = {"bank_state": None}
+
 
 @login_not_required
 def healthz(request: HttpRequest) -> HttpResponse:
@@ -611,7 +614,7 @@ def sign_in(request: HttpRequest) -> HttpResponse:
         else:
             session.start_session(request, account)
             return redirect(_page_or_home(request.GET.get("next", "")))
-    return render(request, "web/sign_in.html", {"form": form, "error": error})
+    return render(request, "web/sign_in.html", {"form": form, "error": error, **_NO_BANNER})
 
 
 @require_POST
@@ -645,7 +648,12 @@ def unlock(request: HttpRequest) -> HttpResponse:
             session.unlock(request, account)
             return redirect(_page_or_home(request.GET.get("next", "")))
     # Only a refused request brings `next`; the button in the header does not.
-    context = {"form": form, "error": error, "refused": "next" in request.GET}
+    context = {
+        "form": form,
+        "error": error,
+        "refused": "next" in request.GET,
+        **_NO_BANNER,
+    }
     return render(request, "web/unlock.html", context)
 
 

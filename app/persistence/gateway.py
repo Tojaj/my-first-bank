@@ -34,7 +34,13 @@ from persistence.ledger import LedgerStore
 from persistence.models import AppState, Operation, RequestResult
 from persistence.request_tokens import verify_token
 from persistence.snapshots import keep_latest, take_snapshot
-from persistence.startup import StartupResult, run_startup_check, startup_check_passed
+from persistence.startup import (
+    StartupResult,
+    StartupStatus,
+    last_startup_result,
+    run_startup_check,
+    startup_check_passed,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +118,17 @@ class DomainWriteGateway:
         """
         with _write_lock:
             self._settler.settle_due(self._clock.now_utc_ms())
+
+    def repeat_unfinished_check(self) -> None:
+        """Run the startup check again if the last one did not finish (DAT-014 point 7).
+
+        One that found damage is not repeated: only an import or a repair by hand helps then.
+        """
+        with _write_lock:
+            # An import or a deletion may have run a new check during the wait for the lock.
+            result = last_startup_result()
+            if result is not None and result.status is StartupStatus.INCOMPLETE:
+                run_startup_check(self.settle_at_start)
 
     def require_bank(self) -> None:
         """Raise `BankNotReady` or `BankNotActivated` if `capture_bank` would.

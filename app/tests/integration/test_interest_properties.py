@@ -1110,7 +1110,7 @@ class InterestPropertiesTest(TestCase):
     @pytest.fixture(autouse=True)
     def _restore_startup_flag(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # So that no other test finds a passed check.
-        monkeypatch.setattr(startup, "_passed_in_this_process", False)
+        monkeypatch.setattr(startup, "_last_result", None)
 
     def test_tim_003_tim_010_tim_024_opr_016_random_weeks_pay_exactly_once(self) -> None:
         run_state_machine_as_test(

@@ -100,7 +100,7 @@ def test_spr_014_capture_settles_nothing(gateway: DomainWriteGateway, bank: Bank
 
 
 def test_spr_029_capture_needs_an_activated_bank(db: None, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(startup, "_passed_in_this_process", False)
+    monkeypatch.setattr(startup, "_last_result", None)
     gateway = DomainWriteGateway(FakeClock(SUNDAY), InterestSettler())
     with pytest.raises(BankNotReady):
         gateway.capture_bank()
@@ -277,7 +277,7 @@ def test_spr_001_into_a_bank_with_broken_links(bank: Bank, replace: Any):
 def test_spr_001_into_an_empty_installation(
     db: None, monkeypatch: pytest.MonkeyPatch, snapshots: Path
 ):
-    monkeypatch.setattr(startup, "_passed_in_this_process", False)
+    monkeypatch.setattr(startup, "_last_result", None)
     startup.run_startup_check()
     clock = FakeClock(SUNDAY + 5)
     gateway = DomainWriteGateway(clock, InterestSettler())

@@ -2,6 +2,7 @@
 {% load i18n parts %}
 {% block title %}{% translate "Add another parent" %}{% endblock %}
 {% block heading %}{% translate "Add another parent" %}{% endblock %}
+{% block head %}{% endblock %}
 {% block content %}
 <p>{% translate "The new parent will have the same rights as you." %}</p>
 {% if form.errors %}{% warning %}{% translate "Nothing was saved. Correct the marked fields and enter the passwords again." %}{% endwarning %}{% endif %}

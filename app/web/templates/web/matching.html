@@ -7,9 +7,9 @@
 <p class="matching">{% blocktranslate with amount=rule.terms.coefficient_hundredths|money %}Parent adds {{ amount }} for every 1 Kč of the child{% endblocktranslate %}</p>
 {% include "web/parts/active_rule.html" with with_drawn=True %}
 <p>{{ note }}</p>
-<ul class="links">
+{% if can_change_bank %}<ul class="links">
   <li><a href="{% url 'edit-matching' envelope.id %}">{% translate "Change the rule" %}</a></li>
   <li><a href="{% url 'end-matching' envelope.id %}">{% translate "End the rule" %}</a></li>
-</ul>
+</ul>{% endif %}
 <p class="links"><a href="{% url 'envelope' envelope.id %}">{% translate "Back to the envelope" %}</a></p>
 {% endblock %}

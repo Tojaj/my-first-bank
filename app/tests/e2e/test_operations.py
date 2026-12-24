@@ -308,7 +308,7 @@ def test_dat_007_item_from_an_older_page_of_the_history(
 def test_dat_014_correct_link_while_the_bank_is_not_ready(
     anna: Family, monkeypatch: pytest.MonkeyPatch
 ):
-    monkeypatch.setattr(startup, "_passed_in_this_process", False)
+    monkeypatch.setattr(startup, "_last_result", None)
     response: Any = anna.browser.get(f"/items/{anna.item}/correction")
     assert (response.status_code, response["Location"]) == (302, "/")
     assert "the data of the bank have not been verified" in anna.browser.get("/").text

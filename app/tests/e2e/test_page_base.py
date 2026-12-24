@@ -211,7 +211,7 @@ def test_section_7_no_header_buttons_where_a_password_is_asked(client: Client, s
 
 
 @pytest.mark.django_db
-def test_section_7_settings_page(client: Client, sign_in: SignIn, clock: FakeClock):
+def test_section_7_settings_page(server: None, client: Client, sign_in: SignIn, clock: FakeClock):
     sign_in()
     assert 'href="/settings"' in client.get("/").content.decode()
     clock.advance(4 * 60_000)

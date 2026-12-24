@@ -65,6 +65,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
     # Every write needs write mode unless its view is marked `allowed_in_child_view`.
     "web.middleware.WriteModeGuard",
+    "web.middleware.UnreadableBank",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -82,6 +83,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.messages.context_processors.messages",
                 "web.context_processors.write_mode",
+                "web.context_processors.bank_state",
             ],
         },
     },

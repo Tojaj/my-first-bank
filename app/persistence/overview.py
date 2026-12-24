@@ -2,11 +2,14 @@
 
 import unicodedata
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import astuple, dataclass
+from enum import StrEnum
+from functools import wraps
 from typing import Any
 
-from django.db.models import Q, QuerySet, Subquery, Sum
+from django.db import Error as DatabaseError
+from django.db.models import Max, Q, QuerySet, Subquery, Sum
 
 from domain.bank_store import BankConfiguration
 from domain.clock import Clock
@@ -15,7 +18,17 @@ from domain.ledger import CorrectionCategory, ItemType, MatchingReason, Metrics,
 from domain.matching import MatchingTerms, TerminationReason, has_expired
 from persistence import models
 from persistence.bank import BankStore
-from persistence.models import CompletedCycleRow, Envelope, Item, MatchingRule, Profile
+from persistence.models import (
+    AppState,
+    CompletedCycle,
+    CompletedCycleRow,
+    Envelope,
+    Item,
+    MatchingRule,
+    Operation,
+    Profile,
+)
+from persistence.startup import StartupStatus, last_startup_result
 
 
 @dataclass(frozen=True)
@@ -163,10 +176,77 @@ class BalancePoint:
     balance_halers: int
 
 
+class BankCondition(StrEnum):
+    """What the pages must say about the bank, the most important first (section 7 point 2)."""
+
+    # A check runs, for example after an import (DAT-012).
+    CHECKING = "checking"
+    # The check found damage (DAT-014).
+    DAMAGED = "damaged"
+    # The check did not finish; the tick repeats it (DAT-014 point 7).
+    UNFINISHED = "unfinished"
+    # The clock is behind the last entry, so interest waits (TIM-010 point 3).
+    CLOCK_BEHIND = "clockBehind"
+    # The last cycle paid less interest because of the balance limit (TIM-023).
+    INTEREST_LIMITED = "interestLimited"
+
+
+@dataclass(frozen=True)
+class BankState:
+    condition: BankCondition
+    # Only for damage: the names of the checks that failed.
+    failed_checks: tuple[str, ...] = ()
+    # Only for limited interest: the name of the child and of the envelope.
+    limited: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def is_unverified(self) -> bool:
+        """Nothing may be written or backed up, and no amount is certain."""
+        return self.condition in (
+            BankCondition.CHECKING,
+            BankCondition.DAMAGED,
+            BankCondition.UNFINISHED,
+        )
+
+
+class BankUnreadable(Exception):
+    """The stored data are so damaged that they cannot be shown (DAT-014 point 6).
+
+    The cause is in `__cause__`; its text may quote data of the bank.
+    """
+
+
+# What reading damaged data raises: SQLite itself, a contradiction, or a value of a wrong kind.
+# Any other error is a mistake in the code.
+_READING_ERRORS = (DatabaseError, LedgerInconsistent, ValueError, TypeError, OverflowError)
+
+
+def _reports_unreadable[T](cls: type[T]) -> type[T]:
+    """Make every public method of the class raise `BankUnreadable` instead of these errors."""
+
+    def reporting(read: Callable[..., Any]) -> Callable[..., Any]:
+        @wraps(read)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            try:
+                return read(*args, **kwargs)
+            except _READING_ERRORS as error:
+                raise BankUnreadable from error
+
+        return wrapper
+
+    for name, member in list(vars(cls).items()):
+        if callable(member) and not name.startswith("_"):
+            setattr(cls, name, reporting(member))
+    return cls
+
+
+CLOCK_TOLERANCE_MS = 5 * 60_000
+
 HISTORY_PAGE_SIZE = 50
 MAX_BALANCE_POINTS = 200
 
 
+@_reports_unreadable
 class BankOverview:
     """Reads the bank for the pages and never writes. Keeps no state, so threads can share it.
 
@@ -175,7 +255,7 @@ class BankOverview:
     show, for example, a new balance beside an old name until the page is loaded again.
 
     `child` and `envelope` raise `UnknownId` for an unknown ID; `history` and `balance_points` find
-    nothing.
+    nothing. Every method raises `BankUnreadable` if the stored data cannot be read.
     """
 
     def __init__(self, clock: Clock) -> None:
@@ -184,6 +264,31 @@ class BankOverview:
     def settings(self) -> BankConfiguration | None:
         """The settings, or None before activation."""
         return BankStore().configuration()
+
+    def state(self) -> BankState | None:
+        """The one thing to say about the state of the bank, or None if all is well."""
+        result = last_startup_result()
+        if result is not None:
+            if result.status is StartupStatus.INCONSISTENT:
+                checks = tuple(finding.check for finding in result.findings)
+                return BankState(BankCondition.DAMAGED, failed_checks=checks)
+            if result.status is StartupStatus.INCOMPLETE:
+                return BankState(BankCondition.UNFINISHED)
+        # A new bank is stored as not ready just before its check starts.
+        if result is None or not AppState.objects.filter(is_ready=True).exists():
+            return BankState(BankCondition.CHECKING)
+        if self._is_clock_behind():
+            return BankState(BankCondition.CLOCK_BEHIND)
+        if limited := _limited_envelopes():
+            return BankState(BankCondition.INTEREST_LIMITED, limited=limited)
+        return None
+
+    def _is_clock_behind(self) -> bool:
+        posted = Operation.objects.aggregate(last=Max("posted_at_utc_ms", default=0))["last"]
+        processed = CompletedCycle.objects.aggregate(
+            last=Max("actual_processed_at_utc_ms", default=0)
+        )["last"]
+        return max(posted, processed) - self._clock.now_utc_ms() > CLOCK_TOLERANCE_MS
 
     def children(self) -> Children:
         found = Profile.objects.values_list("id", "name", "archived").annotate(
@@ -377,6 +482,15 @@ class BankOverview:
                 continue
             ended[row.envelope_id].append(PastRule(row.matching_id, terms, drawn, reason))
         return active, ended
+
+
+def _limited_envelopes() -> tuple[tuple[str, str], ...]:
+    """The child and the envelope of each interest that the last cycle limited."""
+    last = CompletedCycle.objects.order_by("-scheduled_for").values("cycle_id")[:1]
+    names = CompletedCycleRow.objects.filter(cycle__in=last, capped=True).values_list(
+        "child__name", "envelope__name"
+    )
+    return tuple(sorted(names, key=lambda row: (_czech_key(row[0]), _czech_key(row[1]))))
 
 
 def _search_key(text: str) -> str:

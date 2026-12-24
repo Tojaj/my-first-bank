@@ -24,6 +24,7 @@ from persistence.overview import (
     ActiveRule,
     BalancePoint,
     BankOverview,
+    BankUnreadable,
     CorrectedItem,
     EnvelopeRow,
     InterestFacts,
@@ -228,9 +229,11 @@ def test_opr_016_remaining_budget(
         lambda: overview.envelope(bank.savings),
         lambda: overview.child(bank.eva.profile_id),
     ):
-        with pytest.raises(LedgerInconsistent) as error:
+        with pytest.raises(BankUnreadable) as error:
             read()
-        assert error.value.matching_id == limited
+        cause = error.value.__cause__
+        assert isinstance(cause, LedgerInconsistent)
+        assert cause.matching_id == limited
 
 
 @pytest.mark.django_db(transaction=True)

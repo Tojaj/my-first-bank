@@ -1,15 +1,20 @@
 """Rules that hold for every request."""
 
+import logging
 from collections.abc import Callable
 from typing import Any
 
 from django.contrib.auth import logout
 from django.http import HttpRequest, HttpResponse
+from django.shortcuts import render
 from django.urls import reverse
 
 from domain.access import is_session_over
 from mfb import services
+from persistence.overview import BankUnreadable
 from web.session import READING_METHODS, SIGNED_IN_AT, ask_for_password, has_write_mode
+
+logger = logging.getLogger(__name__)
 
 
 def session_limits(
@@ -94,3 +99,23 @@ class WriteModeGuard:
         # Only the forms of `web.changes` have it.
         form = getattr(view, "change_form", None)
         return ask_for_password(request, (form and form.typed_values(request.POST)) or None)
+
+
+class UnreadableBank:
+    """Show what can be done if a page could not read the stored data (DAT-014 point 6)."""
+
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
+        self._get_response = get_response
+
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        return self._get_response(request)
+
+    def process_exception(self, request: HttpRequest, error: Exception) -> HttpResponse | None:
+        if not isinstance(error, BankUnreadable):
+            return None
+        # The log format leaves out the texts of errors that may quote data.
+        logger.error("The stored data of the bank cannot be read", exc_info=error)
+        response = render(request, "web/unreadable.html", status=503)
+        # HTMX does not show an answer with an error; this makes it load the whole page.
+        response["HX-Refresh"] = "true"
+        return response
