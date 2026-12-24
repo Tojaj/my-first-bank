@@ -14,5 +14,5 @@
   {% if item|is_late %}<p>{% blocktranslate with time=item.interest.scheduled_for_utc_ms|local_time:bank.schedule.zone_id %}It was planned for {{ time }}.{% endblocktranslate %}</p>{% endif %}
   {% endif %}
   {# Not boosted, or HTMX would put the form into the history. #}
-  {% if write_mode and can_correct %}<p class="links"><a href="{% url 'correct-item' item.id %}" hx-boost="false">{% translate "Correct" %}</a></p>{% endif %}
+  {% if can_change_bank and can_correct %}<p class="links"><a href="{% url 'correct-item' item.id %}" hx-boost="false">{% translate "Correct" %}</a></p>{% endif %}
 </li>

@@ -7,7 +7,8 @@
   <meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true, "includeIndicatorStyles": false, "allowEval": false, "selfRequestsOnly": true}'>
   <link rel="stylesheet" href="{% static 'web/app.css' %}">
   <script src="{% static 'web/htmx.min.js' %}" defer></script>
-  {% block head %}{% endblock %}<title>{% block title %}{% endblock %} – {% translate "My First Bank" %}</title>
+  {# A page with a form empties this block: a reload would lose what is typed. #}
+  {% block head %}{% if bank_state.condition == "checking" %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}<title>{% if bank_state.is_unverified %}{% translate "Unverified data" %} – {% endif %}{% block title %}{% endblock %} – {% translate "My First Bank" %}</title>
 </head>
 <body>
   {# The pages for the errors 400 and 500 have no request, so nothing here may need one. #}
@@ -26,6 +27,7 @@
     {% endif %}
     {% endif %}{% endblock %}
   </header>
+  {% if bank_state %}{% include "web/parts/bank_state.html" %}{% endif %}
   <main>
     <h1>{% block heading %}{% endblock %}</h1>
     {% for message in messages %}{% if message.level_tag == "warning" %}{% warning %}{{ message }}{% endwarning %}{% else %}{% message %}{{ message }}{% endmessage %}{% endif %}{% endfor %}

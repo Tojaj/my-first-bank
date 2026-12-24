@@ -83,7 +83,7 @@ class MatchedBank(Bank):
 @pytest.fixture
 def bank(monkeypatch: pytest.MonkeyPatch) -> MatchedBank:
     # Restores the flag after the test, so that no other test finds a passed check.
-    monkeypatch.setattr(startup, "_passed_in_this_process", False)
+    monkeypatch.setattr(startup, "_last_result", None)
     startup.run_startup_check()
     return MatchedBank()
 

@@ -65,7 +65,7 @@ def clock() -> FakeClock:
 @pytest.fixture
 def gateway(db: None, clock: FakeClock, monkeypatch: pytest.MonkeyPatch) -> WriteGateway:
     # Restores the flag after the test, so that no other test finds a passed check.
-    monkeypatch.setattr(startup, "_passed_in_this_process", False)
+    monkeypatch.setattr(startup, "_last_result", None)
     startup.run_startup_check()
     return DomainWriteGateway(clock, InterestSettler())
 

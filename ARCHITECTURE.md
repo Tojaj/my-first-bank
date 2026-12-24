@@ -72,6 +72,12 @@ flowchart LR
   `settles_due_interest` in `web/decorators.py` marks every page of the bank: if the next cycle is due,
   the gateway settles it before the page is read (TIM-002). That is the only change of data by a GET;
   `tests/e2e/test_access.py` opens every address and compares all tables.
+- `BankOverview.state()` decides the one banner above every page (section 7 point 2), in the order of
+  `BankCondition`. `web/context_processors.py` gives it to all templates as `bank_state`, read only when
+  a template uses it, and with it `can_change_bank`: a link to a change depends on that, not on
+  `write_mode`. The pages for signing in and unlocking have no banner.
+- Every public method of `BankOverview` raises `BankUnreadable` if damaged data cannot be read, and
+  `UnreadableBank` in `web/middleware.py` then shows the ways to restore instead of an error 500.
 - Every form that changes the bank is built with `web/changes.py`. `direct_form` saves at once (names,
   goals, captions); `confirmed_form` first shows a summary (money and rules). The server stores nothing
   between the steps: the page carries the token, the normalized values and, in hidden fields `seen_...`,
@@ -138,7 +144,10 @@ migration stops the container with the error in its log and never deletes or rec
 cycles and then sets `isReady=true` (DAT-012, DAT-013, DAT-017). If that settlement fails, the
 error is logged and `isReady` is still set: every write settles first and the tick, started last,
 tries again. Damage (`inconsistent`) and a database error (`incomplete`) are logged
-with IDs only; the server still starts, but writes stay blocked (DAT-014).
+with IDs only; the server still starts, but writes stay blocked (DAT-014). The last result stays in
+memory (`last_startup_result`), because `isReady` cannot tell the two apart; it is None while a check
+runs. The tick repeats an `incomplete` check, never an `inconsistent` one. The check only holds a read
+transaction, so that pages can store their sessions and show "Checking data" meanwhile.
 
 **Export and import.** Export is a ZIP with `data.json` and `manifest.json` (SHA-256), no
 credentials (SPR-007, SPR-011). Import validates the whole candidate first, asks for confirmation

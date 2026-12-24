@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 14:45+0000\n"
+"POT-Creation-Date: 2026-12-24 15:35+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -991,6 +991,9 @@ msgstr "Úrok jsou peníze, které dítěti vyplatíte vy."
 msgid "Continue"
 msgstr "Pokračovat"
 
+msgid "Unverified data"
+msgstr "Neověřená data"
+
 msgid "My First Bank"
 msgstr "Dětská Rodičovská Banka"
 
@@ -1304,9 +1307,6 @@ msgstr ""
 msgid "The file passed the check. Nothing has been replaced yet."
 msgstr "Soubor prošel kontrolou. Zatím se nic nenahradilo."
 
-msgid "Unverified data"
-msgstr "Neověřená data"
-
 msgid "The data are damaged and cannot be read."
 msgstr "Data jsou poškozená a nelze je přečíst."
 
@@ -1394,6 +1394,62 @@ msgstr "Není tu žádná jiná obálka, do které by šlo peníze převést."
 
 msgid "How the balance changed"
 msgstr "Jak se měnil zůstatek"
+
+msgid "Checking data"
+msgstr "Kontroluji data"
+
+msgid ""
+"Unverified data: nothing can be changed until the check is done. Wait for "
+"its completion."
+msgstr ""
+"Neověřená data: dokud kontrola neskončí, nelze nic změnit. Vyčkejte na její "
+"dokončení."
+
+msgid ""
+"The stored data contradict each other, so the amounts may be wrong. The bank "
+"can only be viewed: nothing can be changed or backed up. Whoever runs the "
+"server finds the reason in its log."
+msgstr ""
+"Uložená data si odporují, takže částky mohou být chybné. Banku lze jen "
+"prohlížet, nelze v ní nic změnit ani ji zálohovat. Důvod najde správce "
+"serveru v jeho logu."
+
+#, python-format
+msgid "Failed checks (%(count)s): %(names)s"
+msgstr "Neúspěšné kontroly (%(count)s): %(names)s"
+
+msgid "Restore from backup"
+msgstr "Obnovit ze zálohy"
+
+msgid ""
+"The check of the data did not finish, so nothing can be changed or backed up "
+"yet. The server tries again every minute. Wait for its completion."
+msgstr ""
+"Kontrola dat nedoběhla do konce, takže zatím nelze nic změnit ani zálohovat. "
+"Server to každou minutu zkouší znovu. Vyčkejte na dokončení kontroly."
+
+msgid ""
+"The clock of the server is behind the last entry in the bank, so new "
+"interest waits. Everything else works."
+msgstr ""
+"Hodiny serveru ukazují dřívější čas, než má poslední záznam v bance, proto "
+"nové úroky čekají. Všechno ostatní funguje."
+
+msgid "Check the clock of the server."
+msgstr "Zkontrolujte čas na serveru."
+
+msgid "Numerical limit"
+msgstr "Numerický limit"
+
+msgid ""
+"The last interest was reduced, because these envelopes reached the largest "
+"amount that an envelope can hold. Nothing is blocked."
+msgstr ""
+"Poslední úrok byl snížen, protože tyto obálky dosáhly nejvyšší částky, "
+"kterou může obálka mít. Nic není zablokované."
+
+msgid "Show rates"
+msgstr "Zobrazit sazby"
 
 msgid "Ended rules"
 msgstr "Ukončená pravidla"
@@ -1551,6 +1607,25 @@ msgstr "Odemknutí změn"
 
 msgid "Enter your password to continue."
 msgstr "Pokračujte zadáním hesla."
+
+msgid "The data cannot be shown"
+msgstr "Data nelze zobrazit"
+
+msgid ""
+"The stored data cannot be read, so no amounts are shown here. Open the page "
+"again in a while. If it does not help, whoever runs the server finds the "
+"reason in its log."
+msgstr ""
+"Uložená data nelze přečíst, proto tu nejsou žádné částky. Za chvíli stránku "
+"otevřete znovu. Pokud to nepomůže, důvod najde správce serveru v jeho logu."
+
+msgid ""
+"There are two ways to restore the bank: a parent can upload a backup, or "
+"whoever runs the server can put back a copy of the database, such as one "
+"from the directory “snapshots”."
+msgstr ""
+"Banku lze obnovit dvěma způsoby: rodič může nahrát zálohu, nebo správce "
+"serveru může vrátit kopii databáze, například z adresáře „snapshots“."
 
 #, python-format
 msgid "%(rate)s per week"

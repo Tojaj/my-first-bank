@@ -224,7 +224,7 @@ def test_tim_001_unknown_zone_changes_nothing(bank: ScheduledBank):
 
 def test_spr_029_no_schedule_to_change_before_activation(monkeypatch: pytest.MonkeyPatch):
     # Restores the flag after the test, so that no other test finds a passed check.
-    monkeypatch.setattr(startup, "_passed_in_this_process", False)
+    monkeypatch.setattr(startup, "_last_result", None)
     startup.run_startup_check()
     clock = FakeClock(MONDAY_MORNING)
     service = ConfigurationService(DomainWriteGateway(clock, InterestSettler()))

@@ -3,6 +3,7 @@
 {# What the parent confirms before a change is saved, see web/changes.py. #}
 {% block title %}{{ page.title }}{% endblock %}
 {% block heading %}{{ page.title }}{% endblock %}
+{% block head %}{% endblock %}
 {% block content %}
 {% if warning %}{% warning %}{{ warning }}{% endwarning %}{% endif %}
 <p>{% translate "Nothing is saved yet. Check the summary." %}</p>

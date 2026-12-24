@@ -7,10 +7,12 @@ import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 import pytest
-from django.db import connection
+from django.db import OperationalError, connection
 
+from persistence import startup
 from persistence.app_state import ensure_app_state
 from persistence.models import AppState, Envelope
 from persistence.startup import Finding, StartupResult, StartupStatus, run_startup_check
@@ -247,6 +249,56 @@ def test_dat_014_ready_after_repair():
     assert is_ready() is False
     make_item(make_operation(2), envelope, balance_delta_halers=100)
     assert_passes()
+
+
+def test_dat_012_last_result_is_kept(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(startup, "_last_result", None)
+    during: list[StartupResult | None] = []
+
+    def settle() -> None:
+        during.append(startup.last_startup_result())
+
+    for _ in range(2):
+        passed = run_startup_check(settle)
+        assert startup.last_startup_result() == passed
+    # While a check runs, the result of the previous one says nothing.
+    assert during == [None, None]
+
+    make_item(make_operation(1), make_envelope(), type="WITHDRAWAL", balance_delta_halers=-1)
+    damaged = run_startup_check()
+    assert startup.last_startup_result() == damaged
+    assert damaged.status is StartupStatus.INCONSISTENT
+
+
+def test_dat_012_unexpected_error_leaves_an_unfinished_check(monkeypatch: pytest.MonkeyPatch):
+    def fail() -> list[str]:
+        raise RuntimeError
+
+    monkeypatch.setattr(startup, "_last_result", None)
+    monkeypatch.setattr(startup, "_CHECKS", (("broken", fail),))
+    with pytest.raises(RuntimeError):
+        run_startup_check()
+    assert startup.last_startup_result() == StartupResult(StartupStatus.INCOMPLETE)
+
+
+def test_dat_016_check_leaves_later_writes_immediate(monkeypatch: pytest.MonkeyPatch):
+    database: Any = connection
+    during: list[str] = []
+
+    def passes() -> list[str]:
+        during.append(database.transaction_mode)
+        return []
+
+    def fails() -> list[str]:
+        during.append(database.transaction_mode)
+        raise OperationalError("database is locked")
+
+    for check, status in ((passes, StartupStatus.PASSED), (fails, StartupStatus.INCOMPLETE)):
+        monkeypatch.setattr(startup, "_CHECKS", (("check", check),))
+        assert run_startup_check().status is status
+        assert database.transaction_mode == "IMMEDIATE"
+    # The check itself lets pages store their sessions meanwhile.
+    assert during == ["DEFERRED", "DEFERRED"]
 
 
 def _start_and_get_healthz(db_path: Path) -> subprocess.CompletedProcess[str]:

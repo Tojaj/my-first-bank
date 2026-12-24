@@ -10,7 +10,7 @@ from typing import Any
 from django.http import HttpRequest
 from django.http.response import HttpResponseBase
 
-from domain.errors import BankNotReady
+from domain.errors import BankNotActivated, BankNotReady
 from mfb import services
 from web.session import ask_for_password, has_fresh_password
 
@@ -58,8 +58,10 @@ def settles_due_interest(view: View) -> View:
         # Checked here first, because settling waits for the write lock.
         if bank is not None and bank.next_cycle.scheduled_for_utc_ms <= services.clock.now_utc_ms():
             try:
+                # First, because it does not wait for the lock, which a running check holds.
+                services.gateway.require_bank()
                 services.gateway.settle_due_cycles()
-            except BankNotReady:
+            except (BankNotReady, BankNotActivated):
                 # Nothing may be written now; reading is allowed (DAT-014).
                 pass
             except Exception:

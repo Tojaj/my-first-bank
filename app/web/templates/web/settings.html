@@ -10,13 +10,13 @@
 <p>{% translate "Child view: the bank can only be viewed." %}</p>
 {% endif %}
 <ul class="links">
-  {% if bank %}<li><a href="{% url 'shared-rate' %}">{% translate "Change the interest of the whole bank" %}</a></li>
+  {% if bank and not bank_state.is_unverified %}<li><a href="{% url 'shared-rate' %}">{% translate "Change the interest of the whole bank" %}</a></li>
   <li><a href="{% url 'change-schedule' %}">{% translate "Change when the interest is added" %}</a></li>{% endif %}
   <li><a href="{% url 'new-account' %}">{% translate "Add another parent" %}</a></li>
-  <li><a href="{% url 'export' %}">{% translate "Back up the bank" %}</a></li>
+  {% if not bank_state.is_unverified %}<li><a href="{% url 'export' %}">{% translate "Back up the bank" %}</a></li>{% endif %}
   <li><a href="{% url 'import' %}">{% translate "Restore the bank from a backup" %}</a></li>
   <li><a href="{% url 'change-password' %}">{% translate "Change my password" %}</a></li>
-  <li><a href="{% url 'delete-bank' %}">{% translate "Delete the entire bank" %}</a></li>
+  {% if not bank_state.is_unverified %}<li><a href="{% url 'delete-bank' %}">{% translate "Delete the entire bank" %}</a></li>{% endif %}
 </ul>
 <form method="post" action="{% url 'sign-out' %}">
   {% csrf_token %}

@@ -81,7 +81,7 @@ def server(db: None, monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> Itera
 
 def start_server(monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> None:
     """Give the process new shared objects, as a start of the server does."""
-    monkeypatch.setattr(startup, "_passed_in_this_process", False)
+    monkeypatch.setattr(startup, "_last_result", None)
     startup.run_startup_check()
     gateway = DomainWriteGateway(clock, InterestSettler())
     jobs = BackgroundJobs()

@@ -23,7 +23,7 @@ from persistence import startup
 from persistence.gateway import DomainWriteGateway
 from persistence.models import AppState, Operation
 from persistence.settlement import InterestSettler
-from persistence.startup import StartupStatus, run_startup_check
+from persistence.startup import StartupResult, StartupStatus, run_startup_check
 from tests.integration.test_models import make_envelope, make_item, make_operation
 from tests.integration.test_settlement import SUNDAY, WEEK, Bank, balance, completed, stored
 
@@ -252,6 +252,41 @@ def test_dat_012_no_settlement_after_a_failed_check(monkeypatch: pytest.MonkeyPa
     assert run_startup_check(never).status is StartupStatus.INCOMPLETE
 
 
+def test_dat_012_tick_repeats_an_unfinished_check(
+    bank: Bank, activated_gateway: DomainWriteGateway, monkeypatch: pytest.MonkeyPatch
+):
+    def locked() -> list[str]:
+        raise OperationalError("database is locked")
+
+    tick = Tick(activated_gateway, repeat_check=activated_gateway.repeat_unfinished_check)
+    bank.clock.set(SUNDAY)
+    with monkeypatch.context() as patch:
+        patch.setattr(startup, "_CHECKS", (("database_integrity", locked),))
+        run_startup_check()
+        tick.run_once()
+        assert startup.last_startup_result() == StartupResult(StartupStatus.INCOMPLETE)
+        assert completed() == []
+
+    tick.run_once()
+    assert startup.startup_check_passed()
+    assert AppState.objects.get().is_ready is True
+    assert completed() == [SUNDAY]
+
+
+def test_dat_014_tick_does_not_repeat_a_failed_one(
+    activated_gateway: DomainWriteGateway, monkeypatch: pytest.MonkeyPatch
+):
+    item = make_item(make_operation(1), make_envelope(), type="WITHDRAWAL", balance_delta_halers=-1)
+    tick = Tick(activated_gateway, repeat_check=activated_gateway.repeat_unfinished_check)
+    failed = run_startup_check()
+    assert failed.status is StartupStatus.INCONSISTENT
+    # Even if a new check would pass.
+    make_item(make_operation(2), item.envelope, balance_delta_halers=1)
+    tick.run_once()
+    assert startup.last_startup_result() is failed
+    assert AppState.objects.get().is_ready is False
+
+
 def _python(db_path: Path, code: str, **env: str) -> str:
     result = subprocess.run(  # noqa: S603 - fixed code from this test
         [sys.executable, "-c", code],
@@ -302,3 +337,23 @@ def test_tim_021_server_start_catches_up(tmp_path: Path, tick: str, threads: int
         assert db.execute("SELECT is_ready FROM app_state").fetchone() == (1,)
     assert first == (due,)
     assert following[0] > before
+
+
+def test_dat_012_server_repeats_an_unfinished_check(tmp_path: Path):
+    output = _python(
+        tmp_path / "db.sqlite3",
+        "from mfb.tick import Tick\n"
+        "ticks = []\n"
+        "Tick.start = lambda tick: ticks.append(tick)\n"
+        # Without its tables the first check cannot finish.
+        "import mfb.wsgi\n"
+        "from django.core.management import call_command\n"
+        "from persistence import startup\n"
+        "print(startup.last_startup_result().status)\n"
+        "call_command('migrate', verbosity=0)\n"
+        "[tick] = ticks\n"
+        "tick.run_once()\n"
+        "print(startup.last_startup_result().status)\n",
+        MFB_TICK="1",
+    )
+    assert output == "incomplete\npassed\n"

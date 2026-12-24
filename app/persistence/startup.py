@@ -1,9 +1,11 @@
 """The startup check: may this process write to the ledger? (DAT-012 to DAT-014)"""
 
 import logging
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 from django.db import Error, connection, transaction
 from django.db.migrations.recorder import MigrationRecorder
@@ -38,14 +40,22 @@ class StartupResult:
     findings: tuple[Finding, ...] = ()
 
 
-# Whether the last check in this process passed. `is_ready` alone does not prove that: if the
-# database refuses the write that withdraws it, it stays true from the previous run.
-_passed_in_this_process = False
+# Result of the last check in this process, or None before the first one and while one runs. Only
+# ever replaced as a whole, so threads can read it without a lock. The stored `is_ready` does not
+# replace it: it cannot tell damage from an unfinished check, and if the database refuses the write
+# that withdraws it, it stays true from the previous run.
+_last_result: StartupResult | None = None
+
+
+def last_startup_result() -> StartupResult | None:
+    """The result of the last startup check of this very process; None while a check runs."""
+    return _last_result
 
 
 def startup_check_passed() -> bool:
     """Whether the last startup check of this very process passed; writes require it."""
-    return _passed_in_this_process
+    result = _last_result
+    return result is not None and result.status is StartupStatus.PASSED
 
 
 def run_startup_check(settle: Callable[[], None] | None = None) -> StartupResult:
@@ -55,10 +65,14 @@ def run_startup_check(settle: Callable[[], None] | None = None) -> StartupResult
     (DAT-017 point 3). A database error is logged, not raised, so that the server can start and
     show the state.
     """
-    global _passed_in_this_process
-    _passed_in_this_process = False
-    result = _check_and_store(settle)
-    _passed_in_this_process = result.status is StartupStatus.PASSED
+    global _last_result
+    _last_result = None
+    # Stays if an unexpected error ends the check: it must not look as if it were still running.
+    result = StartupResult(StartupStatus.INCOMPLETE)
+    try:
+        result = _check_and_store(settle)
+    finally:
+        _last_result = result
     return result
 
 
@@ -70,7 +84,7 @@ def _check_and_store(settle: Callable[[], None] | None) -> StartupResult:
         AppState.objects.update(is_ready=False)
         AppState.objects.update(schema_version=_last_migration())
         # One transaction, so that all checks see the same data.
-        with transaction.atomic(durable=True):
+        with _reading():
             for name, find in _CHECKS:
                 if ids := tuple(find()):
                     findings.append(Finding(name, ids))
@@ -89,6 +103,23 @@ def _check_and_store(settle: Callable[[], None] | None) -> StartupResult:
     for finding in findings:
         logger.error("Startup check %s failed: %s", finding.check, ", ".join(finding.ids))
     return StartupResult(StartupStatus.INCONSISTENT, tuple(findings))
+
+
+@contextmanager
+def _reading() -> Iterator[None]:
+    """A transaction that takes no write lock, unlike all others (`transaction_mode`).
+
+    Every page stores its session, so the pages would otherwise wait for the end of the check
+    instead of showing that it runs (DAT-012).
+    """
+    database: Any = connection  # the type of the proxy does not know the attribute of SQLite
+    mode = database.transaction_mode
+    database.transaction_mode = "DEFERRED"
+    try:
+        with transaction.atomic(durable=True):
+            yield
+    finally:
+        database.transaction_mode = mode
 
 
 def _settle(settle: Callable[[], None]) -> None:

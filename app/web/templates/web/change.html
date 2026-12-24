@@ -3,6 +3,7 @@
 {# The form of any change, see web/changes.py. #}
 {% block title %}{{ page.title }}{% endblock %}
 {% block heading %}{{ page.title }}{% endblock %}
+{% block head %}{% endblock %}
 {% block content %}
 {% if warning %}{% warning %}{{ warning }}{% endwarning %}{% endif %}
 {% if has_field_errors %}{% warning %}{% translate "Correct the marked fields." %}{% endwarning %}{% endif %}
