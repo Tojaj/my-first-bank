@@ -15,6 +15,7 @@ from django.http.response import HttpResponseBase
 from django.shortcuts import redirect, render
 from django.template.defaultfilters import filesizeformat
 from django.urls import reverse
+from django.utils.dates import WEEKDAYS
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
@@ -23,11 +24,18 @@ from django.views.decorators.http import require_POST, require_safe
 from domain.backup import BackupLimit
 from domain.bank_store import BankConfiguration, EnvelopeSettings
 from domain.clock import utc_ms_to_datetime
+from domain.configuration import (
+    DEFAULT_RATE_UNITS,
+    DEFAULT_SCHEDULE_DAY,
+    DEFAULT_SCHEDULE_TIME,
+    NewBank,
+)
 from domain.errors import (
     AccountsExist,
     BackupDamaged,
     BackupRefused,
     BackupTooLarge,
+    BankAlreadyActivated,
     BankNotActivated,
     BankNotReady,
     DeletionNotConfirmed,
@@ -39,20 +47,32 @@ from domain.errors import (
     UnsupportedBackupVersion,
     WrongCredentials,
 )
+from domain.gateway import WriteContext
+from domain.interest import RatePeriod
 from domain.requests import FormKind
-from domain.schedule import end_of_day
+from domain.schedule import NextCycle, Schedule, end_of_day, first_cycle_after
 from mfb import services
 from mfb.deletion import DELETION_JOB, DeletionProblem
 from mfb.exports import EXPORT_JOB, ExportNotSent, ExportProblem, UnknownExport
 from mfb.imports import IMPORT_JOB, ImportProblem, UnknownCandidate
 from mfb.jobs import JobRunning
+from mfb.time_zone import FALLBACK
 from mfb.uploads import MAX_ZIP_BYTES, StoredUpload, UploadProblem, upload_problem
 from persistence.overview import ActiveRule
 from web import session
-from web.changes import SEEN, Changed, ChangePage, change_form, direct_form
+from web.changes import (
+    SEEN,
+    Changed,
+    ChangePage,
+    Review,
+    change_form,
+    confirmed_form,
+    direct_form,
+)
 from web.charts import balance_chart
 from web.decorators import allowed_in_child_view, fresh_password_required, settles_due_interest
 from web.forms import (
+    BankSetupForm,
     ChangePasswordForm,
     DeleteBankForm,
     EditEnvelopeForm,
@@ -67,7 +87,8 @@ from web.forms import (
     envelope_settings,
     envelope_values,
 )
-from web.templatetags.bank import crowns, money
+from web.rates import EXAMPLE_HALERS, PERIOD_LABELS, rate_warnings, year_table, year_text
+from web.templatetags.bank import crowns, local_time, money, rate_per
 
 
 @login_not_required
@@ -207,6 +228,97 @@ def _ends_otherwise(rule: ActiveRule | None, zone_id: str) -> bool:
     return rule.expires_at_utc_ms != end_of_day(rule.terms.expires_date, zone_id)
 
 
+@change_form(BankSetupForm)
+def bank_setup(request: HttpRequest) -> HttpResponse:
+    """The first settings of the bank (SPR-030): the period, the other values, the summary."""
+    if request.method != "POST":
+        if services.overview.settings() is not None:
+            return redirect("home")
+        if request.GET.get("period") not in list(RatePeriod):
+            context = {
+                "periods": PERIOD_LABELS.items(),
+                "preset": RatePeriod.WEEK,
+                "example": EXAMPLE_HALERS,
+                "rows": year_table(),
+            }
+            return render(request, "web/bank_setup.html", context)
+
+    def review(values: dict[str, Any]) -> Review:
+        new = _new_bank(values)
+        schedule = new.schedule
+
+        def first_cycle(context: WriteContext) -> NextCycle:
+            if context.bank.is_activated():
+                raise BankAlreadyActivated
+            return first_cycle_after(schedule, context.now_utc_ms)
+
+        first_utc_ms = services.gateway.preview(first_cycle).scheduled_for_utc_ms
+        return Review(
+            facts=[
+                (gettext("Interest"), rate_per(new.global_rate_units, new.rate_period)),
+                (gettext("Day of the interest"), str(WEEKDAYS[schedule.day - 1])),
+                (gettext("Time of the interest"), f"{schedule.local_time:%H:%M}"),
+                (gettext("First interest"), local_time(first_utc_ms, schedule.zone_id)),
+            ],
+            notes=[
+                gettext("The bank will run on the time of %(zone)s.") % {"zone": schedule.zone_id},
+                _full_first_interest(),
+                year_text(new.global_rate_units, new.rate_period),
+                gettext("Whether rates are per week, month or year cannot be changed later."),
+            ],
+            seen={"seen_first_cycle": first_utc_ms},
+            warnings=rate_warnings(new.global_rate_units, new.rate_period),
+        )
+
+    def save(token: str, values: dict[str, Any]) -> str:
+        services.configuration.activate(token, _new_bank(values), values["seen_first_cycle"])
+        return reverse("new-child")
+
+    def changed(cycle: NextCycle) -> Changed:
+        text = gettext("The first interest will be later than shown: %(time)s.")
+        return Changed(text % {"time": local_time(cycle.scheduled_for_utc_ms, cycle.zone_id)})
+
+    note = gettext("Choose the interest for the whole bank and when it is added every week.")
+    if settings.DETECTED_ZONE == FALLBACK:
+        advice = gettext("Check the time zone: the server does not know the one of your family.")
+        note = f"{note} {advice}"
+    page = ChangePage(
+        kind=FormKind.ACTIVATE,
+        title=gettext("Set up the bank"),
+        button=gettext("Start the bank"),
+        done=gettext("The bank is set up. Now add the first child."),
+        back=reverse("bank-setup"),
+        note=note,
+        changed=changed,
+    )
+    initial = {}
+    if request.method != "POST":
+        period = RatePeriod(request.GET["period"])
+        initial = {
+            "period": period.value,
+            "rate": DEFAULT_RATE_UNITS.get(period),
+            "day": DEFAULT_SCHEDULE_DAY,
+            "time": DEFAULT_SCHEDULE_TIME,
+            "zone": settings.DETECTED_ZONE,
+        }
+    return confirmed_form(request, page, initial=initial, review=review, save=save)
+
+
+def _new_bank(values: dict[str, Any]) -> NewBank:
+    return NewBank(
+        schedule=Schedule(values["zone"], values["day"], values["time"]),
+        rate_period=values["period"],
+        global_rate_units=values["rate"],
+    )
+
+
+def _full_first_interest() -> str:
+    return gettext(
+        "The first interest after this change will be at the full weekly amount even for a "
+        "shorter period."
+    )
+
+
 @change_form(NewChildForm)
 def new_child(request: HttpRequest) -> HttpResponse:
     if request.method != "POST" and services.overview.settings() is None:
@@ -276,10 +388,7 @@ def new_envelope(request: HttpRequest, profile_id: UUID) -> HttpResponse:
         button=gettext("Add the envelope"),
         done=gettext("The envelope was added."),
         back=url,
-        note=gettext(
-            "The first interest after this change will be at the full weekly amount even for a "
-            "shorter period."
-        ),
+        note=_full_first_interest(),
     )
     return direct_form(request, page, save=save)
 
@@ -349,7 +458,7 @@ def setup(request: HttpRequest) -> HttpResponse:
             form.refuse(error)
         else:
             session.start_session(request, account)
-            return redirect("home")
+            return redirect("bank-setup")
     return render(request, "web/setup.html", {"form": form, "code_form": code_form})
 
 

@@ -6,10 +6,12 @@ to it. The server stores nothing between the steps: a summary carries the normal
 fields named `seen_...`, what the parent saw.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from functools import wraps
+from datetime import time
+from functools import cache, wraps
 from typing import Any, ClassVar
+from zoneinfo import available_timezones
 
 from django import forms
 from django.contrib import messages
@@ -17,6 +19,7 @@ from django.core.exceptions import BadRequest
 from django.http import Http404, HttpRequest, HttpResponse, QueryDict
 from django.http.response import HttpResponseBase
 from django.shortcuts import render
+from django.utils.choices import CallableChoiceIterator
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
@@ -57,6 +60,7 @@ from domain.errors import (
 )
 from domain.money import MAX_MONEY_HALERS, parse_hundredths
 from domain.requests import FormKind
+from domain.schedule import parse_local_time, require_zone
 from domain.text import clean_name, clean_note
 from mfb import services
 from persistence.request_tokens import issue_token
@@ -293,6 +297,40 @@ class HundredthsField(_CheckedField):
         return plain_number(value) if isinstance(value, int) else value
 
 
+class LocalTimeField(_CheckedField):
+    """A time of the day as `HH:mm`."""
+
+    widget = forms.TextInput(attrs={"type": "time"})
+
+    def checked(self, text: str) -> time:
+        return parse_local_time(text)
+
+    def prepare_value(self, value: Any) -> Any:
+        return f"{value:%H:%M}" if isinstance(value, time) else value
+
+
+@cache
+def _zones() -> list[tuple[str, str]]:
+    return [(zone, zone) for zone in sorted(available_timezones()) if "/" in zone]
+
+
+def _zone_choices() -> Iterator[tuple[str, str]]:
+    yield from _zones()
+
+
+class ZoneField(_CheckedField):
+    """Every `Area/Location` zone of the system, in an ordinary list (TIM-026 point 4)."""
+
+    def __init__(self, **options: Any) -> None:
+        # Read only when a page shows the list, because it is slow.
+        super().__init__(
+            widget=forms.Select(choices=CallableChoiceIterator(_zone_choices)), **options
+        )
+
+    def checked(self, text: str) -> str:
+        return require_zone(text)
+
+
 # Forms
 
 
@@ -378,6 +416,8 @@ class Review:
 
     # Names and normalized values.
     facts: Sequence[tuple[str, str]]
+    # Whole sentences below them that do not warn.
+    notes: Sequence[str] = ()
     # Values of the `seen_...` fields, to be compared when the change is saved.
     seen: Mapping[str, Any] = field(default_factory=dict)
     warnings: Sequence[str] = ()

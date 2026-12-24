@@ -150,7 +150,13 @@ def paths_that_change_data(browser: Client, bank: Bank, urlconf: UrlConf) -> set
         for open_page in (browser.get, browser.head):
             response: Any = open_page(url)
             # Every page but these was really shown.
-            special = {"/setup": 302, "/export/file": 404, "/sign-out": 405, "/lock": 405}
+            special = {
+                "/setup": 302,
+                "/bank/setup": 302,
+                "/export/file": 404,
+                "/sign-out": 405,
+                "/lock": 405,
+            }
             expected = special.get(url, 200)
             assert response.status_code == expected, url
             after = stored_rows()

@@ -63,7 +63,7 @@ def new_account(sign_in_name: str, display_name: str) -> dict[str, str]:
 def set_up(browser: Client) -> None:
     """Create the first parent, which also signs them in."""
     response: Any = browser.post("/setup", new_account("eva", "Eva Nová"))
-    assert (response.status_code, response["Location"]) == (302, "/")
+    assert (response.status_code, response["Location"]) == (302, "/bank/setup")
 
 
 def sign_in(browser: Client, password: str = PASSWORD) -> Any:

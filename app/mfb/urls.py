@@ -1,9 +1,11 @@
 from django.urls import path
 
-from web import simulator, views
+from web import rates, simulator, views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("bank/setup", views.bank_setup, name="bank-setup"),
+    path("rate-in-a-year", rates.rate_in_a_year, name="rate-in-a-year"),
     path("children/new", views.new_child, name="new-child"),
     path("children/<uuid:profile_id>", views.child, name="child"),
     path("children/<uuid:profile_id>/history", views.child_history, name="child-history"),

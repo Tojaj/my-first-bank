@@ -33,15 +33,8 @@ from domain.simulator import (
 )
 from mfb import services
 from web.decorators import settles_due_interest
+from web.rates import RATE_LABELS, WEEKS_PER_YEAR
 from web.templatetags.bank import money, rate
-
-_WEEKS_PER_YEAR = 52
-
-_RATE_LABELS = {
-    RatePeriod.WEEK: _("Interest in % per week"),
-    RatePeriod.MONTH: _("Interest in % per month"),
-    RatePeriod.YEAR: _("Interest in % per year"),
-}
 
 _LABELS = {
     "balance": _("Money at the start (Kč)"),
@@ -82,7 +75,7 @@ class EstimateForm(forms.Form):
                     required=False,
                 )
                 continue
-            label = _RATE_LABELS[period] if name == "rate" else _LABELS[name]
+            label = RATE_LABELS[period] if name == "rate" else _LABELS[name]
             attrs = {
                 "inputmode": "numeric" if name == "weeks" else "decimal",
                 "autocomplete": "off",
@@ -234,7 +227,7 @@ def _sentence(
     match result:
         case Reached(weeks=0):
             return gettext("You already have enough.")
-        case Reached() if result.weeks < _WEEKS_PER_YEAR:
+        case Reached() if result.weeks < WEEKS_PER_YEAR:
             text = ngettext(
                 "You will have it in %(weeks)s week, with %(amount)s.",
                 "You will have it in %(weeks)s weeks, with %(amount)s.",
@@ -242,7 +235,7 @@ def _sentence(
             )
             return text % {"weeks": result.weeks, "amount": money(result.balance_halers)}
         case Reached():
-            years = Decimal(result.weeks) / _WEEKS_PER_YEAR
+            years = Decimal(result.weeks) / WEEKS_PER_YEAR
             text = ngettext(
                 "You will have it in %(weeks)s week (about %(years)s years), with %(amount)s.",
                 "You will have it in %(weeks)s weeks (about %(years)s years), with %(amount)s.",

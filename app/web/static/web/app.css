@@ -102,6 +102,27 @@ progress {
   margin: 1.5rem 0;
 }
 
+/* Scrolls by itself if the amounts do not fit on a phone. */
+.table {
+  overflow-x: auto;
+}
+
+.table table {
+  border-collapse: collapse;
+}
+
+.table caption {
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: 0.25rem;
+  font-size: 0.9rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
 .amount {
   white-space: nowrap;
 }
