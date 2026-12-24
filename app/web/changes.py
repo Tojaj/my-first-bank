@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, time
 from functools import cache, wraps
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 from zoneinfo import available_timezones
 
 from django import forms
@@ -58,6 +58,7 @@ from domain.errors import (
     UnknownZone,
     ZeroAmountError,
 )
+from domain.gateway import Change, WriteContext, WriteGateway
 from domain.money import MAX_MONEY_HALERS, parse_hundredths
 from domain.requests import FormKind
 from domain.schedule import parse_date, parse_local_time, require_zone
@@ -423,6 +424,27 @@ class ChangeForm(forms.Form):
             missing = bound.name.startswith(SEEN) and bound.html_name not in self.data
             if self.has_error(bound.name) or (seen and missing):
                 raise BadRequest
+
+
+# Summaries
+
+
+class _Rehearsal:
+    """Performs a change inside `gateway.preview`, which then takes it back."""
+
+    def __init__(self, context: WriteContext) -> None:
+        self._context = context
+
+    def execute_change(self, kind: FormKind, token: str, change: Change) -> dict[str, Any]:
+        return change(self._context)
+
+
+def rehearsal(context: WriteContext) -> WriteGateway:
+    """A gateway for a service that only calls `execute_change`, to use in `gateway.preview`.
+
+    So a summary shows what the service itself would store, and is refused for the same reasons.
+    """
+    return cast(WriteGateway, _Rehearsal(context))
 
 
 # Pages

@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, ClassVar, cast
+from typing import Any, ClassVar
 from uuid import UUID
 
 from django import forms
@@ -22,7 +22,7 @@ from domain.errors import (
     EndNotInFuture,
     UnknownId,
 )
-from domain.gateway import Change, WriteContext, WriteGateway
+from domain.gateway import WriteContext
 from domain.matching import MatchingRule, MatchingTerms, check_terms
 from domain.matching_rules import MatchingService
 from domain.money import (
@@ -43,6 +43,7 @@ from web.changes import (
     Review,
     change_form,
     confirmed_form,
+    rehearsal,
 )
 from web.templatetags.bank import day, local_time, money
 from web.templatetags.ledger import ends_otherwise
@@ -178,24 +179,6 @@ def example(request: HttpRequest) -> HttpResponse:
 # Pages
 
 
-class _Rehearsal:
-    """Performs a change inside `gateway.preview`, which then takes it back.
-
-    So a summary shows what the service itself would store, and is refused for the same reasons.
-    """
-
-    def __init__(self, context: WriteContext) -> None:
-        self._context = context
-
-    def execute_change(self, kind: FormKind, token: str, change: Change) -> dict[str, Any]:
-        return change(self._context)
-
-
-def _rehearsal(context: WriteContext) -> MatchingService:
-    # The service only ever calls `execute_change`.
-    return MatchingService(cast(WriteGateway, _Rehearsal(context)))
-
-
 @dataclass(frozen=True)
 class _Rehearsed:
     """A rule before and after a change that is not saved yet."""
@@ -209,7 +192,7 @@ class _Rehearsed:
 def _rehearse(rule_id: str, change: Callable[[MatchingService, MatchingRule], None]) -> _Rehearsed:
     def read(context: WriteContext) -> _Rehearsed:
         before = context.bank.matching_rule(rule_id)
-        change(_rehearsal(context), before)
+        change(MatchingService(rehearsal(context)), before)
         after = context.bank.matching_rule(rule_id)
         return _Rehearsed(before, after, require_configuration(context).schedule.zone_id)
 
@@ -243,7 +226,7 @@ def matching(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         terms = _terms(values)
 
         def read(context: WriteContext) -> None:
-            _rehearsal(context).create("", envelope.id, terms)
+            MatchingService(rehearsal(context)).create("", envelope.id, terms)
 
         services.gateway.preview(read)
         return Review(facts=[(gettext("Envelope"), envelope.name), *_facts(terms)])

@@ -161,6 +161,9 @@ def paths_that_change_data(browser: Client, bank: Bank, urlconf: UrlConf) -> set
                 "/sign-out": 405,
                 "/lock": 405,
                 f"/items/{item_id}/correction": 302,
+                # Nothing to restore.
+                f"/envelopes/{castle}/restore": 302,
+                f"/children/{bank.eva.profile_id}/restore": 302,
             }
             expected = special.get(url, 200)
             assert response.status_code == expected, url

@@ -84,14 +84,16 @@ def test_section_7_2_no_banner_over_a_healthy_bank(parent: Client):
 
 # The addresses that change the bank or make a backup.
 CHANGE = re.compile(
-    r"/(new|matching|deposit|edit|rate|schedule|bonus|withdrawal|transfer|correction|correct|export|delete-bank)\b"
+    r"/(new|matching|deposit|edit|rate|schedule|bonus|withdrawal|transfer|correction|correct|export|delete-bank|archive|restore)\b"
 )
 
 
 def test_dat_014_damaged_bank(parent: Client):
     kolo = envelope_url("Kolo")
     rule = f"{envelope_url('Hrad')}/matching"
-    urls = ("/", child_url("Eva"), kolo, rule, "/settings")
+    # An archived envelope, which offers to be restored.
+    old = envelope_url("Staré")
+    urls = ("/", child_url("Eva"), kolo, old, rule, "/settings")
     healthy = {url: main(parent.get(url)) for url in urls}
     assert all(CHANGE.search(page) for page in healthy.values())
 
