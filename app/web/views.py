@@ -50,6 +50,7 @@ from web.forms import (
     SignInForm,
     UnlockForm,
 )
+from web.templatetags.bank import money
 
 
 @login_not_required
@@ -273,7 +274,6 @@ def _export_page(
     request: HttpRequest, error: str | None = None, *, status: int = 200
 ) -> HttpResponse:
     state = services.exports.status()
-    found = state.export
     context = {
         "error": error,
         "state": state,
@@ -282,7 +282,6 @@ def _export_page(
         "problem": None
         if state.running_job or not state.problem
         else _EXPORT_PROBLEMS[state.problem],
-        "captured_at": found and utc_ms_to_datetime(found.captured_at_utc_ms),
     }
     return render(request, "web/export.html", context, status=status)
 
@@ -362,13 +361,11 @@ def delete_bank(request: HttpRequest) -> HttpResponse:
 
 def _delete_bank_page(request: HttpRequest, error: str | None = None) -> HttpResponse:
     state = services.deletion.status()
-    backup = state.form and state.form.backup
     context = {
         "error": error,
         "state": state,
         "is_deleting": state.running_job == DELETION_JOB,
         "problem": state.problem and _DELETION_PROBLEMS[state.problem],
-        "captured_at": backup and utc_ms_to_datetime(backup.captured_at_utc_ms),
     }
     return render(request, "web/delete_bank.html", context)
 
@@ -483,14 +480,14 @@ def _import_page(request: HttpRequest, error: str | None = None) -> HttpResponse
             {
                 "title": gettext("The current bank"),
                 "summary": current.summary,
-                "balance": current.summary and _money(current.summary.balance_halers),
+                "balance": current.summary and money(current.summary.balance_halers),
                 "unverified": not current.verified,
                 "unreadable": not current.readable,
             },
             {
                 "title": gettext("The backup"),
                 "summary": candidate.summary,
-                "balance": _money(candidate.summary.balance_halers),
+                "balance": money(candidate.summary.balance_halers),
             },
         ]
     context = {
@@ -550,13 +547,6 @@ def _refused_file(error: BackupRefused) -> str:
                 "This file is not a backup made by this app. Your bank did not change. Choose the "
                 "ZIP file exactly as it was downloaded, not unpacked or packed again."
             )
-
-
-def _money(halers: int) -> str:
-    whole, rest = divmod(abs(halers), 100)
-    # No-break spaces, so that an amount stays on one line.
-    amount = f"{whole:,}".replace(",", "\u00a0") + (f".{rest:02d}" if rest else "")
-    return f"{'-' if halers < 0 else ''}{amount}\u00a0Kč"
 
 
 def csrf_failure(request: HttpRequest, reason: str = "") -> HttpResponse:

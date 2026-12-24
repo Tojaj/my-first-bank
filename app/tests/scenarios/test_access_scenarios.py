@@ -116,6 +116,9 @@ def test_section_6_child_view_after_15_minutes(clock: FakeClock):
 _STEPS = """
 import json, sys, django
 django.setup()
+from django.test import override_settings
+# This process has no session fixture, and the helpers read the English texts.
+override_settings(LANGUAGE_CODE="en").enable()
 from django.test import Client
 from domain.clock import FakeClock, SystemClock
 from mfb import services

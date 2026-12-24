@@ -13,13 +13,17 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy
 
-RUN pip install --no-cache-dir uv==0.11.32
+RUN pip install --no-cache-dir uv==0.11.32 \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends gettext \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /srv/app
 COPY app/pyproject.toml app/uv.lock ./
 RUN uv sync --locked --no-dev
 
 COPY app/ ./
+RUN msgfmt --check -o locale/cs/LC_MESSAGES/django.mo locale/cs/LC_MESSAGES/django.po
 
 
 FROM python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS runtime

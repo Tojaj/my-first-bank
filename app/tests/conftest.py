@@ -22,6 +22,19 @@ def work_files(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
         yield
 
 
+@pytest.fixture(scope="session", autouse=True)
+def english_texts() -> Iterator[None]:
+    """Tests expect the English source texts; `czech` switches one test to what users see."""
+    with override_settings(LANGUAGE_CODE="en"):
+        yield
+
+
+@pytest.fixture
+def czech() -> Iterator[None]:
+    with override_settings(LANGUAGE_CODE="cs"):
+        yield
+
+
 @pytest.fixture
 def activated_bank(db: None) -> FakeClock:
     """Activate the bank without any profile; return a clock at the moment of activation.

@@ -1,0 +1,666 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: mfb\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-23 22:26+0000\n"
+"PO-Revision-Date: 2026-12-23 00:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: Czech\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n "
+"<= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;\n"
+
+msgid "Remove the tab, line break or other control character."
+msgstr "Odstraňte tabulátor, zalomení řádku nebo jiný řídicí znak."
+
+msgid "Sign-in name"
+msgstr "Přihlašovací jméno"
+
+msgid "Password"
+msgstr "Heslo"
+
+msgid "Setup code"
+msgstr "Instalační kód"
+
+msgid "The value of MFB_SETUP_CODE on the server."
+msgstr "Hodnota MFB_SETUP_CODE na serveru."
+
+msgid "The setup code is wrong."
+msgstr "Instalační kód není správný."
+
+msgid "New password"
+msgstr "Nové heslo"
+
+#, python-brace-format
+msgid "At least {minimum} characters."
+msgstr "Alespoň {minimum} znaků."
+
+msgid "New password again"
+msgstr "Nové heslo znovu"
+
+msgid "The two passwords differ. Enter both again."
+msgstr "Hesla se liší. Zadejte obě znovu."
+
+#, python-format
+msgid "The password is too short. Use at least %(minimum)d characters."
+msgstr "Heslo je příliš krátké. Použijte alespoň %(minimum)d znaků."
+
+msgid "This password is too common and easy to guess. Choose another one."
+msgstr "Toto heslo je příliš běžné a snadno se uhodne. Zvolte jiné."
+
+msgid "Displayed name"
+msgstr "Zobrazované jméno"
+
+msgid "An account with this sign-in name already exists. Choose another name."
+msgstr "Účet s tímto přihlašovacím jménem už existuje. Zvolte jiné jméno."
+
+msgid "Current password"
+msgstr "Současné heslo"
+
+#, python-format
+msgid "Use 1 to %(maximum)d characters."
+msgstr "Použijte 1 až %(maximum)d znaků."
+
+msgid "Nothing was saved. Unlock, then repeat the step."
+msgstr "Nic se neuložilo. Odemkněte změny a krok zopakujte."
+
+msgid "My First Bank"
+msgstr "Dětská Rodičovská Banka"
+
+msgid "Change my password"
+msgstr "Změna hesla"
+
+msgid "All your other devices will be signed out."
+msgstr "Všechna vaše ostatní zařízení se odhlásí."
+
+msgid "The password was not changed."
+msgstr "Heslo se nezměnilo."
+
+msgid ""
+"The password was not changed. Correct the marked fields and enter the "
+"passwords again."
+msgstr "Heslo se nezměnilo. Opravte označená pole a zadejte hesla znovu."
+
+msgid "Change the password"
+msgstr "Změnit heslo"
+
+msgid "Back to the home page"
+msgstr "Zpět na úvodní stránku"
+
+msgid "Page expired"
+msgstr "Stránka vypršela"
+
+msgid "This page has expired"
+msgstr "Platnost stránky vypršela"
+
+msgid "Nothing was saved. Open the page again and repeat the step."
+msgstr "Nic se neuložilo. Otevřete stránku znovu a krok zopakujte."
+
+msgid "Open the page again"
+msgstr "Otevřít stránku znovu"
+
+msgid "Delete the entire bank"
+msgstr "Smazat celou banku"
+
+msgid ""
+"The bank was deleted. The accounts of the parents stay. Backups that you "
+"downloaded earlier are still where you saved them."
+msgstr ""
+"Banka je smazaná. Účty rodičů zůstávají. Dříve stažené zálohy jsou dál tam, "
+"kde jsou uložené."
+
+msgid "Restore the bank from a backup"
+msgstr "Obnovit banku ze zálohy"
+
+msgid "Deleting the bank. This page reloads by itself until it is done."
+msgstr "Banka se maže. Stránka se sama obnovuje, dokud nebude hotovo."
+
+msgid ""
+"The server is busy with other work. This page reloads by itself until it is "
+"done."
+msgstr ""
+"Server dělá jinou práci. Stránka se sama obnovuje, dokud nebude hotovo."
+
+msgid ""
+"This deletes all children, envelopes, amounts and the whole history, also "
+"the copies on the server. It is final: only a backup can bring the bank back."
+msgstr ""
+"Smažou se všechny děti, obálky, částky a celá historie, i kopie na serveru. "
+"Je to konečné: banku lze vrátit jen ze zálohy."
+
+msgid "Children in the bank:"
+msgstr "Děti v bance:"
+
+msgid "There is no child yet."
+msgstr "Zatím tu není žádné dítě."
+
+#, python-format
+msgid "Operations in the history: %(count)s."
+msgstr "Počet operací v historii: %(count)s."
+
+msgid ""
+"The accounts of the parents stay. Backups downloaded earlier stay where you "
+"saved them; delete them yourself if you do not want them."
+msgstr ""
+"Účty rodičů zůstanou. Dříve stažené zálohy zůstanou tam, kde jsou uložené. "
+"Pokud je nechcete, smažte je sami."
+
+msgid ""
+"One child, one envelope or a part of the history cannot be deleted, because "
+"the rest would no longer add up. An envelope or a child without money can be "
+"archived instead."
+msgstr ""
+"Jedno dítě, jednu obálku ani část historie smazat nelze, protože zbytek by "
+"už nesouhlasil. Obálku nebo dítě bez peněz lze místo toho archivovat."
+
+msgid "With a backup"
+msgstr "Se zálohou"
+
+#, python-format
+msgid "Backup of %(time)s, which you confirmed as saved on your device."
+msgstr "Záloha z %(time)s, jejíž uložení ve vašem zařízení je potvrzeno."
+
+msgid "I have the backup, delete the entire bank"
+msgstr "Mám zálohu, smazat celou banku"
+
+msgid "There is no saved backup of the bank as it is now."
+msgstr "Zatím není uložená žádná záloha současného stavu banky."
+
+msgid "Back up the bank"
+msgstr "Zálohovat banku"
+
+msgid "Without a backup"
+msgstr "Bez zálohy"
+
+msgid "I understand that without a backup I will irreversibly lose the data"
+msgstr "Rozumím, že bez zálohy data nenávratně ztratím"
+
+msgid "Delete the entire bank without a backup"
+msgstr "Smazat celou banku bez zálohy"
+
+msgid "Checking data. This page reloads by itself until the backup is ready."
+msgstr ""
+"Kontroluji data. Stránka se sama obnovuje, dokud nebude záloha připravená."
+
+#, python-format
+msgid "Backup of %(time)s, %(size)s."
+msgstr "Záloha z %(time)s, %(size)s."
+
+msgid ""
+"You confirmed that it is saved on your device. It is no longer on the server."
+msgstr "Uložení ve vašem zařízení je potvrzeno. Na serveru už záloha není."
+
+msgid "It passed the check."
+msgstr "Prošla kontrolou."
+
+msgid "Download the backup"
+msgstr "Stáhnout zálohu"
+
+msgid ""
+"The server sent the whole file. Look for it on your device. Then confirm, "
+"and the server deletes its copy."
+msgstr ""
+"Server odeslal celý soubor. Vyhledejte ho ve svém zařízení. Potom to "
+"potvrďte a server svou kopii smaže."
+
+msgid "The file is saved on my device"
+msgstr "Soubor je uložený v mém zařízení"
+
+msgid "The backup is not saved yet."
+msgstr "Záloha zatím není uložená."
+
+msgid "Continue here after the download"
+msgstr "Po stažení pokračujte zde"
+
+msgid ""
+"A backup is one file with the whole bank. The file is not encrypted: whoever "
+"has it can read the names of the children, all amounts and notes. Keep it in "
+"a safe place and do not share it."
+msgstr ""
+"Záloha je jeden soubor s celou bankou. Soubor není šifrovaný: kdo ho má, "
+"může číst jména dětí, všechny částky a poznámky. Uložte ho na bezpečné místo "
+"a nikomu ho neposílejte."
+
+msgid "Create a new backup"
+msgstr "Vytvořit novou zálohu"
+
+msgid "Create a backup"
+msgstr "Vytvořit zálohu"
+
+msgid "A new backup replaces the one above."
+msgstr "Nová záloha nahradí tu výše."
+
+msgid "Home"
+msgstr "Domů"
+
+#, python-format
+msgid "Signed in as %(name)s."
+msgstr "Přihlášený účet: %(name)s."
+
+#, python-format
+msgid "Changes are allowed for %(minutes)s more minute."
+msgid_plural "Changes are allowed for %(minutes)s more minutes."
+msgstr[0] "Změny jsou povolené ještě %(minutes)s minutu."
+msgstr[1] "Změny jsou povolené ještě %(minutes)s minuty."
+msgstr[2] "Změny jsou povolené ještě %(minutes)s minuty."
+msgstr[3] "Změny jsou povolené ještě %(minutes)s minut."
+
+msgid "Lock"
+msgstr "Zamknout"
+
+msgid "Child view: the bank can only be viewed."
+msgstr "Dětské zobrazení: banku lze jen prohlížet."
+
+msgid "Unlock"
+msgstr "Odemknout"
+
+msgid "Add another parent"
+msgstr "Přidat dalšího rodiče"
+
+msgid "Sign out"
+msgstr "Odhlásit se"
+
+#, python-format
+msgid "Place in the file: %(place)s"
+msgstr "Místo v souboru: %(place)s"
+
+msgid "Checking data. This page reloads by itself until the import is done."
+msgstr "Kontroluji data. Stránka se sama obnovuje, dokud import neskončí."
+
+msgid ""
+"The bank from the backup is now in use. Interest that was due has been "
+"added. A copy of the previous data is on the server; whoever runs it can put "
+"the copy back."
+msgstr ""
+"Teď se používá banka ze zálohy. Splatné úroky jsou připsané. Kopie "
+"předchozích dat je na serveru a správce serveru ji může vrátit."
+
+msgid ""
+"Unverified data: the bank was replaced by the backup, but the check "
+"afterwards did not pass, so nothing can be changed in it now. Whoever runs "
+"the server finds the reason in its log and can put back the copy of the "
+"previous data from the directory “snapshots”."
+msgstr ""
+"Neověřená data: banku nahradila záloha, ale následná kontrola neprošla, "
+"takže v ní teď nelze nic měnit. Důvod najde správce serveru v jeho logu a "
+"může vrátit kopii předchozích dat z adresáře „snapshots“."
+
+msgid "The file passed the check. Nothing has been replaced yet."
+msgstr "Soubor prošel kontrolou. Zatím se nic nenahradilo."
+
+msgid "Unverified data"
+msgstr "Neověřená data"
+
+msgid "The data are damaged and cannot be read."
+msgstr "Data jsou poškozená a nelze je přečíst."
+
+msgid "No bank yet"
+msgstr "Zatím žádná banka"
+
+msgid "Children"
+msgstr "Děti"
+
+msgid "(archived)"
+msgstr "(archivovaný profil)"
+
+msgid "None"
+msgstr "–"
+
+msgid "Envelopes"
+msgstr "Obálky"
+
+msgid "Total balance"
+msgstr "Celkový zůstatek"
+
+msgid "Operations"
+msgstr "Operace"
+
+msgid "Completed weeks"
+msgstr "Dokončené týdny"
+
+msgid "Last entry"
+msgstr "Poslední záznam"
+
+msgid "Download a backup of the current bank first"
+msgstr "Nejdřív stáhnout zálohu současné banky"
+
+msgid ""
+"Do not run this backup concurrently in two server installations — two "
+"different histories without merging will arise. Import overwrites the whole "
+"target. Merging two divergent banks is not supported."
+msgstr ""
+"Tuto zálohu neprovozujte souběžně ve dvou instalacích serveru — vzniknou dvě "
+"různé historie bez sloučení. Import přepíše cíl celý. Sloučení dvou "
+"divergentních bank není podporováno."
+
+msgid "Replace the whole bank with this backup"
+msgstr "Nahradit celou banku touto zálohou"
+
+msgid "Replace the bank"
+msgstr "Nahradit banku"
+
+msgid "Cancel"
+msgstr "Zrušit"
+
+msgid ""
+"A backup replaces the whole bank: all children, envelopes and operations. "
+"The file is checked first, and nothing changes before you confirm it. Parent "
+"accounts stay as they are."
+msgstr ""
+"Záloha nahradí celou banku: všechny děti, obálky a operace. Soubor se "
+"nejdřív zkontroluje a bez vašeho potvrzení se nic nezmění. Rodičovské účty "
+"zůstanou beze změny."
+
+msgid "Download the current bank first, so that you can return to it."
+msgstr "Nejdřív si stáhněte současnou banku, ať je možné se k ní vrátit."
+
+msgid "File with the backup"
+msgstr "Soubor se zálohou"
+
+msgid "Check the file"
+msgstr "Zkontrolovat soubor"
+
+msgid "The new parent will have the same rights as you."
+msgstr "Nový rodič bude mít stejná práva jako vy."
+
+msgid ""
+"Nothing was saved. Correct the marked fields and enter the passwords again."
+msgstr "Nic se neuložilo. Opravte označená pole a zadejte hesla znovu."
+
+msgid "Create the account"
+msgstr "Vytvořit účet"
+
+msgid "Create the first parent account"
+msgstr "Vytvoření prvního rodičovského účtu"
+
+msgid "Parents sign in with this account. You can add another parent later."
+msgstr ""
+"Tímto účtem se přihlašují rodiče. Dalšího rodiče můžete přidat později."
+
+msgid "Sign in"
+msgstr "Přihlásit se"
+
+msgid "Unlock changes"
+msgstr "Odemknutí změn"
+
+msgid "Enter your password to continue."
+msgstr "Pokračujte zadáním hesla."
+
+msgid "The sign-in name or the password is wrong."
+msgstr "Přihlašovací jméno nebo heslo není správné."
+
+msgid "The password is wrong."
+msgstr "Heslo není správné."
+
+#, python-format
+msgid "%(name)s can sign in now."
+msgstr "K účtu %(name)s se teď lze přihlásit."
+
+msgid "The current password is wrong."
+msgstr "Současné heslo není správné."
+
+msgid "The password was changed."
+msgstr "Heslo je změněné."
+
+msgid ""
+"The bank cannot be backed up now, because its data have not been verified. "
+"Whoever runs the server finds the reason in its log."
+msgstr ""
+"Banku teď nelze zálohovat, protože její data nejsou ověřená. Důvod najde "
+"správce serveru v jeho logu."
+
+msgid "The bank is not set up yet, so there is nothing to back up yet."
+msgstr "Banka ještě není založená, takže zatím není co zálohovat."
+
+msgid ""
+"No backup was created: the bank is too large for a backup file. Your bank "
+"did not change. Whoever runs the server can copy its database instead."
+msgstr ""
+"Záloha nevznikla: banka je na soubor se zálohou příliš velká. Vaše banka se "
+"nezměnila. Správce serveru může místo toho zkopírovat její databázi."
+
+msgid ""
+"No backup was created: the file did not pass the check. Your bank did not "
+"change. Try again. If it happens again, whoever runs the server finds the "
+"reason in its log."
+msgstr ""
+"Záloha nevznikla: soubor neprošel kontrolou. Vaše banka se nezměnila. Zkuste "
+"to znovu. Pokud se to stane znovu, důvod najde správce serveru v jeho logu."
+
+msgid ""
+"No backup was created: the server could not store the file, perhaps because "
+"its disk is full. Your bank did not change. Free some space on the server "
+"and try again."
+msgstr ""
+"Záloha nevznikla: server nemohl soubor uložit, možná má plný disk. Vaše "
+"banka se nezměnila. Uvolněte na serveru místo a zkuste to znovu."
+
+msgid ""
+"No backup was created because of an unexpected error. Your bank did not "
+"change. Try again. If it happens again, whoever runs the server finds the "
+"reason in its log."
+msgstr ""
+"Záloha nevznikla kvůli neočekávané chybě. Vaše banka se nezměnila. Zkuste to "
+"znovu. Pokud se to stane znovu, důvod najde správce serveru v jeho logu."
+
+msgid ""
+"No backup was started, because the server was busy with other work. Your "
+"bank did not change. Try again in a while."
+msgstr ""
+"Zálohování nezačalo, protože server dělal jinou práci. Vaše banka se "
+"nezměnila. Zkuste to za chvíli znovu."
+
+msgid ""
+"The file was not downloaded completely yet. Your bank did not change. "
+"Download the file again."
+msgstr ""
+"Soubor se ještě nestáhl celý. Vaše banka se nezměnila. Stáhněte ho znovu."
+
+msgid ""
+"This backup file is no longer on the server. Your bank did not change. "
+"Create a new backup."
+msgstr ""
+"Tento soubor se zálohou už na serveru není. Vaše banka se nezměnila. "
+"Vytvořte novou zálohu."
+
+msgid ""
+"The bank cannot be deleted now, because its data have not been verified. An "
+"import of a backup can replace it. Whoever runs the server finds the reason "
+"in its log."
+msgstr ""
+"Banku teď nelze smazat, protože její data nejsou ověřená. Může ji nahradit "
+"import zálohy. Důvod najde správce serveru v jeho logu."
+
+msgid "The bank is not set up, so there is nothing to delete."
+msgstr "Banka není založená, takže není co mazat."
+
+msgid ""
+"Nothing was deleted: the bank changed after the backup, perhaps by interest "
+"that was added. Create and save a new backup first."
+msgstr ""
+"Nic se nesmazalo: banka se po záloze změnila, třeba připsáním úroků. Nejdřív "
+"vytvořte a uložte novou zálohu."
+
+msgid ""
+"Nothing was deleted: there is a new operation since you opened the page. "
+"Look at the current numbers below and confirm again."
+msgstr ""
+"Nic se nesmazalo: od otevření stránky přibyla nová operace. Projděte si níže "
+"aktuální čísla a potvrďte znovu."
+
+msgid ""
+"Nothing was deleted: the page was out of date. Look at it again and confirm "
+"again."
+msgstr ""
+"Nic se nesmazalo: stránka byla zastaralá. Projděte si ji znovu a potvrďte "
+"znovu."
+
+msgid ""
+"The bank was not deleted, because the server could not delete its copies of "
+"the bank. Some of the copies may be gone. Whoever runs the server finds the "
+"reason in its log. Then try again."
+msgstr ""
+"Banka se nesmazala, protože server nemohl smazat své kopie banky. Některé "
+"kopie už mohou být pryč. Důvod najde správce serveru v jeho logu. Potom to "
+"zkuste znovu."
+
+msgid ""
+"The bank was not deleted because of an unexpected error. Try again. If it "
+"happens again, whoever runs the server finds the reason in its log."
+msgstr ""
+"Banka se kvůli neočekávané chybě nesmazala. Zkuste to znovu. Pokud se to "
+"stane znovu, důvod najde správce serveru v jeho logu."
+
+msgid ""
+"Nothing was deleted, because the server was busy with other work. Try again "
+"in a while."
+msgstr ""
+"Nic se nesmazalo, protože server dělal jinou práci. Zkuste to za chvíli "
+"znovu."
+
+msgid ""
+"Nothing was deleted. First save a backup of the bank as it is now, or "
+"confirm that you do not want one."
+msgstr ""
+"Nic se nesmazalo. Nejdřív uložte zálohu současného stavu banky, nebo "
+"potvrďte, že ji nechcete."
+
+msgid ""
+"Nothing was replaced, because the bank changed after the summary was shown. "
+"Your bank did not change by this import. Check the new summary below and "
+"confirm it again."
+msgstr ""
+"Nic se nenahradilo, protože po zobrazení shrnutí se banka změnila. Tímto "
+"importem se vaše banka nezměnila. Zkontrolujte nové shrnutí níže a potvrďte "
+"ho znovu."
+
+msgid ""
+"Nothing was replaced, because the form has expired. Your bank did not "
+"change. Check the summary below and confirm it again."
+msgstr ""
+"Nic se nenahradilo, protože platnost formuláře vypršela. Vaše banka se "
+"nezměnila. Zkontrolujte shrnutí níže a potvrďte ho znovu."
+
+msgid ""
+"The import did not succeed: the server could not read or store the data, "
+"perhaps because its disk is full. Your bank did not change. Free some space "
+"on the server and try again."
+msgstr ""
+"Import se nepodařil: server nemohl data přečíst nebo uložit, možná má plný "
+"disk. Vaše banka se nezměnila. Uvolněte na serveru místo a zkuste to znovu."
+
+msgid ""
+"The import did not succeed because of an unexpected error. Your bank did not "
+"change. Try again. If it happens again, whoever runs the server finds the "
+"reason in its log."
+msgstr ""
+"Import se kvůli neočekávané chybě nepodařil. Vaše banka se nezměnila. Zkuste "
+"to znovu. Pokud se to stane znovu, důvod najde správce serveru v jeho logu."
+
+msgid "Choose a file with a backup first."
+msgstr "Nejdřív vyberte soubor se zálohou."
+
+msgid ""
+"Nothing was started, because the server was busy with other work. Your bank "
+"did not change. Try again in a while."
+msgstr ""
+"Nic se nespustilo, protože server dělal jinou práci. Vaše banka se "
+"nezměnila. Zkuste to za chvíli znovu."
+
+msgid ""
+"Nothing was replaced. Your bank did not change. Tick the box if you want to "
+"replace the whole bank."
+msgstr ""
+"Nic se nenahradilo. Vaše banka se nezměnila. Pokud chcete nahradit celou "
+"banku, zaškrtněte políčko."
+
+msgid ""
+"This file is no longer on the server, so nothing was replaced. Your bank did "
+"not change. Continue with what this page shows now."
+msgstr ""
+"Tento soubor už na serveru není, takže se nic nenahradilo. Vaše banka se "
+"nezměnila. Pokračujte podle toho, co stránka ukazuje teď."
+
+msgid "The current bank"
+msgstr "Současná banka"
+
+msgid "The backup"
+msgstr "Záloha"
+
+msgid ""
+"The backup was made by a newer version of the app, which this one cannot "
+"read. Your bank did not change. Update the app on this server, then upload "
+"the file again."
+msgstr ""
+"Zálohu vytvořila novější verze aplikace a tato ji neumí přečíst. Vaše banka "
+"se nezměnila. Aktualizujte aplikaci na tomto serveru a soubor nahrajte znovu."
+
+#, python-format
+msgid ""
+"The file is too large: a backup, or a part of it, can have at most "
+"%(maximum)s. Your bank did not change. Check that you chose the right file."
+msgstr ""
+"Soubor je příliš velký: záloha nebo její část může mít nejvýše %(maximum)s. "
+"Vaše banka se nezměnila. Zkontrolujte, že jde o správný soubor."
+
+#, python-format
+msgid ""
+"The file has a text that is too long: at most %(maximum)s are allowed. Your "
+"bank did not change. Check that you chose the right file."
+msgstr ""
+"V souboru je příliš dlouhý text: povoleno je nejvýše %(maximum)s. Vaše banka "
+"se nezměnila. Zkontrolujte, že jde o správný soubor."
+
+#, python-format
+msgid ""
+"The data in the file are nested too deeply: at most %(maximum)d levels are "
+"allowed. Your bank did not change. Check that you chose the right file."
+msgstr ""
+"Data v souboru jsou vnořená příliš hluboko: povoleno je nejvýše %(maximum)d "
+"úrovní. Vaše banka se nezměnila. Zkontrolujte, že jde o správný soubor."
+
+msgid ""
+"The file is damaged: its contents do not match its checksums. Your bank did "
+"not change. Copy the file from its original place again, or use another "
+"backup."
+msgstr ""
+"Soubor je poškozený: jeho obsah neodpovídá kontrolním součtům. Vaše banka se "
+"nezměnila. Zkopírujte ho znovu z původního místa, nebo použijte jinou zálohu."
+
+msgid ""
+"The data in the file do not have the form of a backup. Your bank did not "
+"change. Use a file exactly as this app made it."
+msgstr ""
+"Data v souboru nemají podobu zálohy. Vaše banka se nezměnila. Použijte "
+"soubor přesně tak, jak ho vytvořila tato aplikace."
+
+msgid ""
+"The records in the file contradict each other, so it cannot be used. Your "
+"bank did not change. Use another backup. Whoever runs the server finds the "
+"reason in its log."
+msgstr ""
+"Záznamy v souboru si odporují, takže ho nelze použít. Vaše banka se "
+"nezměnila. Použijte jinou zálohu. Důvod najde správce serveru v jeho logu."
+
+msgid ""
+"This file is not a backup made by this app. Your bank did not change. Choose "
+"the ZIP file exactly as it was downloaded, not unpacked or packed again."
+msgstr ""
+"Tento soubor není záloha vytvořená touto aplikací. Vaše banka se nezměnila. "
+"Vyberte soubor ZIP přesně tak, jak byl stažený, bez rozbalení a opětovného "
+"zabalení."
+
+#, python-format
+msgid "Too many failed attempts. Try again in %(minutes)d minute."
+msgid_plural "Too many failed attempts. Try again in %(minutes)d minutes."
+msgstr[0] ""
+"Příliš mnoho neúspěšných pokusů. Zkuste to znovu za %(minutes)d minutu."
+msgstr[1] ""
+"Příliš mnoho neúspěšných pokusů. Zkuste to znovu za %(minutes)d minuty."
+msgstr[2] ""
+"Příliš mnoho neúspěšných pokusů. Zkuste to znovu za %(minutes)d minuty."
+msgstr[3] ""
+"Příliš mnoho neúspěšných pokusů. Zkuste to znovu za %(minutes)d minut."
