@@ -87,11 +87,7 @@ class ConfigurationService:
                 # Not a change: the planned cycle stays, whatever today's zone rules say.
                 return {"next_cycle_utc_ms": configuration.next_cycle.scheduled_for_utc_ms}
             require_zone(new.zone_id)
-            # Without a completed cycle, activation is the boundary (SCH-005 point 7): the clock
-            # may have been set back to before it.
-            boundary = context.bank.latest_completed_cycle_utc_ms()
-            if boundary is None:
-                boundary = configuration.activated_at_utc_ms
+            boundary = schedule_boundary(context, configuration)
             next_cycle = next_cycle_after_change(new, context.now_utc_ms, boundary)
             if next_cycle.scheduled_for_utc_ms != confirmed_next_cycle_utc_ms:
                 raise SummaryChanged(current=next_cycle)
@@ -130,6 +126,16 @@ def require_configuration(context: WriteContext) -> BankConfiguration:
     if configuration is None:
         raise BankNotActivated
     return configuration
+
+
+def schedule_boundary(context: WriteContext, configuration: BankConfiguration) -> int:
+    """The instant that the first cycle of a changed schedule must follow (TIM-010 point 5).
+
+    It is the latest completed cycle. Without one it is activation (SCH-005 point 7): the clock
+    may have been set back to before it.
+    """
+    latest = context.bank.latest_completed_cycle_utc_ms()
+    return configuration.activated_at_utc_ms if latest is None else latest
 
 
 def check_rate_change(

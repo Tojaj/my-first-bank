@@ -24,6 +24,7 @@ urlpatterns = [
     path("healthz", views.healthz, name="healthz"),
     path("settings", views.settings_page, name="settings"),
     path("settings/rate", rate_changes.shared_rate, name="shared-rate"),
+    path("settings/schedule", views.change_schedule, name="change-schedule"),
     path("setup", views.setup, name="setup"),
     path("sign-in", views.sign_in, name="sign-in"),
     path("sign-out", views.sign_out, name="sign-out"),
