@@ -1,6 +1,6 @@
 """Rules for the operations of a parent (issues #42 and #44), without a database."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any, cast
 
@@ -76,6 +76,9 @@ class FakeLedger:
         return self.item_envelopes[item_id]
 
     def settle_due_cycles(self) -> None:
+        raise NotImplementedError
+
+    def preview[Result](self, read: Callable[[WriteContext], Result]) -> Result:
         raise NotImplementedError
 
     def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation:

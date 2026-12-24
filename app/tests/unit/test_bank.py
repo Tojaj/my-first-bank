@@ -173,6 +173,9 @@ class FakeBank:
     def settle_due_cycles(self) -> None:
         raise NotImplementedError
 
+    def preview[Result](self, read: Callable[[WriteContext], Result]) -> Result:
+        raise NotImplementedError
+
     def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation:
         raise NotImplementedError
 
@@ -232,6 +235,18 @@ def test_opr_022_new_profile_has_savings_as_its_default_envelope():
     assert bank.settings == {"envelope 1": EnvelopeSettings("Savings", "", None)}
     assert bank.envelopes["envelope 1"].is_default is True
     assert bank.envelopes["envelope 1"].profile_id == "profile 1"
+
+
+def test_opr_022_default_envelope_can_get_another_first_name(bank: FakeBank):
+    service = BankService(bank)
+    service.create_profile("t", "Jan", default_envelope_name=" Spoření ")
+    assert bank.settings["envelope 2"] == EnvelopeSettings("Spoření")
+    assert bank.envelopes["envelope 2"].is_default is True
+    refuse(
+        bank,
+        lambda service: service.create_profile("t", "Ota", default_envelope_name=" "),
+        TextLengthError,
+    )
 
 
 def test_opr_022_added_envelope_is_not_default(bank: FakeBank):

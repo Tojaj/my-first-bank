@@ -25,6 +25,11 @@ def _number(hundredths: int, places: int) -> str:
     return number_format(value, decimal_pos=places, force_grouping=True)
 
 
+def plain_number(hundredths: int) -> str:
+    """`1000,50`: a value inside a form field, as a parent would type it."""
+    return number_format(Decimal(hundredths).scaleb(-2), 2 if hundredths % 100 else 0)
+
+
 @register.filter
 def crowns(halers: int) -> str:
     """An amount without `Kč`, for a text that has the unit only once: `1 000,50`."""

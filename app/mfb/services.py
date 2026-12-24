@@ -4,6 +4,7 @@ Requests, the tick and jobs use them at the same time from several threads, so a
 state of its own needs a lock.
 """
 
+from domain.bank import BankService
 from domain.clock import SystemClock
 from mfb.deletion import BankDeletion
 from mfb.exports import BankExports
@@ -16,6 +17,7 @@ from persistence.settlement import InterestSettler
 
 clock = SystemClock()
 gateway = DomainWriteGateway(clock, InterestSettler())
+bank = BankService(gateway)
 overview = BankOverview(clock)
 accounts = ParentAccounts(clock)
 jobs = BackgroundJobs()

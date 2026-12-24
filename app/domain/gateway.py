@@ -62,6 +62,14 @@ class WriteGateway(Protocol):
         """
         ...
 
+    def preview[Result](self, read: Callable[[WriteContext], Result]) -> Result:
+        """Settle every due cycle, then return what `read` finds; nothing else is stored.
+
+        For the summary of a change, which so uses the rules, the time and the balances of a write
+        (DAT-011). Raises `BankNotReady`, whatever the settlement raises and whatever `read` raises.
+        """
+        ...
+
 
 class DueCycleSettler(Protocol):
     """Settles due interest cycles (TIM-002)."""

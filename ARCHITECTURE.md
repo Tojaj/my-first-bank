@@ -72,6 +72,14 @@ flowchart LR
   `settles_due_interest` in `web/decorators.py` marks every page of the bank: if the next cycle is due,
   the gateway settles it before the page is read (TIM-002). That is the only change of data by a GET;
   `tests/e2e/test_access.py` opens every address and compares all tables.
+- Every form that changes the bank is built with `web/changes.py`. `direct_form` saves at once (names,
+  goals, captions); `confirmed_form` first shows a summary (money and rules). The server stores nothing
+  between the steps: the page carries the token, the normalized values and, in hidden fields `seen_...`,
+  what the parent saw, which the service compares again (OPR-029). `refusal_text` is the only place that
+  turns a `DomainError` into text; an error without a text is raised. `change_form` marks the view: its
+  page asks for the password before anything is typed, and if write mode ends before the form is sent,
+  the guard keeps the typed values in the session (one form, 10 kB, no token) until the form is opened
+  again. Nothing is then sent by itself.
 - The common parts of a page are in `web/templates/web/parts/`, used through the tags of
   `web/templatetags/parts.py` and `parts/fields.html` for a form. `app.css` holds only layout. The
   pages for 400 and 500 render without a request, so `base.html` may not depend on one.
@@ -112,6 +120,10 @@ gateway:
    next cycle; `domain/settlement.py` calculates;
 4. in one new transaction repeats step 2, checks permissibility and money limits (DAT-015), and
    stores the change with its result.
+
+**A summary before a write.** `preview` of the gateway does steps 1 to 3 without a token, lets the
+caller read in a transaction and rolls that back. So a summary uses the same rules, time and balances
+as the write after it, and stores nothing but interest that was due (DAT-011).
 
 **The tick.** Every minute, at start and before each write: load the plan from the database,
 settle due cycles oldest first, each in its own transaction with `cycleId` as identity, only when

@@ -1,0 +1,22 @@
+{% extends "web/base.html" %}
+{% load i18n parts %}
+{# What the parent confirms before a change is saved, see web/changes.py. #}
+{% block title %}{{ page.title }}{% endblock %}
+{% block heading %}{{ page.title }}{% endblock %}
+{% block content %}
+{% if warning %}{% warning %}{{ warning }}{% endwarning %}{% endif %}
+<p>{% translate "Nothing is saved yet. Check the summary." %}</p>
+<dl>
+  {% for name, value in review.facts %}<dt>{{ name }}</dt><dd>{{ value }}</dd>
+  {% endfor %}
+</dl>
+{% for text in review.warnings %}{% warning %}{{ text }}{% endwarning %}{% endfor %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="token" value="{{ token }}">
+  {% for field in form %}{{ field.as_hidden }}{% endfor %}
+  {% buttons %}<button type="submit" name="action" value="confirm">{{ page.button }}</button>
+  <button type="submit" name="action" value="edit">{% translate "Go back and edit" %}</button>{% endbuttons %}
+</form>
+<p class="links"><a href="{{ page.back }}">{% translate "Back without saving" %}</a></p>
+{% endblock %}

@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from django import forms
@@ -8,6 +8,7 @@ from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from domain.access import PASSWORD_MIN_LENGTH, clean_sign_in_name
+from domain.bank_store import EnvelopeSettings
 from domain.errors import (
     CommonPassword,
     ControlCharacterError,
@@ -18,8 +19,10 @@ from domain.errors import (
     TextLengthError,
 )
 from domain.ledger import ItemType
+from domain.money import require_positive_amount
 from domain.text import NAME_MAX_LENGTH, NOTE_MAX_LENGTH, clean_name
 from persistence.overview import EnvelopeRow
+from web.changes import ChangeForm, HundredthsField, NameField, NoteField
 from web.templatetags.ledger import ITEM_TYPES
 
 _CONTROL_CHARACTER = _("Remove the tab, line break or other control character.")
@@ -151,6 +154,54 @@ class DeleteBankForm(forms.Form):
     token = forms.CharField()
     seen_sequence = forms.IntegerField(min_value=0)
     understood = forms.BooleanField(required=False)
+
+
+def _seen_text() -> forms.CharField:
+    return forms.CharField(required=False, strip=False, widget=forms.HiddenInput)
+
+
+class NewChildForm(ChangeForm):
+    name = NameField(label=_("Name of the child"))
+
+
+class RenameChildForm(NewChildForm):
+    seen_name = _seen_text()
+
+
+class NewEnvelopeForm(ChangeForm):
+    name = NameField(label=_("Name of the envelope"))
+    goal = HundredthsField(
+        label=_("Goal in Kč (optional)"), required=False, check=require_positive_amount
+    )
+    description = NoteField(
+        label=_("Caption (optional)"),
+        required=False,
+        help_text=_("For example the address of a page in an e-shop."),
+    )
+
+
+class EditEnvelopeForm(NewEnvelopeForm):
+    seen_name = _seen_text()
+    seen_goal = forms.IntegerField(required=False, widget=forms.HiddenInput)
+    seen_description = _seen_text()
+
+
+def envelope_settings(values: Mapping[str, Any], prefix: str = "") -> EnvelopeSettings:
+    """The settings of an envelope from the values of its form, or with `seen_` the seen ones."""
+    return EnvelopeSettings(
+        name=values[f"{prefix}name"],
+        description=values[f"{prefix}description"],
+        goal_halers=values[f"{prefix}goal"],
+    )
+
+
+def envelope_values(settings: EnvelopeSettings, prefix: str = "") -> dict[str, Any]:
+    """The opposite of `envelope_settings`."""
+    return {
+        f"{prefix}name": settings.name,
+        f"{prefix}description": settings.description,
+        f"{prefix}goal": settings.goal_halers,
+    }
 
 
 def _name_error(error: ControlCharacterError | TextLengthError) -> forms.ValidationError:

@@ -13,6 +13,247 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n "
 "<= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;\n"
 
+#, python-format
+msgid ""
+"Cannot perform withdrawal of %(requested)s: available balance %(available)s, "
+"requested %(requested)s. Nothing was saved. Reduce the amount or select "
+"another envelope."
+msgstr ""
+"Nelze provést výběr %(requested)s: dostupný zůstatek %(available)s, "
+"požadováno %(requested)s. Nic se neuložilo. Snižte částku nebo vyberte jinou "
+"obálku."
+
+#, python-format
+msgid ""
+"Cannot perform transfer of %(requested)s: available balance %(available)s, "
+"requested %(requested)s. Nothing was saved. Reduce the amount or select "
+"another envelope."
+msgstr ""
+"Nelze provést převod %(requested)s: dostupný zůstatek %(available)s, "
+"požadováno %(requested)s. Nic se neuložilo. Snižte částku nebo vyberte jinou "
+"obálku."
+
+#, python-format
+msgid ""
+"Cannot perform correction of %(requested)s: available balance %(available)s, "
+"requested %(requested)s. Nothing was saved. Reduce the amount or select "
+"another envelope."
+msgstr ""
+"Nelze provést korekci %(requested)s: dostupný zůstatek %(available)s, "
+"požadováno %(requested)s. Nic se neuložilo. Snižte částku nebo vyberte jinou "
+"obálku."
+
+#, python-format
+msgid ""
+"Cannot perform the operation: it would exceed the limit %(limit)s (envelope "
+"balance). Nothing was saved. Reduce the amount or select another envelope."
+msgstr ""
+"Operaci nelze provést: překročilo by to limit %(limit)s (zůstatek obálky). "
+"Nic se neuložilo. Snižte částku nebo vyberte jinou obálku."
+
+#, python-format
+msgid ""
+"The parts add up to %(excess)s more than the whole deposit. Nothing was "
+"saved. Reduce the parts or raise the whole deposit."
+msgstr ""
+"Součet částí je o %(excess)s vyšší než celý vklad. Nic se neuložilo. Snižte "
+"části nebo zvyšte celý vklad."
+
+#, python-format
+msgid ""
+"The amount must be from %(minimum)s to %(maximum)s. Nothing was saved. "
+"Correct the amount."
+msgstr ""
+"Částka musí být od %(minimum)s do %(maximum)s. Nic se neuložilo. Opravte "
+"částku."
+
+msgid "The amount cannot be zero. Nothing was saved. Correct the amount."
+msgstr "Částka nemůže být nulová. Nic se neuložilo. Opravte částku."
+
+#, python-format
+msgid ""
+"The rate must be from %(minimum)s to %(maximum)s. Nothing was saved. Correct "
+"the rate."
+msgstr ""
+"Sazba musí být od %(minimum)s do %(maximum)s. Nic se neuložilo. Opravte "
+"sazbu."
+
+#, python-format
+msgid ""
+"The parent can add from %(minimum)s to %(maximum)s for every 1 Kč of the "
+"child. Nothing was saved. Correct the amount."
+msgstr ""
+"Rodič může přidat od %(minimum)s do %(maximum)s za každou 1 Kč dítěte. Nic "
+"se neuložilo. Opravte částku."
+
+#, python-format
+msgid ""
+"This is not a number with at most two decimal places. Nothing was saved. "
+"Write it for example as %(example)s."
+msgstr ""
+"Tohle není číslo s nejvýše dvěma desetinnými místy. Nic se neuložilo. "
+"Napište ho třeba jako %(example)s."
+
+msgid "The number is too long. Nothing was saved. Write a smaller number."
+msgstr "Číslo je příliš dlouhé. Nic se neuložilo. Napište menší číslo."
+
+msgid ""
+"The text contains a tab, line break or other control character. Nothing was "
+"saved. Remove it."
+msgstr ""
+"Text obsahuje tabulátor, zalomení řádku nebo jiný řídicí znak. Nic se "
+"neuložilo. Odstraňte ho."
+
+#, python-format
+msgid ""
+"The text is too long. Nothing was saved. Use at most %(maximum)d characters."
+msgstr ""
+"Text je příliš dlouhý. Nic se neuložilo. Použijte nejvýše %(maximum)d znaků."
+
+#, python-format
+msgid ""
+"The text is empty or too long. Nothing was saved. Use %(minimum)d to "
+"%(maximum)d characters."
+msgstr ""
+"Text je prázdný nebo příliš dlouhý. Nic se neuložilo. Použijte %(minimum)d "
+"až %(maximum)d znaků."
+
+msgid ""
+"This is not a date from the year 2000 to 2100. Nothing was saved. Correct "
+"the date."
+msgstr "Tohle není datum z let 2000 až 2100. Nic se neuložilo. Opravte datum."
+
+msgid ""
+"This is not a time from 00:00 to 23:59. Nothing was saved. Correct the time."
+msgstr "Tohle není čas od 00:00 do 23:59. Nic se neuložilo. Opravte čas."
+
+msgid ""
+"The server does not know this time zone. Nothing was saved. Choose another "
+"one, for example Europe/Prague."
+msgstr ""
+"Server toto časové pásmo nezná. Nic se neuložilo. Zvolte jiné, například "
+"Europe/Prague."
+
+msgid ""
+"Money can only be transferred between two different envelopes of one child. "
+"Nothing was saved. Select another envelope."
+msgstr ""
+"Peníze lze převést jen mezi dvěma různými obálkami jednoho dítěte. Nic se "
+"neuložilo. Vyberte jinou obálku."
+
+msgid ""
+"The envelope belongs to another child. Nothing was saved. Select an envelope "
+"of this child."
+msgstr ""
+"Obálka patří jinému dítěti. Nic se neuložilo. Vyberte obálku tohoto dítěte."
+
+msgid ""
+"The corrected entry belongs to another envelope. Nothing was saved. Select "
+"an entry of this envelope."
+msgstr ""
+"Opravovaná položka patří do jiné obálky. Nic se neuložilo. Vyberte položku "
+"této obálky."
+
+msgid ""
+"This envelope is archived, so it can only be viewed. Nothing was saved. "
+"Restore the envelope first."
+msgstr ""
+"Tato obálka je archivovaná, takže ji lze jen prohlížet. Nic se neuložilo. "
+"Nejdřív ji obnovte."
+
+msgid ""
+"This child is archived, so it can only be viewed. Nothing was saved. Restore "
+"the child first."
+msgstr ""
+"Toto dítě je archivované, takže ho lze jen prohlížet. Nic se neuložilo. "
+"Nejdřív ho obnovte."
+
+msgid ""
+"It is not archived any more. Nothing was saved. There is nothing left to do."
+msgstr ""
+"V archivu to už není. Nic se neuložilo. Není potřeba nic dalšího dělat."
+
+msgid ""
+"The first envelope of a child cannot be archived. Nothing was saved. You can "
+"rename it, or archive the whole child."
+msgstr ""
+"První obálku dítěte archivovat nelze. Nic se neuložilo. Můžete ji "
+"přejmenovat, nebo archivovat celé dítě."
+
+msgid ""
+"Only an envelope or a child without money can be archived. Nothing was "
+"saved. Transfer or withdraw the money first."
+msgstr ""
+"Archivovat lze jen obálku nebo dítě bez peněz. Nic se neuložilo. Nejdřív "
+"peníze převeďte nebo vyberte."
+
+msgid ""
+"The parent already adds to deposits into this envelope. Nothing was saved. "
+"Change or end the current rule first."
+msgstr ""
+"K vkladům do této obálky už rodič přidává. Nic se neuložilo. Nejdřív změňte "
+"nebo ukončete současné pravidlo."
+
+msgid ""
+"This rule for adding to deposits has already ended. Nothing was saved. "
+"Create a new one."
+msgstr ""
+"Toto pravidlo pro přidávání k vkladům už skončilo. Nic se neuložilo. Založte "
+"nové."
+
+msgid "The end must be in the future. Nothing was saved. Choose a later day."
+msgstr "Konec musí být v budoucnosti. Nic se neuložilo. Zvolte pozdější den."
+
+#, python-format
+msgid ""
+"The parent has already added %(drawn)s, so the limit cannot be lower. "
+"Nothing was saved. Raise the limit."
+msgstr ""
+"Rodič už přidal %(drawn)s, takže limit nemůže být nižší. Nic se neuložilo. "
+"Zvyšte limit."
+
+msgid ""
+"Nothing was saved, because the data of the bank have not been verified. The "
+"bank can only be viewed now. Whoever runs the server finds the reason in its "
+"log."
+msgstr ""
+"Nic se neuložilo, protože data banky nejsou ověřená. Banku teď lze jen "
+"prohlížet. Důvod najde správce serveru v jeho logu."
+
+msgid "The bank is not set up yet. Nothing was saved. Set up the bank first."
+msgstr "Banka ještě není založená. Nic se neuložilo. Nejdřív banku založte."
+
+msgid ""
+"The bank is already set up. Nothing was saved. Change its settings one by "
+"one."
+msgstr ""
+"Banka už je založená. Nic se neuložilo. Její nastavení měňte jednotlivě."
+
+msgid "This field is empty. Nothing was saved. Fill it in."
+msgstr "Toto pole je prázdné. Nic se neuložilo. Vyplňte ho."
+
+msgid ""
+"Nothing was saved. Your entries are still in the form; save them again if "
+"they should replace it."
+msgstr ""
+"Nic se neuložilo. Vaše údaje zůstaly ve formuláři. Pokud mají tuto změnu "
+"nahradit, uložte je znovu."
+
+msgid ""
+"The form has expired. Nothing was saved. Check your entries and save them "
+"again."
+msgstr ""
+"Platnost formuláře vypršela. Nic se neuložilo. Zkontrolujte své údaje a "
+"uložte je znovu."
+
+msgid "Nothing was saved. Check it and confirm again."
+msgstr "Nic se neuložilo. Zkontrolujte shrnutí a potvrďte ho znovu."
+
+msgid "The form has expired. Nothing was saved. Check it and confirm again."
+msgstr ""
+"Platnost formuláře vypršela. Nic se neuložilo. Zkontrolujte shrnutí a "
+"potvrďte ho znovu."
+
 msgid "Remove the tab, line break or other control character."
 msgstr "Odstraňte tabulátor, zalomení řádku nebo jiný řídicí znak."
 
@@ -60,6 +301,21 @@ msgstr "Účet s tímto přihlašovacím jménem už existuje. Zvolte jiné jmé
 msgid "Current password"
 msgstr "Současné heslo"
 
+msgid "Name of the child"
+msgstr "Jméno dítěte"
+
+msgid "Name of the envelope"
+msgstr "Název obálky"
+
+msgid "Goal in Kč (optional)"
+msgstr "Cíl v Kč (nepovinný)"
+
+msgid "Caption (optional)"
+msgstr "Popisek (nepovinný)"
+
+msgid "For example the address of a page in an e-shop."
+msgstr "Například adresa stránky v e-shopu."
+
 #, python-format
 msgid "Use 1 to %(maximum)d characters."
 msgstr "Použijte 1 až %(maximum)d znaků."
@@ -79,6 +335,9 @@ msgstr "Text v poznámce"
 #, python-format
 msgid "%(name)s (archived)"
 msgstr "%(name)s (archivovaná)"
+
+msgid "Nothing was saved yet. Your entries are still in the form."
+msgstr "Zatím se nic neuložilo. Vaše údaje zůstaly ve formuláři."
 
 msgid "Nothing was saved. Unlock, then repeat the step."
 msgstr "Nic se neuložilo. Odemkněte změny a krok zopakujte."
@@ -237,6 +496,15 @@ msgstr "Zamknout"
 msgid "Unlock"
 msgstr "Odemknout"
 
+msgid "Correct the marked fields."
+msgstr "Opravte označená pole."
+
+msgid "Continue"
+msgstr "Pokračovat"
+
+msgid "Back without saving"
+msgstr "Zpět bez uložení"
+
 msgid "Change my password"
 msgstr "Změna hesla"
 
@@ -254,6 +522,12 @@ msgstr "Heslo se nezměnilo. Opravte označená pole a zadejte hesla znovu."
 msgid "Change the password"
 msgstr "Změnit heslo"
 
+msgid "Nothing is saved yet. Check the summary."
+msgstr "Zatím se nic neuložilo. Zkontrolujte shrnutí."
+
+msgid "Go back and edit"
+msgstr "Vrátit se a upravit"
+
 msgid "This child is archived."
 msgstr "Toto dítě je archivované."
 
@@ -263,6 +537,12 @@ msgstr "Celkový zůstatek: %(amount)s"
 
 msgid "History of all envelopes"
 msgstr "Historie všech obálek"
+
+msgid "Add an envelope"
+msgstr "Přidat obálku"
+
+msgid "Change the name"
+msgstr "Změnit jméno"
 
 msgid "Envelopes"
 msgstr "Obálky"
@@ -408,6 +688,9 @@ msgstr ""
 msgid "The parent adds nothing to deposits now."
 msgstr "Rodič teď ke vkladům nic nepřidává."
 
+msgid "Edit the envelope"
+msgstr "Upravit obálku"
+
 msgid "Where the money came from"
 msgstr "Odkud peníze jsou"
 
@@ -483,6 +766,9 @@ msgstr "Všechny děti jsou archivované."
 
 msgid "Create the first child"
 msgstr "Založte první dítě"
+
+msgid "Add a child"
+msgstr "Přidat dítě"
 
 #, python-format
 msgid "Interest for the whole bank: %(rate)s"
@@ -828,6 +1114,60 @@ msgstr "Graf: růst z %(first)s na %(last)s."
 #, python-format
 msgid "Chart: change from %(first)s to %(last)s."
 msgstr "Graf: změna z %(first)s na %(last)s."
+
+msgid "Savings"
+msgstr "Spoření"
+
+msgid "Add the child"
+msgstr "Přidat dítě"
+
+msgid "The child was added."
+msgstr "Dítě je přidané."
+
+#, python-format
+msgid "The name was changed meanwhile. It is now: %(name)s."
+msgstr "Jméno se mezitím změnilo. Teď je: %(name)s."
+
+msgid "Change the name of the child"
+msgstr "Změnit jméno dítěte"
+
+msgid "Save the name"
+msgstr "Uložit jméno"
+
+msgid "The name was changed."
+msgstr "Jméno je změněné."
+
+#, python-format
+msgid "Add an envelope (child: %(name)s)"
+msgstr "Přidat obálku (dítě: %(name)s)"
+
+msgid "Add the envelope"
+msgstr "Přidat obálku"
+
+msgid "The envelope was added."
+msgstr "Obálka je přidaná."
+
+msgid ""
+"The first interest after this change will be at the full weekly amount even "
+"for a shorter period."
+msgstr "První úrok po této změně bude v plné týdenní výši i za kratší období."
+
+msgid "none"
+msgstr "žádný"
+
+#, python-format
+msgid ""
+"The envelope was changed meanwhile. Name: %(name)s. Goal: %(goal)s. Caption: "
+"%(caption)s."
+msgstr ""
+"Obálka se mezitím změnila. Název: %(name)s. Cíl: %(goal)s. Popisek: "
+"%(caption)s."
+
+msgid "Save the envelope"
+msgstr "Uložit obálku"
+
+msgid "The envelope was changed."
+msgstr "Obálka je změněná."
 
 msgid "The sign-in name or the password is wrong."
 msgstr "Přihlašovací jméno nebo heslo není správné."

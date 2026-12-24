@@ -23,7 +23,11 @@
 <p>{% translate "The parent adds nothing to deposits now." %}</p>
 {% endif %}
 {% endwith %}
-{% if write_mode and not envelope.archived and not page.child_archived %}{# Buttons for changes: only in write mode, in child view not even disabled. #}{% endif %}
+{% if write_mode and not envelope.archived and not page.child_archived %}{# Buttons for changes: only in write mode, in child view not even disabled. #}
+<ul class="links">
+  <li><a href="{% url 'edit-envelope' envelope.id %}">{% translate "Edit the envelope" %}</a></li>
+</ul>
+{% endif %}
 <h2>{% translate "Where the money came from" %}</h2>
 {% include "web/parts/metrics.html" with metrics=page.metrics with_transfers=True %}
 {% if not envelope.archived and not page.child_archived %}

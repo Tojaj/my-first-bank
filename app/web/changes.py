@@ -1,0 +1,565 @@
+"""The common form of all changes of the bank (TIM-018, OPR-028, OPR-029, spec section 5).
+
+A direct form saves at once. A confirmed form first shows a summary: the answer to `review`, whose
+buttons send `confirm` or `edit`. Both live on one path with a GET page, because unlocking returns
+to it. The server stores nothing between the steps: a summary carries the normalized values and, in
+fields named `seen_...`, what the parent saw.
+"""
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from functools import wraps
+from typing import Any, ClassVar
+
+from django import forms
+from django.contrib import messages
+from django.core.exceptions import BadRequest
+from django.http import Http404, HttpRequest, HttpResponse, QueryDict
+from django.http.response import HttpResponseBase
+from django.shortcuts import render
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
+
+from domain.errors import (
+    AllocationExceedsTotal,
+    AmountOutOfRangeError,
+    BalanceNotZero,
+    BankAlreadyActivated,
+    BankNotActivated,
+    BankNotReady,
+    BudgetBelowDrawdown,
+    CoefficientOutOfRange,
+    ControlCharacterError,
+    DefaultEnvelopeProtected,
+    DomainError,
+    EndNotInFuture,
+    EnvelopeArchived,
+    EnvelopeOfAnotherProfile,
+    InsufficientFunds,
+    InvalidDate,
+    InvalidLocalTime,
+    InvalidNumberError,
+    InvalidRequestToken,
+    InvalidTransfer,
+    MatchingAlreadyActive,
+    MatchingEnded,
+    MoneyLimitExceeded,
+    NotArchived,
+    NumberTooLongError,
+    ProfileArchived,
+    RateOutOfRange,
+    ReferenceToAnotherEnvelope,
+    SummaryChanged,
+    TextLengthError,
+    UnknownId,
+    UnknownZone,
+    ZeroAmountError,
+)
+from domain.money import MAX_MONEY_HALERS, parse_hundredths
+from domain.requests import FormKind
+from domain.text import clean_name, clean_note
+from mfb import services
+from persistence.request_tokens import issue_token
+from web import session
+from web.decorators import settles_due_interest
+from web.templatetags.bank import money, plain_number, rate
+
+SEEN = "seen_"
+
+# Whole sentences, because Czech needs the operation in another case.
+_NOT_ENOUGH_MONEY = {
+    FormKind.WITHDRAWAL: _(
+        "Cannot perform withdrawal of %(requested)s: available balance %(available)s, requested "
+        "%(requested)s. Nothing was saved. Reduce the amount or select another envelope."
+    ),
+    FormKind.TRANSFER: _(
+        "Cannot perform transfer of %(requested)s: available balance %(available)s, requested "
+        "%(requested)s. Nothing was saved. Reduce the amount or select another envelope."
+    ),
+    FormKind.CORRECTION: _(
+        "Cannot perform correction of %(requested)s: available balance %(available)s, requested "
+        "%(requested)s. Nothing was saved. Reduce the amount or select another envelope."
+    ),
+}
+
+
+def refusal_text(error: DomainError, kind: FormKind | None = None) -> str:
+    """Why the change was refused, that nothing was saved, and what to do (section 5 point 7).
+
+    `kind` is that of the form; the check of a single field has none. An error without a text here
+    is raised again: it means a mistake in the code or damaged data, which belong into the log.
+    """
+    match error:
+        case InsufficientFunds() if kind is not None and kind in _NOT_ENOUGH_MONEY:
+            return _NOT_ENOUGH_MONEY[kind] % {
+                "requested": money(error.requested_halers),
+                "available": money(error.available_halers),
+            }
+        case MoneyLimitExceeded():
+            return gettext(
+                "Cannot perform the operation: it would exceed the limit %(limit)s (envelope "
+                "balance). Nothing was saved. Reduce the amount or select another envelope."
+            ) % {"limit": money(MAX_MONEY_HALERS)}
+        case AllocationExceedsTotal():
+            return gettext(
+                "The parts add up to %(excess)s more than the whole deposit. Nothing was saved. "
+                "Reduce the parts or raise the whole deposit."
+            ) % {"excess": money(error.excess_halers)}
+        case AmountOutOfRangeError():
+            return gettext(
+                "The amount must be from %(minimum)s to %(maximum)s. Nothing was saved. Correct "
+                "the amount."
+            ) % {"minimum": money(error.minimum), "maximum": money(error.maximum)}
+        case ZeroAmountError():
+            return gettext("The amount cannot be zero. Nothing was saved. Correct the amount.")
+        case RateOutOfRange():
+            return gettext(
+                "The rate must be from %(minimum)s to %(maximum)s. Nothing was saved. Correct the "
+                "rate."
+            ) % {"minimum": rate(0), "maximum": rate(error.maximum)}
+        case CoefficientOutOfRange():
+            return gettext(
+                "The parent can add from %(minimum)s to %(maximum)s for every 1 Kč of the child. "
+                "Nothing was saved. Correct the amount."
+            ) % {"minimum": money(error.minimum), "maximum": money(error.maximum)}
+        case InvalidNumberError():
+            return gettext(
+                "This is not a number with at most two decimal places. Nothing was saved. Write "
+                "it for example as %(example)s."
+            ) % {"example": plain_number(1250)}
+        case NumberTooLongError():
+            return gettext("The number is too long. Nothing was saved. Write a smaller number.")
+        case ControlCharacterError():
+            return gettext(
+                "The text contains a tab, line break or other control character. Nothing was "
+                "saved. Remove it."
+            )
+        case TextLengthError(minimum=0):
+            return gettext(
+                "The text is too long. Nothing was saved. Use at most %(maximum)d characters."
+            ) % {"maximum": error.maximum}
+        case TextLengthError():
+            return gettext(
+                "The text is empty or too long. Nothing was saved. Use %(minimum)d to %(maximum)d "
+                "characters."
+            ) % {"minimum": error.minimum, "maximum": error.maximum}
+        case InvalidDate():
+            return gettext(
+                "This is not a date from the year 2000 to 2100. Nothing was saved. Correct the "
+                "date."
+            )
+        case InvalidLocalTime():
+            return gettext(
+                "This is not a time from 00:00 to 23:59. Nothing was saved. Correct the time."
+            )
+        case UnknownZone():
+            return gettext(
+                "The server does not know this time zone. Nothing was saved. Choose another one, "
+                "for example Europe/Prague."
+            )
+        case InvalidTransfer():
+            return gettext(
+                "Money can only be transferred between two different envelopes of one child. "
+                "Nothing was saved. Select another envelope."
+            )
+        case EnvelopeOfAnotherProfile():
+            return gettext(
+                "The envelope belongs to another child. Nothing was saved. Select an envelope of "
+                "this child."
+            )
+        case ReferenceToAnotherEnvelope():
+            return gettext(
+                "The corrected entry belongs to another envelope. Nothing was saved. Select an "
+                "entry of this envelope."
+            )
+        case EnvelopeArchived():
+            return gettext(
+                "This envelope is archived, so it can only be viewed. Nothing was saved. Restore "
+                "the envelope first."
+            )
+        case ProfileArchived():
+            return gettext(
+                "This child is archived, so it can only be viewed. Nothing was saved. Restore the "
+                "child first."
+            )
+        case NotArchived():
+            return gettext(
+                "It is not archived any more. Nothing was saved. There is nothing left to do."
+            )
+        case DefaultEnvelopeProtected():
+            return gettext(
+                "The first envelope of a child cannot be archived. Nothing was saved. You can "
+                "rename it, or archive the whole child."
+            )
+        case BalanceNotZero():
+            return gettext(
+                "Only an envelope or a child without money can be archived. Nothing was saved. "
+                "Transfer or withdraw the money first."
+            )
+        case MatchingAlreadyActive():
+            return gettext(
+                "The parent already adds to deposits into this envelope. Nothing was saved. "
+                "Change or end the current rule first."
+            )
+        case MatchingEnded():
+            return gettext(
+                "This rule for adding to deposits has already ended. Nothing was saved. Create a "
+                "new one."
+            )
+        case EndNotInFuture():
+            return gettext("The end must be in the future. Nothing was saved. Choose a later day.")
+        case BudgetBelowDrawdown():
+            return gettext(
+                "The parent has already added %(drawn)s, so the limit cannot be lower. Nothing was "
+                "saved. Raise the limit."
+            ) % {"drawn": money(error.drawn_halers)}
+        case BankNotReady():
+            return gettext(
+                "Nothing was saved, because the data of the bank have not been verified. The bank "
+                "can only be viewed now. Whoever runs the server finds the reason in its log."
+            )
+        case BankNotActivated():
+            return gettext("The bank is not set up yet. Nothing was saved. Set up the bank first.")
+        case BankAlreadyActivated():
+            return gettext(
+                "The bank is already set up. Nothing was saved. Change its settings one by one."
+            )
+        case _:
+            raise error
+
+
+# Fields
+
+
+class _CheckedField(forms.CharField):
+    """A text that the domain checks as it was typed, with the reason of a refusal at the field.
+
+    Django's own checks do not run: they would trim the text or name another reason.
+    """
+
+    def __init__(self, **options: Any) -> None:
+        super().__init__(strip=False, **options)
+
+    def clean(self, value: Any) -> Any:
+        text = self.to_python(value) or ""
+        if self.required and self.is_empty(text):
+            message = gettext("This field is empty. Nothing was saved. Fill it in.")
+            raise forms.ValidationError(message, code="required")
+        try:
+            return self.checked(text)
+        except DomainError as error:
+            raise forms.ValidationError(refusal_text(error)) from None
+
+    def is_empty(self, text: str) -> bool:
+        return not text
+
+    def checked(self, text: str) -> Any:
+        raise NotImplementedError
+
+
+class NameField(_CheckedField):
+    def checked(self, text: str) -> str:
+        return clean_name(text)
+
+
+class NoteField(_CheckedField):
+    """A note or a caption. Usually `required=False`, which gives an empty text."""
+
+    def checked(self, text: str) -> str:
+        return clean_note(text)
+
+
+class HundredthsField(_CheckedField):
+    """Money, a rate or a coefficient, typed with at most two decimal places.
+
+    `check` returns the hundredths or raises a `DomainError`. An empty field gives None if it is
+    not required, and is never 0 (section 5 point 2).
+    """
+
+    widget = forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"})
+
+    def __init__(self, *, check: Callable[[int], int], **options: Any) -> None:
+        super().__init__(**options)
+        self.check = check
+
+    def is_empty(self, text: str) -> bool:
+        return not text.strip()
+
+    def checked(self, text: str) -> int | None:
+        return None if self.is_empty(text) else self.check(parse_hundredths(text))
+
+    def prepare_value(self, value: Any) -> Any:
+        """Hundredths as a parent would type them; what was typed stays as it is."""
+        return plain_number(value) if isinstance(value, int) else value
+
+
+# Forms
+
+
+class ChangeForm(forms.Form):
+    """What the parent types, and hidden fields `seen_...` with what they saw meanwhile."""
+
+    # The field at which an error of the service is shown; any other error concerns the whole form.
+    error_fields: ClassVar[Mapping[type[DomainError], str]] = {}
+
+    @classmethod
+    def typed_values(cls, data: QueryDict) -> dict[str, list[str]]:
+        """The values that may wait in the session until the parent unlocks (section 6 point 4).
+
+        Only the fields of the form, so neither tokens nor anything unknown. A form with fields
+        that depend on the bank must add them here.
+        """
+        return {
+            name: data.getlist(name)
+            for name, field in cls.base_fields.items()
+            if name in data and not isinstance(field.widget, forms.PasswordInput)
+        }
+
+    @classmethod
+    def initial_from(cls, typed: Mapping[str, list[str]]) -> dict[str, Any]:
+        """`typed_values` as initial values, which are shown without being checked."""
+        data = QueryDict(mutable=True)
+        for name, values in typed.items():
+            data.setlist(name, values)
+        return {
+            name: field.widget.value_from_datadict(data, {}, name)
+            for name, field in cls.base_fields.items()
+            if name in typed
+        }
+
+    def refuse(self, error: DomainError, kind: FormKind) -> None:
+        text = refusal_text(error, kind)
+        self.add_error(self.error_fields.get(type(error)), text)
+
+    def require_hidden_values(self, *, seen: bool) -> None:
+        """Raise `BadRequest` for hidden values that no page of the app could send.
+
+        `seen`: also if one of the values that the parent saw is missing.
+        """
+        for bound in self.hidden_fields():
+            missing = bound.name.startswith(SEEN) and bound.html_name not in self.data
+            if self.has_error(bound.name) or (seen and missing):
+                raise BadRequest
+
+
+# Pages
+
+
+@dataclass(frozen=True)
+class Changed:
+    """What another parent changed since this one opened the form or saw the summary."""
+
+    text: str
+    # New values for the `seen_...` fields. Only for a direct form; a review brings its own.
+    seen: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ChangePage:
+    """What differs between the pages of the changes."""
+
+    kind: FormKind
+    title: str
+    # The button that saves.
+    button: str
+    # Said after the change was saved.
+    done: str
+    # Address of the page to return to without saving.
+    back: str
+    # What the parent must know before filling in the form.
+    note: str = ""
+    # Explains `SummaryChanged.current`; needed if the service can raise that error.
+    changed: Callable[[Any], Changed] | None = None
+
+
+@dataclass(frozen=True)
+class Review:
+    """The summary that the parent confirms."""
+
+    # Names and normalized values.
+    facts: Sequence[tuple[str, str]]
+    # Values of the `seen_...` fields, to be compared when the change is saved.
+    seen: Mapping[str, Any] = field(default_factory=dict)
+    warnings: Sequence[str] = ()
+
+
+# Saves the values under the token and returns the address of the next page.
+type Save = Callable[[str, dict[str, Any]], str]
+
+type View = Callable[..., HttpResponseBase]
+
+
+def change_form(form: type[ChangeForm]) -> Callable[[View], View]:
+    """Mark a view as the page of this form, which `direct_form` or `confirmed_form` answers.
+
+    The page asks for the password before anything is typed. If write mode ends meanwhile, the
+    guard keeps the typed values. An unknown ID is a page that does not exist.
+    """
+
+    def mark(view: View) -> View:
+        settling = settles_due_interest(view)
+
+        @wraps(view)
+        def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponseBase:
+            if not session.has_write_mode(request):
+                return session.ask_for_password(request)
+            try:
+                return settling(request, *args, **kwargs)
+            except UnknownId:
+                raise Http404 from None
+
+        wrapper.change_form = form  # type: ignore[attr-defined] - read here and by the guard
+        return wrapper
+
+    return mark
+
+
+def direct_form(
+    request: HttpRequest,
+    page: ChangePage,
+    *,
+    initial: Mapping[str, Any] | None = None,
+    save: Save,
+) -> HttpResponse:
+    """Answer a form that saves at once: names, goals and captions."""
+    if request.method != "POST":
+        return _open_form(request, page, initial, button=page.button)
+    form = _form_class(request)(request.POST)
+    form.require_hidden_values(seen=True)
+    warning = ""
+    if form.is_valid():
+        try:
+            return _saved(request, page, save(_token(request), form.cleaned_data))
+        except SummaryChanged as error:
+            changed = _explained(page, error)
+            advice = gettext(
+                "Nothing was saved. Your entries are still in the form; save them again if they "
+                "should replace it."
+            )
+            warning = f"{changed.text} {advice}"
+            data = request.POST.copy()
+            for name, value in changed.seen.items():
+                data[name] = _hidden(value)
+            form = type(form)(data)
+        except InvalidRequestToken:
+            warning = gettext(
+                "The form has expired. Nothing was saved. Check your entries and save them again."
+            )
+        except DomainError as error:
+            form.refuse(error, page.kind)
+    return _form_page(request, page, form, button=page.button, warning=warning)
+
+
+def confirmed_form(
+    request: HttpRequest,
+    page: ChangePage,
+    *,
+    initial: Mapping[str, Any] | None = None,
+    review: Callable[[dict[str, Any]], Review],
+    save: Save,
+) -> HttpResponse:
+    """Answer a form with a summary: whatever moves money or changes a rule.
+
+    `review` checks the values like the change itself, so it reads the bank in `gateway.preview`.
+    """
+    if request.method != "POST":
+        return _open_form(request, page, initial)
+    action = request.POST.get("action")
+    if action not in ("review", "confirm", "edit"):
+        raise BadRequest
+    form = _form_class(request)(request.POST)
+    form.require_hidden_values(seen=action == "confirm")
+    if action != "edit" and form.is_valid():
+        warning = ""
+        try:
+            if action == "confirm":
+                try:
+                    return _saved(request, page, save(_token(request), form.cleaned_data))
+                except SummaryChanged as error:
+                    advice = gettext("Nothing was saved. Check it and confirm again.")
+                    warning = f"{_explained(page, error).text} {advice}"
+                except InvalidRequestToken:
+                    warning = gettext(
+                        "The form has expired. Nothing was saved. Check it and confirm again."
+                    )
+            return _summary_page(request, page, form, review(form.cleaned_data), warning)
+        except DomainError as error:
+            form.refuse(error, page.kind)
+    return _form_page(request, page, form)
+
+
+def _form_class(request: HttpRequest) -> type[ChangeForm]:
+    """The form of `change_form`, so that a page and the guard cannot use different ones."""
+    assert request.resolver_match is not None  # noqa: S101 - every view was resolved
+    return request.resolver_match.func.change_form  # type: ignore[attr-defined] - set above
+
+
+def _token(request: HttpRequest) -> str:
+    return request.POST.get("token", "")
+
+
+def _explained(page: ChangePage, error: SummaryChanged) -> Changed:
+    if page.changed is None:
+        raise error
+    return page.changed(error.current)
+
+
+def _saved(request: HttpRequest, page: ChangePage, url: str) -> HttpResponse:
+    messages.success(request, page.done)
+    return session.saved(request, url)
+
+
+def _open_form(
+    request: HttpRequest,
+    page: ChangePage,
+    initial: Mapping[str, Any] | None,
+    *,
+    button: str = "",
+) -> HttpResponse:
+    form_class = _form_class(request)
+    values = dict(initial or {})
+    warning = ""
+    # A HEAD request shows nothing.
+    if request.method == "GET" and (typed := session.take_typed_values(request)) is not None:
+        # Also what the parent saw then, so that a change made meanwhile is noticed.
+        values |= form_class.initial_from(typed)
+        warning = session.entries_kept_message()
+    return _form_page(request, page, form_class(initial=values), button=button, warning=warning)
+
+
+def _form_page(
+    request: HttpRequest,
+    page: ChangePage,
+    form: ChangeForm,
+    *,
+    button: str = "",
+    warning: str = "",
+) -> HttpResponse:
+    context = {
+        "page": page,
+        "form": form,
+        "has_field_errors": any(bound.errors for bound in form.visible_fields()),
+        # A confirmed form gets its token with the summary.
+        "button": button,
+        "token": issue_token(page.kind, services.clock) if button else None,
+        "warning": warning,
+    }
+    return render(request, "web/change.html", context)
+
+
+def _summary_page(
+    request: HttpRequest, page: ChangePage, form: ChangeForm, review: Review, warning: str
+) -> HttpResponse:
+    context = {
+        "page": page,
+        "review": review,
+        # Not the submitted form: this one carries the normalized values.
+        "form": type(form)(initial={**form.cleaned_data, **review.seen}),
+        "token": issue_token(page.kind, services.clock),
+        "warning": warning,
+    }
+    return render(request, "web/change_summary.html", context)
+
+
+def _hidden(value: Any) -> str:
+    return "" if value is None else str(value)

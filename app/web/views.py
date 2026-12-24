@@ -21,7 +21,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST, require_safe
 
 from domain.backup import BackupLimit
-from domain.bank_store import BankConfiguration
+from domain.bank_store import BankConfiguration, EnvelopeSettings
 from domain.clock import utc_ms_to_datetime
 from domain.errors import (
     AccountsExist,
@@ -39,6 +39,7 @@ from domain.errors import (
     UnsupportedBackupVersion,
     WrongCredentials,
 )
+from domain.requests import FormKind
 from domain.schedule import end_of_day
 from mfb import services
 from mfb.deletion import DELETION_JOB, DeletionProblem
@@ -48,16 +49,23 @@ from mfb.jobs import JobRunning
 from mfb.uploads import MAX_ZIP_BYTES, StoredUpload, UploadProblem, upload_problem
 from persistence.overview import ActiveRule
 from web import session
+from web.changes import SEEN, Changed, ChangePage, change_form, direct_form
 from web.charts import balance_chart
 from web.decorators import allowed_in_child_view, fresh_password_required, settles_due_interest
 from web.forms import (
     ChangePasswordForm,
     DeleteBankForm,
+    EditEnvelopeForm,
     HistoryForm,
     NewAccountForm,
+    NewChildForm,
+    NewEnvelopeForm,
+    RenameChildForm,
     SetupCodeForm,
     SignInForm,
     UnlockForm,
+    envelope_settings,
+    envelope_values,
 )
 from web.templatetags.bank import crowns, money
 
@@ -197,6 +205,124 @@ def _ends_otherwise(rule: ActiveRule | None, zone_id: str) -> bool:
     if rule is None or rule.terms.expires_date is None:
         return False
     return rule.expires_at_utc_ms != end_of_day(rule.terms.expires_date, zone_id)
+
+
+@change_form(NewChildForm)
+def new_child(request: HttpRequest) -> HttpResponse:
+    if request.method != "POST" and services.overview.settings() is None:
+        # The home page says that the bank must be set up first (SPR-029).
+        return redirect("home")
+
+    def save(token: str, values: dict[str, Any]) -> str:
+        created = services.bank.create_profile(
+            token, values["name"], default_envelope_name=gettext("Savings")
+        )
+        return reverse("child", args=[created.profile_id])
+
+    page = ChangePage(
+        kind=FormKind.CREATE_PROFILE,
+        title=gettext("Add a child"),
+        button=gettext("Add the child"),
+        done=gettext("The child was added."),
+        back=reverse("home"),
+    )
+    return direct_form(request, page, save=save)
+
+
+@change_form(RenameChildForm)
+def rename_child(request: HttpRequest, profile_id: UUID) -> HttpResponse:
+    found = services.overview.child(str(profile_id))
+    url = reverse("child", args=[profile_id])
+    if request.method != "POST" and found.archived:
+        # Its page says so. A POST gets the answer of the service, which may be a repeated one.
+        return redirect(url)
+
+    def save(token: str, values: dict[str, Any]) -> str:
+        services.bank.rename_profile(
+            token, found.id, seen_name=values["seen_name"], name=values["name"]
+        )
+        return url
+
+    def changed(name: str) -> Changed:
+        text = gettext("The name was changed meanwhile. It is now: %(name)s.") % {"name": name}
+        return Changed(text, seen={"seen_name": name})
+
+    page = ChangePage(
+        kind=FormKind.RENAME_PROFILE,
+        title=gettext("Change the name of the child"),
+        button=gettext("Save the name"),
+        done=gettext("The name was changed."),
+        back=url,
+        changed=changed,
+    )
+    initial = {"name": found.name, "seen_name": found.name}
+    return direct_form(request, page, initial=initial, save=save)
+
+
+@change_form(NewEnvelopeForm)
+def new_envelope(request: HttpRequest, profile_id: UUID) -> HttpResponse:
+    found = services.overview.child(str(profile_id))
+    url = reverse("child", args=[profile_id])
+    if request.method != "POST" and found.archived:
+        return redirect(url)
+
+    def save(token: str, values: dict[str, Any]) -> str:
+        envelope_id = services.bank.create_envelope(token, found.id, envelope_settings(values))
+        return reverse("envelope", args=[envelope_id])
+
+    page = ChangePage(
+        kind=FormKind.CREATE_ENVELOPE,
+        title=gettext("Add an envelope (child: %(name)s)") % {"name": found.name},
+        button=gettext("Add the envelope"),
+        done=gettext("The envelope was added."),
+        back=url,
+        note=gettext(
+            "The first interest after this change will be at the full weekly amount even for a "
+            "shorter period."
+        ),
+    )
+    return direct_form(request, page, save=save)
+
+
+@change_form(EditEnvelopeForm)
+def edit_envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
+    found = services.overview.envelope(str(envelope_id))
+    url = reverse("envelope", args=[envelope_id])
+    if request.method != "POST" and (found.envelope.archived or found.child_archived):
+        return redirect(url)
+
+    def save(token: str, values: dict[str, Any]) -> str:
+        services.bank.edit_envelope(
+            token,
+            found.envelope.id,
+            seen=envelope_settings(values, SEEN),
+            settings=envelope_settings(values),
+        )
+        return url
+
+    def changed(current: EnvelopeSettings) -> Changed:
+        none = gettext("none")
+        text = gettext(
+            "The envelope was changed meanwhile. Name: %(name)s. Goal: %(goal)s. "
+            "Caption: %(caption)s."
+        ) % {
+            "name": current.name,
+            "goal": none if current.goal_halers is None else money(current.goal_halers),
+            "caption": current.description or none,
+        }
+        return Changed(text, seen=envelope_values(current, SEEN))
+
+    page = ChangePage(
+        kind=FormKind.EDIT_ENVELOPE,
+        title=gettext("Edit the envelope"),
+        button=gettext("Save the envelope"),
+        done=gettext("The envelope was changed."),
+        back=url,
+        changed=changed,
+    )
+    stored = EnvelopeSettings(found.envelope.name, found.description, found.envelope.goal_halers)
+    initial = envelope_values(stored) | envelope_values(stored, SEEN)
+    return direct_form(request, page, initial=initial, save=save)
 
 
 def settings_page(request: HttpRequest) -> HttpResponse:
