@@ -1,5 +1,6 @@
 """HTTP views. Thin: parse, call services, render."""
 
+from datetime import timedelta
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -29,6 +30,8 @@ from domain.configuration import (
     DEFAULT_SCHEDULE_DAY,
     DEFAULT_SCHEDULE_TIME,
     NewBank,
+    require_configuration,
+    schedule_boundary,
 )
 from domain.errors import (
     AccountsExist,
@@ -50,7 +53,13 @@ from domain.errors import (
 from domain.gateway import WriteContext
 from domain.interest import RatePeriod
 from domain.requests import FormKind
-from domain.schedule import NextCycle, Schedule, end_of_day, first_cycle_after
+from domain.schedule import (
+    NextCycle,
+    Schedule,
+    end_of_day,
+    first_cycle_after,
+    next_cycle_after_change,
+)
 from mfb import services
 from mfb.deletion import DELETION_JOB, DeletionProblem
 from mfb.exports import EXPORT_JOB, ExportNotSent, ExportProblem, UnknownExport
@@ -65,6 +74,7 @@ from web.changes import (
     Changed,
     ChangePage,
     Review,
+    Saved,
     change_form,
     confirmed_form,
     direct_form,
@@ -81,6 +91,7 @@ from web.forms import (
     NewChildForm,
     NewEnvelopeForm,
     RenameChildForm,
+    ScheduleForm,
     SetupCodeForm,
     SignInForm,
     UnlockForm,
@@ -436,6 +447,136 @@ def edit_envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
 
 def settings_page(request: HttpRequest) -> HttpResponse:
     return render(request, "web/settings.html", {"bank": services.overview.settings()})
+
+
+@change_form(ScheduleForm)
+def change_schedule(request: HttpRequest) -> HttpResponse:
+    """The day, time and zone of the interest (TIM-008, TIM-009)."""
+    initial = {}
+    if request.method != "POST":
+        bank = services.overview.settings()
+        if bank is None:
+            return redirect("home")
+        schedule = bank.schedule
+        initial = {"day": schedule.day, "time": schedule.local_time, "zone": schedule.zone_id}
+
+    def review(values: dict[str, Any]) -> Review:
+        new = _schedule(values)
+
+        def read(context: WriteContext) -> tuple[BankConfiguration, bool, int, NextCycle]:
+            configuration = require_configuration(context)
+            is_first = context.bank.latest_completed_cycle_utc_ms() is None
+            boundary = schedule_boundary(context, configuration)
+            next_cycle = next_cycle_after_change(new, context.now_utc_ms, boundary)
+            return configuration, is_first, boundary, next_cycle
+
+        configuration, is_first, boundary, next_cycle = services.gateway.preview(read)
+        old = configuration.schedule
+        seen = {"seen_day": old.day, "seen_time": old.local_time, "seen_zone": old.zone_id}
+        planned = configuration.next_cycle.scheduled_for_utc_ms
+        if new == old:
+            return Review(
+                facts=[
+                    (gettext("Interest is added"), _schedule_text(old)),
+                    (gettext("Next interest"), _instant_text(planned, old.zone_id)),
+                ],
+                notes=[gettext("The day, time and zone are the same as now. Nothing will change.")],
+                seen={**seen, "seen_next_cycle": planned},
+            )
+
+        upcoming = next_cycle.scheduled_for_utc_ms
+        days, elapsed = _gap(boundary, upcoming, new.zone_id)
+        if is_first:
+            text = ngettext(
+                "From the setup of the bank to the first interest: %(days)d day.",
+                "From the setup of the bank to the first interest: %(days)d days.",
+                days,
+            )
+        else:
+            text = ngettext(
+                "From the last interest to the next one: %(days)d day.",
+                "From the last interest to the next one: %(days)d days.",
+                days,
+            )
+        warnings = []
+        if elapsed < timedelta(weeks=1):
+            warnings.append(gettext("This is shorter than a week."))
+        elif elapsed > timedelta(weeks=1):
+            warnings.append(
+                gettext("This is longer than a week. No interest is added for the extra time.")
+            )
+        return Review(
+            facts=[
+                (
+                    gettext("Interest is added"),
+                    f"{_schedule_text(old)} → {_schedule_text(new)}",
+                ),
+                (gettext("Next interest until now"), _instant_text(planned, old.zone_id)),
+                (gettext("Next interest after the change"), _instant_text(upcoming, new.zone_id)),
+            ],
+            notes=[text % {"days": days}, full_first_interest()],
+            seen={**seen, "seen_next_cycle": upcoming},
+            warnings=warnings,
+        )
+
+    def save(token: str, values: dict[str, Any]) -> str | Saved:
+        if values["seen_day"] is None or values["seen_time"] is None:
+            raise BadRequest
+        if not values["seen_zone"] or values["seen_next_cycle"] is None:
+            raise BadRequest
+        services.configuration.change_schedule(
+            token, _schedule(values, SEEN), _schedule(values), values["seen_next_cycle"]
+        )
+        url = reverse("settings")
+        if _schedule(values) == _schedule(values, SEEN):
+            return Saved(url, done=gettext("Nothing changed."))
+        return url
+
+    def changed(current: Schedule | NextCycle) -> Changed:
+        if isinstance(current, Schedule):
+            text = gettext("The schedule was changed meanwhile. It is now: %(schedule)s.")
+            return Changed(text % {"schedule": _schedule_text(current)})
+        text = gettext(
+            "The next interest with this change will be at another time than shown: %(time)s."
+        )
+        return Changed(
+            text % {"time": _instant_text(current.scheduled_for_utc_ms, current.zone_id)}
+        )
+
+    page = ChangePage(
+        kind=FormKind.CHANGE_SCHEDULE,
+        title=gettext("Change when the interest is added"),
+        button=gettext("Save the schedule"),
+        done=gettext("The day and time of the interest were changed."),
+        back=reverse("settings"),
+        changed=changed,
+    )
+    return confirmed_form(request, page, initial=initial, review=review, save=save)
+
+
+def _schedule(values: dict[str, Any], prefix: str = "") -> Schedule:
+    return Schedule(values[f"{prefix}zone"], values[f"{prefix}day"], values[f"{prefix}time"])
+
+
+def _schedule_text(schedule: Schedule) -> str:
+    return f"{WEEKDAYS[schedule.day - 1]} {schedule.local_time:%H:%M} {schedule.zone_id}"
+
+
+def _instant_text(utc_ms: int, zone_id: str) -> str:
+    return f"{local_time(utc_ms, zone_id)} {zone_id}"
+
+
+def _gap(since_utc_ms: int, until_utc_ms: int, zone_id: str) -> tuple[int, timedelta]:
+    """Calendar days between two instants in this zone, and the time on its wall clock.
+
+    A wall clock, so that a week in which the clocks are moved is still a week.
+    """
+    zone = ZoneInfo(zone_id)
+    since, until = (
+        utc_ms_to_datetime(utc_ms).astimezone(zone).replace(tzinfo=None)
+        for utc_ms in (since_utc_ms, until_utc_ms)
+    )
+    return (until.date() - since.date()).days, until - since
 
 
 @login_not_required

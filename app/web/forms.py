@@ -251,6 +251,38 @@ class HistoryForm(forms.Form):
         self.fields["envelope"].choices = choices  # type: ignore[attr-defined] - a ChoiceField
 
 
+def _day_field() -> forms.TypedChoiceField:
+    return forms.TypedChoiceField(
+        label=_("Day of the interest"),
+        # Django counts from 0 (Monday), the bank from 1.
+        choices=[(number + 1, name) for number, name in WEEKDAYS.items()],
+        coerce=int,
+    )
+
+
+def _time_field() -> LocalTimeField:
+    return LocalTimeField(label=_("Time of the interest"))
+
+
+def _zone_field() -> ZoneField:
+    return ZoneField(label=_("Time zone"))
+
+
+class ScheduleForm(ChangeForm):
+    """The day, time and zone of the interest; `seen_...` is the schedule in the summary."""
+
+    day = _day_field()
+    time = _time_field()
+    zone = _zone_field()
+    # Empty before the first summary.
+    seen_day = forms.IntegerField(
+        required=False, min_value=1, max_value=7, widget=forms.HiddenInput
+    )
+    seen_time = forms.TimeField(required=False, widget=forms.HiddenInput)
+    seen_zone = _seen_text()
+    seen_next_cycle = forms.IntegerField(required=False, widget=forms.HiddenInput)
+
+
 class BankSetupForm(ChangeForm):
     """The first settings of the bank, except for the period, which the address brings."""
 
@@ -259,14 +291,9 @@ class BankSetupForm(ChangeForm):
     )
     # `__init__` replaces the check, because the range depends on the period.
     rate = HundredthsField(check=lambda units: units)
-    day = forms.TypedChoiceField(
-        label=_("Day of the interest"),
-        # Django counts from 0 (Monday), the bank from 1.
-        choices=[(number + 1, name) for number, name in WEEKDAYS.items()],
-        coerce=int,
-    )
-    time = LocalTimeField(label=_("Time of the interest"))
-    zone = ZoneField(label=_("Time zone"))
+    day = _day_field()
+    time = _time_field()
+    zone = _zone_field()
     seen_first_cycle = forms.IntegerField(required=False, widget=forms.HiddenInput)
 
     def __init__(self, *args: Any, **options: Any) -> None:

@@ -430,10 +430,12 @@ class Saved:
     """Where to go after a change was saved, and what to say beside `ChangePage.done`.
 
     `more` must come from the result of the service, so that a repeated request says the same.
+    `done` replaces `ChangePage.done`; the same rule holds for the saved values.
     """
 
     url: str
     more: str = ""
+    done: str = ""
 
 
 # Saves the values under the token and returns the address of the next page.
@@ -569,7 +571,7 @@ def _explained(page: ChangePage, error: SummaryChanged) -> Changed:
 def _saved(request: HttpRequest, page: ChangePage, saved: str | Saved) -> HttpResponse:
     if isinstance(saved, str):
         saved = Saved(saved)
-    messages.success(request, f"{page.done} {saved.more}".rstrip())
+    messages.success(request, f"{saved.done or page.done} {saved.more}".rstrip())
     return session.saved(request, saved.url)
 
 

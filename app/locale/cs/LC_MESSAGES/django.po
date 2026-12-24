@@ -1240,6 +1240,9 @@ msgstr[3] "Změny jsou povolené ještě %(minutes)s minut."
 msgid "Child view: the bank can only be viewed."
 msgstr "Dětské zobrazení: banku lze jen prohlížet."
 
+msgid "Change when the interest is added"
+msgstr "Změnit, kdy se připisuje úrok"
+
 msgid "Sign out"
 msgstr "Odhlásit se"
 
@@ -1458,6 +1461,63 @@ msgstr "Uložit obálku"
 
 msgid "The envelope was changed."
 msgstr "Obálka je změněná."
+
+msgid "Interest is added"
+msgstr "Úrok se připisuje"
+
+msgid "Next interest"
+msgstr "Další úrok"
+
+msgid "The day, time and zone are the same as now. Nothing will change."
+msgstr "Den, čas i časové pásmo jsou stejné jako teď. Nic se nezmění."
+
+#, python-format
+msgid "From the setup of the bank to the first interest: %(days)d day."
+msgid_plural "From the setup of the bank to the first interest: %(days)d days."
+msgstr[0] "Od založení banky do prvního úroku: %(days)d den."
+msgstr[1] "Od založení banky do prvního úroku: %(days)d dny."
+msgstr[2] "Od založení banky do prvního úroku: %(days)d dne."
+msgstr[3] "Od založení banky do prvního úroku: %(days)d dní."
+
+#, python-format
+msgid "From the last interest to the next one: %(days)d day."
+msgid_plural "From the last interest to the next one: %(days)d days."
+msgstr[0] "Od posledního úroku do dalšího: %(days)d den."
+msgstr[1] "Od posledního úroku do dalšího: %(days)d dny."
+msgstr[2] "Od posledního úroku do dalšího: %(days)d dne."
+msgstr[3] "Od posledního úroku do dalšího: %(days)d dní."
+
+msgid "This is shorter than a week."
+msgstr "To je méně než týden."
+
+msgid "This is longer than a week. No interest is added for the extra time."
+msgstr "To je víc než týden. Za čas navíc se žádný úrok nepřipíše."
+
+msgid "Next interest until now"
+msgstr "Další úrok doteď"
+
+msgid "Next interest after the change"
+msgstr "Další úrok po změně"
+
+msgid "Nothing changed."
+msgstr "Nic se nezměnilo."
+
+#, python-format
+msgid "The schedule was changed meanwhile. It is now: %(schedule)s."
+msgstr "Čas připsání úroku se mezitím změnil. Teď je: %(schedule)s."
+
+#, python-format
+msgid ""
+"The next interest with this change will be at another time than shown: "
+"%(time)s."
+msgstr ""
+"Další úrok by po této změně byl v jiný čas, než bylo uvedeno: %(time)s."
+
+msgid "Save the schedule"
+msgstr "Uložit čas úroku"
+
+msgid "The day and time of the interest were changed."
+msgstr "Den a čas připsání úroku jsou změněné."
 
 msgid "The sign-in name or the password is wrong."
 msgstr "Přihlašovací jméno nebo heslo není správné."
