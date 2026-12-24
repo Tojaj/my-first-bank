@@ -1,0 +1,47 @@
+{% extends "web/base.html" %}
+{% load bank i18n parts %}
+{% block title %}{% if envelope %}{{ envelope.name }} – {{ page.child_name }}{% else %}{% translate "Savings simulator" %}{% endif %}{% endblock %}
+{% block heading %}{% if envelope %}{% translate "In how many weeks will I reach my goal?" %}{% else %}{% translate "Savings simulator" %}{% endif %}{% endblock %}
+{% block content %}
+{% if envelope %}
+<p>{{ envelope.name }} – {{ page.child_name }}</p>
+{% endif %}
+{% if not form %}
+{% message %}{% if page.child_archived %}{% translate "This child is archived, so there is nothing to simulate." %}{% else %}{% translate "This envelope is archived, so there is nothing to simulate." %}{% endif %}{% endmessage %}
+{% else %}
+{% if envelope %}
+<p>{% blocktranslate with balance=envelope.balance_halers|money %}Balance: {{ balance }}{% endblocktranslate %}</p>
+{% if envelope.goal_halers %}<p>{% blocktranslate with goal=envelope.goal_halers|money %}Goal: {{ goal }}{% endblocktranslate %}</p>{% endif %}
+<p>{% blocktranslate with rate=envelope.rate_units|rate_per:bank.rate_period %}Interest: {{ rate }}{% endblocktranslate %}</p>
+{% endif %}
+{# HTMX only adds the answer after each change; it leaves the inputs, and so the cursor, alone. #}
+<form action="{{ url }}" hx-get="{{ url }}" hx-trigger="change" hx-sync="this:replace" hx-target="#result" hx-select="#result > *" hx-swap="innerHTML" hx-select-oob="{{ error_slots }}">
+  {% for field in form %}
+  {% if field.name == "question" %}
+  <fieldset>
+    <legend>{{ field.label }}</legend>
+    {% for choice in field %}<div class="field"><label>{{ choice.tag }} {{ choice.choice_label }}</label></div>{% endfor %}
+  </fieldset>
+  {% else %}
+  <div class="field">
+    {{ field.label_tag }}
+    {{ field }}
+    <div id="{{ field.auto_id }}_errors">{{ field.errors }}</div>
+  </div>
+  {% endif %}
+  {% endfor %}
+  {% buttons %}<button type="submit">{% translate "Calculate" %}</button>{% endbuttons %}
+</form>
+<div id="result" role="status">
+  {% if result %}
+  <p>{{ result }}</p>
+  <p>{% translate "This is an estimate. It does not count what the parent adds to deposits." %}</p>
+  {% endif %}
+</div>
+{% endif %}
+{% if envelope %}
+<p class="links"><a href="{% url 'envelope' envelope.id %}">{% blocktranslate with name=envelope.name %}Back to the envelope {{ name }}{% endblocktranslate %}</a></p>
+{% else %}
+<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+{% endif %}
+{% endblock %}
