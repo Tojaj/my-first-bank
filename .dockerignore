@@ -11,6 +11,7 @@ app/.venv
 web-spec
 docs
 app/var
+app/staticfiles
 app/mutants
 **/.env
 deploy/.env

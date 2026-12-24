@@ -326,23 +326,23 @@ def test_nfr_2_3_lock_and_unlock_need_a_csrf_token(eva: ParentAccount, sign_in: 
 # What the pages show
 
 
-def test_section_6_4_home_shows_write_mode(client: Client, sign_in: SignIn, clock: FakeClock):
+def test_section_6_4_settings_show_write_mode(client: Client, sign_in: SignIn, clock: FakeClock):
     sign_in()
-    home: Any = client.get("/")
-    assert "15 more minutes" in home.text
-    assert 'action="/lock"' in home.text
-    assert 'action="/unlock"' not in home.text
+    page: Any = client.get("/settings")
+    assert "15 more minutes" in page.text
+    assert 'action="/lock"' in page.text
+    assert 'action="/unlock"' not in page.text
     clock.advance(1)
-    assert "15 more minutes" in client.get("/").content.decode()
+    assert "15 more minutes" in client.get("/settings").content.decode()
     clock.set(T + 14 * MINUTE)
-    assert "1 more minute." in client.get("/").content.decode()
+    assert "1 more minute." in client.get("/settings").content.decode()
     clock.set(T + 15 * MINUTE)
-    assert "1 more minute." in client.get("/").content.decode()
+    assert "1 more minute." in client.get("/settings").content.decode()
     clock.advance(1)
-    home = client.get("/")
-    assert "more minute" not in home.text
-    assert 'action="/unlock"' in home.text
-    assert 'action="/lock"' not in home.text
+    page = client.get("/settings")
+    assert "more minute" not in page.text
+    assert 'action="/unlock"' in page.text
+    assert 'action="/lock"' not in page.text
 
 
 def test_section_6_4_remaining_minutes_respect_the_hour(
@@ -352,7 +352,7 @@ def test_section_6_4_remaining_minutes_respect_the_hour(
     for _ in range(5):
         clock.advance(10 * MINUTE)
         assert can_save(client)
-    assert "10 more minutes" in client.get("/").content.decode()
+    assert "10 more minutes" in client.get("/settings").content.decode()
 
 
 def test_section_6_5_page_open_during_locking_does_not_undo_it(client: Client, sign_in: SignIn):

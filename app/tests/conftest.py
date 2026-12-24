@@ -23,6 +23,13 @@ def work_files(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
 
 
 @pytest.fixture(scope="session", autouse=True)
+def static_files() -> Iterator[None]:
+    """Serve static files from the source, so that tests need no collectstatic."""
+    with override_settings(STATIC_ROOT=None, WHITENOISE_USE_FINDERS=True):
+        yield
+
+
+@pytest.fixture(scope="session", autouse=True)
 def english_texts() -> Iterator[None]:
     """Tests expect the English source texts; `czech` switches one test to what users see."""
     with override_settings(LANGUAGE_CODE="en"):

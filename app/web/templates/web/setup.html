@@ -1,14 +1,15 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load i18n parts %}
 {% block title %}{% translate "Create the first parent account" %}{% endblock %}
 {% block heading %}{% translate "Create the first parent account" %}{% endblock %}
+{% block header_buttons %}{% endblock %}
 {% block content %}
 <p>{% translate "Parents sign in with this account. You can add another parent later." %}</p>
-{% if form.errors or code_form.errors %}<p role="alert">{% translate "Nothing was saved. Correct the marked fields and enter the passwords again." %}</p>{% endif %}
+{% if form.errors or code_form.errors %}{% warning %}{% translate "Nothing was saved. Correct the marked fields and enter the passwords again." %}{% endwarning %}{% endif %}
 <form method="post">
   {% csrf_token %}
-  {% if code_form %}{{ code_form.as_p }}{% endif %}
-  {{ form.as_p }}
-  <button type="submit">{% translate "Create the account" %}</button>
+  {% if code_form %}{% include "web/parts/fields.html" with form=code_form %}{% endif %}
+  {% include "web/parts/fields.html" %}
+  {% buttons %}<button type="submit">{% translate "Create the account" %}</button>{% endbuttons %}
 </form>
 {% endblock %}

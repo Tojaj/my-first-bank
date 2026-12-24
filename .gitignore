@@ -71,5 +71,8 @@ dmypy.json
 # App runtime data
 app/var/
 
+# collectstatic
+app/staticfiles/
+
 # Mutation test working copy (make mutation)
 app/mutants/

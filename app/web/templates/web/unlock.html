@@ -1,15 +1,17 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load i18n parts %}
 {% block title %}{% translate "Unlock" %}{% endblock %}
 {% block heading %}{% translate "Unlock changes" %}{% endblock %}
+{# The button in the header would lose `next`. #}
+{% block header_buttons %}{% endblock %}
 {% block content %}
 {% if refused %}<p>{% translate "Enter your password to continue." %}</p>{% endif %}
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if error %}{% warning %}{{ error }}{% endwarning %}{% endif %}
 {# No action: the form goes to the current address, which carries `next`. #}
 <form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">{% translate "Unlock" %}</button>
+  {% include "web/parts/fields.html" %}
+  {% buttons %}<button type="submit">{% translate "Unlock" %}</button>{% endbuttons %}
 </form>
-<p><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
 {% endblock %}

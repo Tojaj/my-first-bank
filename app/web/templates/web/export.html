@@ -1,29 +1,29 @@
 {% extends "web/base.html" %}
-{% load bank i18n %}
+{% load bank i18n parts %}
 {% block title %}{% translate "Back up the bank" %}{% endblock %}
 {% block heading %}{% translate "Back up the bank" %}{% endblock %}
 {% block head %}{% if state.running_job %}<meta http-equiv="refresh" content="2;url={% url 'export' %}">{% endif %}{% endblock %}
 {% block content %}
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-{% if problem %}<p role="alert">{{ problem }}</p>{% endif %}
+{% if error %}{% warning %}{{ error }}{% endwarning %}{% endif %}
+{% if problem %}{% warning %}{{ problem }}{% endwarning %}{% endif %}
 {% if is_exporting %}
-<p role="status">{% translate "Checking data. This page reloads by itself until the backup is ready." %}</p>
+{% message %}{% translate "Checking data. This page reloads by itself until the backup is ready." %}{% endmessage %}
 {% elif state.running_job %}
-<p role="status">{% translate "The server is busy with other work. This page reloads by itself until it is done." %}</p>
+{% message %}{% translate "The server is busy with other work. This page reloads by itself until it is done." %}{% endmessage %}
 {% else %}
 {% with export=state.export %}
 {% if export %}
 <p>{% blocktranslate with time=export.captured_at_utc_ms|local_time:export.zone_id size=export.size|filesizeformat %}Backup of {{ time }}, {{ size }}.{% endblocktranslate %}
 {% if export.saved %}{% translate "You confirmed that it is saved on your device. It is no longer on the server." %}</p>
 {% else %}{% translate "It passed the check." %}</p>
-<p><a href="{% url 'export-file' %}?id={{ export.id }}">{% translate "Download the backup" %}</a></p>
+<p class="links"><a href="{% url 'export-file' %}?id={{ export.id }}">{% translate "Download the backup" %}</a></p>
 {% if export.sent %}
 <p>{% translate "The server sent the whole file. Look for it on your device. Then confirm, and the server deletes its copy." %}</p>
 <form method="post" action="{% url 'export' %}">
   {% csrf_token %}
   <input type="hidden" name="action" value="saved">
   <input type="hidden" name="id" value="{{ export.id }}">
-  <button type="submit">{% translate "The file is saved on my device" %}</button>
+  {% buttons %}<button type="submit">{% translate "The file is saved on my device" %}</button>{% endbuttons %}
 </form>
 {% else %}
 <p>{% translate "The backup is not saved yet." %} <a href="{% url 'export' %}">{% translate "Continue here after the download" %}</a></p>
@@ -36,10 +36,10 @@
 <form method="post" action="{% url 'export' %}">
   {% csrf_token %}
   <input type="hidden" name="action" value="start">
-  <button type="submit">{% if state.export %}{% translate "Create a new backup" %}{% else %}{% translate "Create a backup" %}{% endif %}</button>
+  {% buttons %}<button type="submit">{% if state.export %}{% translate "Create a new backup" %}{% else %}{% translate "Create a backup" %}{% endif %}</button>{% endbuttons %}
 </form>
 {% if state.export and not state.export.saved %}<p>{% translate "A new backup replaces the one above." %}</p>{% endif %}
 {% endif %}
 {% endif %}
-<p><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
 {% endblock %}

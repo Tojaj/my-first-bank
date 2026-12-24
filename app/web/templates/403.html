@@ -1,0 +1,8 @@
+{% extends "web/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Not allowed" %}{% endblock %}
+{% block heading %}{% translate "Not allowed" %}{% endblock %}
+{% block content %}
+<p>{% translate "This is not allowed. Nothing was saved." %}</p>
+<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+{% endblock %}

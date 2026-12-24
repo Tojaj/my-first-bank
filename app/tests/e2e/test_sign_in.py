@@ -55,14 +55,16 @@ def test_section_6_5_anonymous_sees_only_sign_in(client: Client, eva: ParentAcco
     assert page.status_code == 200
     assert 'name="password"' in page.text
     for response in (home, page):
-        assert "Zuzanka" not in response.text
-        assert "Eva" not in response.text
+        # Without the head, whose settings of HTMX have the letters "Eva" in "allowEval".
+        body = response.text.partition("<body>")[2]
+        assert "Zuzanka" not in body
+        assert "Eva" not in body
 
 
 def test_section_6_5_home_after_sign_in(client: Client, sign_in: SignIn):
     response = sign_in()
     assert (response.status_code, response["Location"]) == (302, "/")
-    home: Any = client.get("/")
+    home: Any = client.get("/settings")
     assert "Eva Nová" in home.text
     assert 'action="/sign-out"' in home.text
 
@@ -210,7 +212,9 @@ def test_section_6_2_database_has_no_usable_session(client: Client, sign_in: Sig
 
 def test_section_6_6_wrong_name_and_wrong_password_look_the_same(sign_in: SignIn):
     responses = [sign_in(WRONG), sign_in(name="adam"), sign_in(name="x" * 500)]
-    messages = [re.findall(r'<p role="alert">.*?</p>', r.text, re.S) for r in responses]
+    messages = [
+        re.findall(r'<p class="warning" role="alert">.*?</p>', r.text, re.S) for r in responses
+    ]
     assert messages[0]
     assert messages[0] == messages[1] == messages[2]
     for response in responses:

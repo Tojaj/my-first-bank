@@ -88,13 +88,20 @@ def test_dependencies_installed_from_lockfile_without_dev_group():
     assert "uv sync --locked --no-dev" in text
 
 
+def test_nfr_1_1_static_files_are_collected_in_the_builder_stage():
+    builder, runtime = _dockerfile().split(" AS builder")[1].split(" AS runtime")
+    assert "manage.py collectstatic --noinput" in builder
+    assert "collectstatic" not in runtime
+    assert "/static/web/app.css" in _read(REPO_ROOT / "tools" / "container_smoke.sh")
+
+
 def test_dockerignore_excludes_repo_and_build_noise():
     lines = {
         line.strip()
         for line in _read(REPO_ROOT / ".dockerignore").splitlines()
         if line.strip() and not line.startswith("#")
     }
-    for pattern in (".git", "web-spec", "docs", "app/var", ".venv"):
+    for pattern in (".git", "web-spec", "docs", "app/var", "app/staticfiles", ".venv"):
         assert any(line.rstrip("/") == pattern for line in lines), (
             f".dockerignore must exclude {pattern!r}"
         )
@@ -129,7 +136,7 @@ def test_runtime_dependencies_are_the_approved_ones():
     pyproject = tomllib.loads(_read(REPO_ROOT / "app" / "pyproject.toml"))
     deps = pyproject["project"]["dependencies"]
     names = sorted(re.split(r"[<>=!~\[ ]", dep, maxsplit=1)[0] for dep in deps)
-    assert names == ["argon2-cffi", "django", "gunicorn"]
+    assert names == ["argon2-cffi", "django", "gunicorn", "whitenoise"]
 
 
 def test_make_ci_runs_container_smoke():

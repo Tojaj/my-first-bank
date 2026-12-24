@@ -97,7 +97,7 @@ def test_spr_032_after_a_saved_export(parent: Client):
 def test_spr_032_with_the_refusal(parent: Client):
     text = send(parent, fields(page(parent), WITHOUT_BACKUP), understood="on")
     assert DELETED in text
-    assert "<form" not in text
+    assert 'action="/delete-bank"' not in text
     assert load_bank() is None
 
 
@@ -174,7 +174,7 @@ def import_another_bank(clock: FakeClock) -> None:
 
 def test_spr_032_accounts_stay(parent: Client, clock: FakeClock):
     send(parent, fields(page(parent), WITHOUT_BACKUP), understood="on")
-    assert "Signed in as Eva Nová" in parent.get("/").content.decode()
+    assert "Signed in as Eva Nová" in parent.get("/settings").content.decode()
 
     # A new bank can be set up.
     schedule = fixture("valid-active-full").configuration.schedule
@@ -260,7 +260,7 @@ def test_dat_014_inconsistent_bank_is_not_deleted(parent: Client):
     text = page(parent)
     assert "not been verified" in text
     assert 'href="/import"' in text
-    assert "<form" not in text
+    assert 'action="/delete-bank"' not in text
     assert "not been verified" in send(parent, form, understood="on")
     assert load_bank() is not None
 
@@ -269,7 +269,7 @@ def test_spr_032_nothing_to_delete(client: Client, sign_in: SignIn):
     sign_in()
     text = page(client)
     assert "nothing to delete" in text
-    assert "<form" not in text
+    assert 'action="/delete-bank"' not in text
 
 
 def test_section_7_6_page_reloads_while_running(parent: Client, monkeypatch: pytest.MonkeyPatch):
@@ -288,7 +288,7 @@ def test_section_7_6_page_reloads_while_running(parent: Client, monkeypatch: pyt
         text = page(parent)
         assert 'content="2;url=/delete-bank"' in text
         assert "Deleting the bank" in text
-        assert "<form" not in text
+        assert 'action="/delete-bank"' not in text
         # Pressed twice: the same deletion goes on.
         assert parent.post("/delete-bank", form).status_code == 302
         assert services.jobs.current is job
@@ -305,7 +305,7 @@ def test_spr_032_another_job_is_running(parent: Client):
     try:
         text = page(parent)
         assert "busy" in text
-        assert "<form" not in text
+        assert 'action="/delete-bank"' not in text
         refused: Any = parent.post("/delete-bank", form)
         assert refused.status_code == 200
         assert "busy" in refused.text
@@ -364,8 +364,8 @@ def test_spr_032_incomplete_requests(parent: Client):
     assert services.jobs.current is None
 
 
-def test_spr_032_home_links_to_the_deletion(parent: Client):
-    links = re.findall(r'<li><a href="([^"]*)"', parent.get("/").content.decode())
+def test_spr_032_settings_link_to_the_deletion(parent: Client):
+    links = re.findall(r'<li><a href="([^"]*)"', parent.get("/settings").content.decode())
     assert links[-1] == "/delete-bank"
 
 

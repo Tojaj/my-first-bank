@@ -1,0 +1,24 @@
+{% extends "web/base.html" %}
+{% load i18n parts %}
+{% block title %}{% translate "Settings" %}{% endblock %}
+{% block heading %}{% translate "Settings" %}{% endblock %}
+{% block content %}
+<p>{% blocktranslate with name=request.user.display_name %}Signed in as {{ name }}.{% endblocktranslate %}</p>
+{% if write_mode %}
+<p>{% blocktranslate count minutes=write_mode_minutes %}Changes are allowed for {{ minutes }} more minute.{% plural %}Changes are allowed for {{ minutes }} more minutes.{% endblocktranslate %}</p>
+{% else %}
+<p>{% translate "Child view: the bank can only be viewed." %}</p>
+{% endif %}
+<ul class="links">
+  <li><a href="{% url 'new-account' %}">{% translate "Add another parent" %}</a></li>
+  <li><a href="{% url 'export' %}">{% translate "Back up the bank" %}</a></li>
+  <li><a href="{% url 'import' %}">{% translate "Restore the bank from a backup" %}</a></li>
+  <li><a href="{% url 'change-password' %}">{% translate "Change my password" %}</a></li>
+  <li><a href="{% url 'delete-bank' %}">{% translate "Delete the entire bank" %}</a></li>
+</ul>
+<form method="post" action="{% url 'sign-out' %}">
+  {% csrf_token %}
+  {% buttons %}<button type="submit">{% translate "Sign out" %}</button>{% endbuttons %}
+</form>
+<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+{% endblock %}

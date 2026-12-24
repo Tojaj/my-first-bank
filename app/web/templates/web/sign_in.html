@@ -1,13 +1,14 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load i18n parts %}
 {% block title %}{% translate "Sign in" %}{% endblock %}
 {% block heading %}{% translate "Sign in" %}{% endblock %}
+{% block header_buttons %}{% endblock %}
 {% block content %}
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if error %}{% warning %}{{ error }}{% endwarning %}{% endif %}
 {# No action: the form goes to the current address, which carries `next`. #}
 <form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">{% translate "Sign in" %}</button>
+  {% include "web/parts/fields.html" %}
+  {% buttons %}<button type="submit">{% translate "Sign in" %}</button>{% endbuttons %}
 </form>
 {% endblock %}

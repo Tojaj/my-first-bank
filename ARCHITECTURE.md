@@ -62,6 +62,16 @@ flowchart LR
   nothing: the browser goes to `/unlock` and then to the page at the refused path, so every form
   needs a GET page at its own path. A view ends a successful write with `saved()`, which restarts the
   15 minutes. `fresh_password_required` marks views that need a password at most 5 minutes old.
+- Pages load only the static files of `web/static/web/`; WhiteNoise serves them before anything reads a
+  session, and `collectstatic` runs when the image is built. The content policy (`SECURE_CSP`) blocks
+  inline styles and scripts. HTMX is a vendored file with its version and SHA-256 beside it. It only
+  reads, on pages that also work without JavaScript; every write is an ordinary form. `htmx_redirects`
+  in `web/middleware.py` makes the whole page follow a redirect, such as the one to the sign-in page.
+- The common parts of a page are in `web/templates/web/parts/`, used through the tags of
+  `web/templatetags/parts.py` and `parts/fields.html` for a form. `app.css` holds only layout. The
+  pages for 400 and 500 render without a request, so `base.html` may not depend on one.
+- Warnings and errors go to the standard error output, so to the log of the container. `mfb/logs.py`
+  writes tracebacks with the text of only those errors that cannot quote data of the bank (DAT-014).
 - `persistence/sessions.py` stores only a hash of each session key. `persistence/auth_backend.py` finds
   the parent of a session and checks no password, so Django's `authenticate()` always fails.
 - The tick (`mfb/tick.py`) is a daemon thread of the one server process. It shares the gateway,

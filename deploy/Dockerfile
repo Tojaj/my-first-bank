@@ -24,6 +24,8 @@ RUN uv sync --locked --no-dev
 
 COPY app/ ./
 RUN msgfmt --check -o locale/cs/LC_MESSAGES/django.mo locale/cs/LC_MESSAGES/django.po
+# The settings need a key and a database path, but this command uses neither.
+RUN MFB_DEBUG=1 MFB_DB_PATH=/tmp/unused.sqlite3 .venv/bin/python manage.py collectstatic --noinput
 
 
 FROM python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS runtime

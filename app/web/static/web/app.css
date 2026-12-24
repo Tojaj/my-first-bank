@@ -1,0 +1,102 @@
+/* Only what keeps a plain page usable. Colors, fonts, icons, shadows and corners are #165. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0 1rem 2rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+/* Nothing is wider than a phone. */
+img,
+svg,
+progress,
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+
+/* Touch targets: 48 px, and more if the parent enlarged the text of the browser. */
+button,
+input,
+select,
+textarea,
+.field label:has(input),
+.links a {
+  min-height: max(48px, 3rem);
+}
+
+button,
+input,
+select,
+textarea {
+  font-size: 1rem;
+}
+
+button {
+  padding: 0.5rem 1rem;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+}
+
+ul.links {
+  padding: 0;
+  list-style: none;
+}
+
+.field {
+  margin: 1rem 0;
+}
+
+.field > label,
+.field > input:not([type="checkbox"], [type="radio"]),
+.field > select,
+.field > textarea {
+  display: block;
+  width: 100%;
+}
+
+.field > label:has(input[type="checkbox"], input[type="radio"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  width: 1.5rem;
+  min-height: 1.5rem;
+}
+
+.field > .help {
+  margin: 0.25rem 0;
+}
+
+.card {
+  margin: 1.5rem 0;
+}
+
+.amount {
+  white-space: nowrap;
+}

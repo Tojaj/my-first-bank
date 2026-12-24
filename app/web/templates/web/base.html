@@ -1,14 +1,34 @@
-{% load i18n %}{% get_current_language as language %}<!DOCTYPE html>
+{% load i18n parts static %}{% get_current_language as language %}<!DOCTYPE html>
 <html lang="{{ language }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# Without a history cache: it would keep pages with bank data in the browser after sign-out. #}
+  <meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true, "includeIndicatorStyles": false, "allowEval": false, "selfRequestsOnly": true}'>
+  <link rel="stylesheet" href="{% static 'web/app.css' %}">
+  <script src="{% static 'web/htmx.min.js' %}" defer></script>
   {% block head %}{% endblock %}<title>{% block title %}{% endblock %} – {% translate "My First Bank" %}</title>
 </head>
 <body>
+  {# The pages for the errors 400 and 500 have no request, so nothing here may need one. #}
+  <header>
+    <p class="links"><a href="{% url 'home' %}">{% translate "My First Bank" %}</a></p>
+    {% block header_buttons %}{% if request.user.is_authenticated %}
+    {% if write_mode %}
+    <form method="post" action="{% url 'lock' %}">
+      {% csrf_token %}
+      {% buttons %}<button type="submit">{% translate "Lock" %}</button>{% endbuttons %}
+    </form>
+    {% else %}
+    <form action="{% url 'unlock' %}">
+      {% buttons %}<button type="submit">{% translate "Unlock" %}</button>{% endbuttons %}
+    </form>
+    {% endif %}
+    {% endif %}{% endblock %}
+  </header>
   <main>
     <h1>{% block heading %}{% endblock %}</h1>
-    {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+    {% for message in messages %}{% if message.level_tag == "warning" %}{% warning %}{{ message }}{% endwarning %}{% else %}{% message %}{{ message }}{% endmessage %}{% endif %}{% endfor %}
     {% block content %}{% endblock %}
   </main>
 </body>
