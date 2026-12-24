@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 15:35+0000\n"
+"POT-Creation-Date: 2026-12-24 15:50+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -12,6 +12,106 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=4; plural=(n == 1 && n % 1 == 0) ? 0 : (n >= 2 && n "
 "<= 4 && n % 1 == 0) ? 1: (n % 1 != 0 ) ? 2 : 3;\n"
+
+msgid "Child"
+msgstr "Dítě"
+
+msgid "Envelope"
+msgstr "Obálka"
+
+msgid ""
+"The envelope moves to the archive. Its history, numbers, name, goal and "
+"interest stay, and you can restore it later."
+msgstr ""
+"Obálka se přesune do archivu. Historie, čísla, název, cíl i úrok zůstanou a "
+"obálku lze později obnovit."
+
+#, python-format
+msgid "Archive the whole child %(name)s"
+msgstr "Archivovat celé dítě %(name)s"
+
+#, python-format
+msgid "Archive the envelope %(name)s"
+msgstr "Archivovat obálku %(name)s"
+
+msgid "Archive the envelope"
+msgstr "Archivovat obálku"
+
+msgid "The envelope was archived."
+msgstr "Obálka je archivovaná."
+
+msgid "The envelope comes back with its history. Its balance is zero."
+msgstr "Obálka se vrátí i s historií. Její zůstatek je nulový."
+
+#, python-format
+msgid "Restore the child %(name)s"
+msgstr "Obnovit dítě %(name)s"
+
+#, python-format
+msgid "Restore the envelope %(name)s"
+msgstr "Obnovit obálku %(name)s"
+
+msgid "Restore the envelope"
+msgstr "Obnovit obálku"
+
+msgid ""
+"The envelope was restored. A rule that ended when it was archived stays "
+"ended."
+msgstr ""
+"Obálka je obnovená. Pravidlo, které skončilo její archivací, zůstává "
+"ukončené."
+
+msgid ""
+"The child moves to the archive with all envelopes. Their history, numbers, "
+"names, goals and interest stay, and you can restore the child later."
+msgstr ""
+"Dítě se přesune do archivu se všemi obálkami. Jejich historie, čísla, názvy, "
+"cíle i úroky zůstanou a dítě lze později obnovit."
+
+#, python-format
+msgid "Archive the child %(name)s"
+msgstr "Archivovat dítě %(name)s"
+
+msgid "Archive the child"
+msgstr "Archivovat dítě"
+
+msgid "The child was archived."
+msgstr "Dítě je archivované."
+
+msgid "The child comes back with the history of all envelopes."
+msgstr "Dítě se vrátí i s historií všech obálek."
+
+msgid "Restore the child"
+msgstr "Obnovit dítě"
+
+msgid ""
+"The child was restored. Envelopes that were archived on their own stay "
+"archived. A rule that ended at archiving stays ended."
+msgstr ""
+"Dítě je obnovené. Obálky archivované samostatně zůstávají v archivu. "
+"Pravidlo, které skončilo archivací, zůstává ukončené."
+
+#, python-format
+msgid ""
+"What the parent adds to deposits into the envelope %(name)s (%(amount)s for "
+"every 1 Kč of the child) ends for good. It does not come back when restored."
+msgstr ""
+"Přidávání rodiče ke vkladům do obálky %(name)s (%(amount)s za každou 1 Kč "
+"dítěte) natrvalo skončí. Obnovením se nevrátí."
+
+msgid "A child or an envelope cannot be deleted, only the whole bank can."
+msgstr "Dítě ani obálku nelze smazat, smazat lze jen celou banku."
+
+msgid "What the parent adds to deposits changed meanwhile."
+msgstr "Mezitím se změnilo, co rodič přidává ke vkladům."
+
+#, python-format
+msgid "Withdraw from %(name)s (%(balance)s)"
+msgstr "Vybrat z obálky %(name)s (%(balance)s)"
+
+#, python-format
+msgid "Transfer from %(name)s (%(balance)s)"
+msgstr "Převést z obálky %(name)s (%(balance)s)"
 
 #, python-format
 msgid ""
@@ -398,9 +498,6 @@ msgstr "Druh pohybu"
 
 msgid "All"
 msgstr "Vše"
-
-msgid "Envelope"
-msgstr "Obálka"
 
 msgid "Text in the note"
 msgstr "Text v poznámce"

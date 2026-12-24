@@ -1,6 +1,6 @@
 from django.urls import path
 
-from web import deposit, matching, operations, rate_changes, rates, simulator, views
+from web import archive, deposit, matching, operations, rate_changes, rates, simulator, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -26,6 +26,10 @@ urlpatterns = [
     path("envelopes/<uuid:envelope_id>/transfer", operations.transfer, name="transfer"),
     path("envelopes/<uuid:envelope_id>/correction", operations.correction, name="correction"),
     path("items/<uuid:item_id>/correction", operations.correct_item, name="correct-item"),
+    path("envelopes/<uuid:envelope_id>/archive", archive.archive_envelope, name="archive-envelope"),
+    path("envelopes/<uuid:envelope_id>/restore", archive.restore_envelope, name="restore-envelope"),
+    path("children/<uuid:profile_id>/archive", archive.archive_child, name="archive-child"),
+    path("children/<uuid:profile_id>/restore", archive.restore_child, name="restore-child"),
     path("envelopes/<uuid:envelope_id>/matching", matching.matching, name="matching"),
     path("envelopes/<uuid:envelope_id>/matching/edit", matching.edit_rule, name="edit-matching"),
     path("envelopes/<uuid:envelope_id>/matching/end", matching.end_rule, name="end-matching"),

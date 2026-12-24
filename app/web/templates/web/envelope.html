@@ -29,8 +29,11 @@
     <li><a href="{% url 'matching' envelope.id %}">{% translate "What the parent adds to deposits" %}</a></li>
     <li><a href="{% url 'edit-envelope' envelope.id %}">{% translate "Edit the envelope" %}</a></li>
     <li><a href="{% url 'envelope-rate' envelope.id %}">{% translate "Change the interest" %}</a></li>
+    {% if not envelope.is_default %}<li><a href="{% url 'archive-envelope' envelope.id %}">{% translate "Archive the envelope" %}</a></li>{% endif %}
   </ul>
 </details>
+{% elif can_change_bank and envelope.archived %}
+<p class="links"><a href="{% url 'restore-envelope' envelope.id %}">{% translate "Restore the envelope" %}</a></p>
 {% endif %}
 <h2>{% translate "Where the money came from" %}</h2>
 {% include "web/parts/metrics.html" with metrics=page.metrics with_transfers=True %}
