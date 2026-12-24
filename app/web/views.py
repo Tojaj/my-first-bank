@@ -56,7 +56,6 @@ from domain.requests import FormKind
 from domain.schedule import (
     NextCycle,
     Schedule,
-    end_of_day,
     first_cycle_after,
     next_cycle_after_change,
 )
@@ -67,7 +66,6 @@ from mfb.imports import IMPORT_JOB, ImportProblem, UnknownCandidate
 from mfb.jobs import JobRunning
 from mfb.time_zone import FALLBACK
 from mfb.uploads import MAX_ZIP_BYTES, StoredUpload, UploadProblem, upload_problem
-from persistence.overview import ActiveRule
 from web import session
 from web.changes import (
     SEEN,
@@ -151,7 +149,6 @@ def envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         "bank": bank,
         "page": found,
         "envelope": found.envelope,
-        "rule_ends_otherwise": _ends_otherwise(found.envelope.active_rule, bank.schedule.zone_id),
     }
     return render(request, "web/envelope.html", context)
 
@@ -236,16 +233,6 @@ def _bank_settings() -> BankConfiguration:
         # The bank was deleted after its child or envelope was read.
         raise Http404
     return bank
-
-
-def _ends_otherwise(rule: ActiveRule | None, zone_id: str) -> bool:
-    """Whether the rule ends at another moment than its last day in the zone of the bank.
-
-    Its end was fixed in the zone that the bank had then (OPR-013 point 4).
-    """
-    if rule is None or rule.terms.expires_date is None:
-        return False
-    return rule.expires_at_utc_ms != end_of_day(rule.terms.expires_date, zone_id)
 
 
 @change_form(BankSetupForm)

@@ -15,7 +15,7 @@
   {% csrf_token %}
   {% if token %}<input type="hidden" name="token" value="{{ token }}">{% endif %}
   {% include "web/parts/fields.html" %}
-  {% buttons %}{% if button %}<button type="submit">{{ button }}</button>{% else %}<button type="submit" name="action" value="review">{% translate "Continue" %}</button>{% endif %}{% endbuttons %}
+  {% if form.visible_fields %}{% buttons %}{% if button %}<button type="submit">{{ button }}</button>{% else %}<button type="submit" name="action" value="review">{% translate "Continue" %}</button>{% endif %}{% endbuttons %}{% endif %}
 </form>
 <p class="links"><a href="{{ page.back }}">{% translate "Back without saving" %}</a></p>
 {% endblock %}

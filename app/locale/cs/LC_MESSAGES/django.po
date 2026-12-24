@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 14:09+0000\n"
+"POT-Creation-Date: 2026-12-24 14:45+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -413,6 +413,139 @@ msgstr "Čas připsání úroku"
 
 msgid "Time zone"
 msgstr "Časové pásmo"
+
+#, python-format
+msgid ""
+"The limit must be from %(minimum)s to %(maximum)s. Nothing was saved. For no "
+"limit leave the field empty."
+msgstr ""
+"Limit musí být od %(minimum)s do %(maximum)s. Nic se neuložilo. Pokud "
+"nechcete žádné omezení, nechte pole prázdné."
+
+msgid "For every 1 Kč of the child the parent adds (Kč)"
+msgstr "Za každou 1 Kč dítěte rodič přidá (Kč)"
+
+msgid "Smallest deposit in Kč (optional)"
+msgstr "Nejmenší vklad v Kč (nepovinný)"
+
+msgid "The parent adds nothing to a smaller deposit."
+msgstr "K menšímu vkladu rodič nic nepřidá."
+
+msgid "Parent adds at most, in Kč (optional)"
+msgstr "Rodič přidá nejvýše, v Kč (nepovinné)"
+
+msgid "For all deposits together. Empty means no limit."
+msgstr "Za všechny vklady dohromady. Prázdné pole znamená bez omezení."
+
+msgid "Last day (optional)"
+msgstr "Poslední den (nepovinný)"
+
+msgid "The rule holds for the whole of this day. Empty means no end."
+msgstr "Pravidlo platí celý tento den. Prázdné pole znamená bez konce."
+
+#, python-format
+msgid ""
+"Write the amount to see what the parent adds to a deposit of %(deposit)s."
+msgstr "Napište částku a uvidíte, kolik rodič přidá k vkladu %(deposit)s."
+
+#, python-format
+msgid "For a deposit of %(deposit)s the parent adds %(added)s."
+msgstr "K vkladu %(deposit)s rodič přidá %(added)s."
+
+msgid "Save the rule"
+msgstr "Uložit pravidlo"
+
+msgid "The rule was saved."
+msgstr "Pravidlo je uložené."
+
+msgid "Earlier deposits do not change."
+msgstr "Dřívější vklady se nezmění."
+
+msgid ""
+"The parent has already added the whole new limit, so the rule ends at once."
+msgstr "Rodič už celý nový limit přidal, takže pravidlo hned skončí."
+
+msgid "Added so far"
+msgstr "Zatím přidáno"
+
+msgid "Parent can still add"
+msgstr "Rodič může ještě přidat"
+
+#, python-format
+msgid "The rule was changed or used meanwhile. Added so far: %(drawn)s."
+msgstr "Pravidlo se mezitím změnilo nebo použilo. Zatím přidáno: %(drawn)s."
+
+#, python-format
+msgid "Change what the parent adds (envelope: %(name)s)"
+msgstr "Změnit, co rodič přidává (obálka: %(name)s)"
+
+msgid "What the parent has already added stays in the envelope."
+msgstr "Co už rodič přidal, zůstane v obálce."
+
+msgid ""
+"This is final: the rule cannot be started again. After it only a new rule "
+"can follow."
+msgstr ""
+"Je to konečné: pravidlo už nepůjde znovu spustit. Potom lze vytvořit jen "
+"nové."
+
+#, python-format
+msgid "End what the parent adds (envelope: %(name)s)"
+msgstr "Ukončit přidávání ke vkladům (obálka: %(name)s)"
+
+msgid "End the rule"
+msgstr "Ukončit pravidlo"
+
+msgid "The rule was ended."
+msgstr "Pravidlo je ukončené."
+
+#, python-format
+msgid "What the parent adds to deposits (envelope: %(name)s)"
+msgstr "Co rodič přidává ke vkladům (obálka: %(name)s)"
+
+msgid ""
+"This applies only to the child's own deposits: a bonus from the parent, a "
+"transfer or a correction adds nothing."
+msgstr ""
+"Platí to jen pro vlastní vklady dítěte: k bonusu od rodiče, převodu ani "
+"opravě se nic nepřidá."
+
+msgid "For every 1 Kč of the child the parent adds"
+msgstr "Za každou 1 Kč dítěte rodič přidá"
+
+msgid "Smallest deposit"
+msgstr "Nejmenší vklad"
+
+msgid "any"
+msgstr "jakýkoli"
+
+msgid "Valid"
+msgstr "Platí"
+
+msgid "no end"
+msgstr "bez konce"
+
+#, python-format
+msgid "until %(day)s inclusive"
+msgstr "do %(day)s včetně"
+
+msgid "Parent adds at most"
+msgstr "Rodič přidá nejvýše"
+
+#, python-format
+msgid "%(value)s (no change)"
+msgstr "%(value)s (beze změny)"
+
+msgid "no limit"
+msgstr "bez omezení"
+
+#, python-format
+msgid ""
+"The time zone of the bank has changed since the last day was chosen, so it "
+"ends on %(time)s."
+msgstr ""
+"Po zvolení posledního dne se změnilo časové pásmo banky, takže přidávání "
+"skončí %(time)s."
 
 msgid "Amount in Kč"
 msgstr "Částka v Kč"
@@ -1027,32 +1160,6 @@ msgstr "Tato obálka je archivovaná."
 msgid "Balance: %(balance)s. Of that, interest: %(interest)s."
 msgstr "Zůstatek: %(balance)s. Z toho úroky: %(interest)s."
 
-msgid "Smallest deposit"
-msgstr "Nejmenší vklad"
-
-msgid "any"
-msgstr "jakýkoli"
-
-msgid "Last day"
-msgstr "Poslední den"
-
-msgid "no end"
-msgstr "bez konce"
-
-msgid "Parent can still add"
-msgstr "Rodič může ještě přidat"
-
-msgid "no limit"
-msgstr "bez omezení"
-
-#, python-format
-msgid ""
-"The time zone of the bank has changed since the last day was chosen, so it "
-"ends on %(time)s."
-msgstr ""
-"Po zvolení posledního dne se změnilo časové pásmo banky, takže přidávání "
-"skončí %(time)s."
-
 msgid "The parent adds nothing to deposits now."
 msgstr "Rodič teď ke vkladům nic nepřidává."
 
@@ -1070,6 +1177,9 @@ msgstr "Přidat bonus"
 
 msgid "Correct the balance"
 msgstr "Opravit zůstatek"
+
+msgid "What the parent adds to deposits"
+msgstr "Co rodič přidává ke vkladům"
 
 msgid "Edit the envelope"
 msgstr "Upravit obálku"
@@ -1260,6 +1370,12 @@ msgstr "Soubor se zálohou"
 msgid "Check the file"
 msgstr "Zkontrolovat soubor"
 
+msgid "Change the rule"
+msgstr "Změnit pravidlo"
+
+msgid "Back to the envelope"
+msgstr "Zpět na obálku"
+
 msgid "Add another parent"
 msgstr "Přidat dalšího rodiče"
 
@@ -1276,11 +1392,18 @@ msgstr "Vytvořit účet"
 msgid "There is no other envelope to transfer money to."
 msgstr "Není tu žádná jiná obálka, do které by šlo peníze převést."
 
-msgid "Back to the envelope"
-msgstr "Zpět na obálku"
-
 msgid "How the balance changed"
 msgstr "Jak se měnil zůstatek"
+
+msgid "Ended rules"
+msgstr "Ukončená pravidla"
+
+#, python-format
+msgid "Parent added %(amount)s for every 1 Kč of the child"
+msgstr "Rodič přidával %(amount)s za každou 1 Kč dítěte"
+
+msgid "Added in total"
+msgstr "Celkem přidáno"
 
 #, python-format
 msgid "Balance: %(amount)s"
@@ -1345,6 +1468,9 @@ msgstr "Bylo to naplánováno na %(time)s."
 
 msgid "Correct"
 msgstr "Opravit"
+
+msgid "Last day"
+msgstr "Poslední den"
 
 msgid "Own deposits"
 msgstr "Vlastní vklady"
@@ -1516,6 +1642,21 @@ msgstr ""
 #, python-format
 msgid "The parent adds %(bonus)s."
 msgstr "Rodič přidá %(bonus)s."
+
+msgid "The parent ended the rule."
+msgstr "Pravidlo ukončil rodič."
+
+msgid "The rule ended when the envelope was archived."
+msgstr "Pravidlo skončilo archivací obálky."
+
+msgid "The rule ended when the child was archived."
+msgstr "Pravidlo skončilo archivací dítěte."
+
+msgid "The last day of the rule has passed."
+msgstr "Poslední den pravidla už uplynul."
+
+msgid "The parent has added everything up to the limit."
+msgstr "Rodič už přidal všechno až do limitu."
 
 #, python-format
 msgid "Chart: growth from %(first)s to %(last)s."

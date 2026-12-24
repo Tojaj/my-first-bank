@@ -12,7 +12,7 @@ from domain.bank_store import BankConfiguration
 from domain.clock import Clock
 from domain.errors import LedgerInconsistent, UnknownId
 from domain.ledger import CorrectionCategory, ItemType, MatchingReason, Metrics, metrics_from_sums
-from domain.matching import MatchingTerms, has_expired
+from domain.matching import MatchingTerms, TerminationReason, has_expired
 from persistence import models
 from persistence.bank import BankStore
 from persistence.models import CompletedCycleRow, Envelope, Item, MatchingRule, Profile
@@ -47,6 +47,17 @@ class ActiveRule:
     drawn_halers: int
     # None: no budget.
     remaining_halers: int | None
+
+
+@dataclass(frozen=True)
+class PastRule:
+    """A matching rule that adds nothing any more."""
+
+    id: str
+    terms: MatchingTerms
+    # Sum of the bonuses the rule has paid (OPR-016 point 7).
+    drawn_halers: int
+    reason: TerminationReason
 
 
 @dataclass(frozen=True)
@@ -90,6 +101,8 @@ class EnvelopeOverview:
     child_id: str
     child_name: str
     child_archived: bool
+    # The newest first.
+    ended_rules: tuple[PastRule, ...]
 
 
 @dataclass(frozen=True)
@@ -293,7 +306,7 @@ class BankOverview:
         )
         found.sort(key=lambda row: (not row.is_default, _czech_key(row.name), row.id))
         sums = _sums(field, value)
-        rules = self._active_rules(field, value)
+        active_rules, ended_rules = self._rules(field, value)
         return [
             EnvelopeOverview(
                 envelope=EnvelopeRow(
@@ -309,25 +322,25 @@ class BankOverview:
                         else row.custom_rate_units
                     ),
                     has_own_rate=row.custom_rate_units is not None,
-                    active_rule=rules.get(row.id),
+                    active_rule=active_rules.get(row.id),
                 ),
                 description=row.description,
                 metrics=metrics_from_sums(sums[row.id]),
                 child_id=row.profile_id,
                 child_name=row.profile__name,
                 child_archived=row.profile__archived,
+                ended_rules=tuple(ended_rules[row.id]),
             )
             for row in found
         ]
 
-    def _active_rules(self, field: str, value: str) -> dict[str, ActiveRule]:
-        """The rules that hold now, by the ID of their envelope."""
+    def _rules(
+        self, field: str, value: str
+    ) -> tuple[dict[str, ActiveRule], dict[str, list[PastRule]]]:
+        """The rules that hold now, and those that have ended, by the ID of their envelope."""
         now_utc_ms = self._clock.now_utc_ms()
-        # At most one for each envelope: the database has a unique constraint for it.
         found = (
-            MatchingRule.objects.filter(
-                **{f"envelope__{field}": value}, termination_reason__isnull=True
-            )
+            MatchingRule.objects.filter(**{f"envelope__{field}": value})
             .annotate(
                 drawn=Sum(
                     "items__balance_delta_halers",
@@ -335,43 +348,35 @@ class BankOverview:
                     default=0,
                 )
             )
-            .values_list(
-                "envelope_id",
-                "matching_id",
-                "coefficient_hundredths",
-                "min_deposit_halers",
-                "total_budget_halers",
-                "expires_date",
-                "expires_at_utc_ms",
-                "drawn",
-            )
+            .order_by("-created_at_utc_ms", "matching_id")
         )
-        return {
-            envelope_id: ActiveRule(
-                id=matching_id,
-                terms=MatchingTerms(
-                    coefficient_hundredths=coefficient,
-                    min_deposit_halers=minimum,
-                    budget_halers=budget,
-                    expires_date=expires_date,
-                ),
-                expires_at_utc_ms=expires_at,
-                drawn_halers=drawn,
-                remaining_halers=_remaining(matching_id, budget, drawn),
+        # At most one for each envelope: the database has a unique constraint for it.
+        active: dict[str, ActiveRule] = {}
+        ended: dict[str, list[PastRule]] = defaultdict(list)
+        for row in found:
+            drawn: int = row.drawn  # type: ignore[attr-defined] - annotated above
+            terms = MatchingTerms(
+                coefficient_hundredths=row.coefficient_hundredths,
+                min_deposit_halers=row.min_deposit_halers,
+                budget_halers=row.total_budget_halers,
+                expires_date=row.expires_date,
             )
-            for (
-                envelope_id,
-                matching_id,
-                coefficient,
-                minimum,
-                budget,
-                expires_date,
-                expires_at,
-                drawn,
-            ) in found
-            # The end may have passed without a record of it (OPR-019 point 4).
-            if not has_expired(expires_at, now_utc_ms)
-        }
+            if row.termination_reason is not None:
+                reason = TerminationReason(row.termination_reason)
+            elif has_expired(row.expires_at_utc_ms, now_utc_ms):
+                # The end may have passed without a record of it (OPR-019 point 4).
+                reason = TerminationReason.EXPIRED
+            else:
+                active[row.envelope_id] = ActiveRule(
+                    id=row.matching_id,
+                    terms=terms,
+                    expires_at_utc_ms=row.expires_at_utc_ms,
+                    drawn_halers=drawn,
+                    remaining_halers=_remaining(row.matching_id, row.total_budget_halers, drawn),
+                )
+                continue
+            ended[row.envelope_id].append(PastRule(row.matching_id, terms, drawn, reason))
+        return active, ended
 
 
 def _search_key(text: str) -> str:

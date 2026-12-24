@@ -8,7 +8,7 @@ fields named `seen_...`, what the parent saw.
 
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import time
+from datetime import date, time
 from functools import cache, wraps
 from typing import Any, ClassVar
 from zoneinfo import available_timezones
@@ -60,7 +60,7 @@ from domain.errors import (
 )
 from domain.money import MAX_MONEY_HALERS, parse_hundredths
 from domain.requests import FormKind
-from domain.schedule import parse_local_time, require_zone
+from domain.schedule import parse_date, parse_local_time, require_zone
 from domain.text import clean_name, clean_note
 from mfb import services
 from persistence.request_tokens import issue_token
@@ -339,6 +339,18 @@ class SelectField(_CheckedField):
             raise BadRequest from None
 
 
+class DateField(_CheckedField):
+    """A calendar day. An empty field gives None if it is not required."""
+
+    widget = forms.TextInput(attrs={"type": "date"})
+
+    def checked(self, text: str) -> date | None:
+        return parse_date(text) if text else None
+
+    def prepare_value(self, value: Any) -> Any:
+        return value.isoformat() if isinstance(value, date) else value
+
+
 @cache
 def _zones() -> list[tuple[str, str]]:
     return [(zone, zone) for zone in sorted(available_timezones()) if "/" in zone]
@@ -375,8 +387,11 @@ class ChangeForm(forms.Form):
         """The values that may wait in the session until the parent unlocks (section 6 point 4).
 
         Only the fields of the form, so neither tokens nor anything unknown. A form with fields
-        that depend on the bank must add them here.
+        that depend on the bank must add them here. Nothing if the form has only hidden fields:
+        then its page shows a new summary, and nothing was typed.
         """
+        if all(field.widget.is_hidden for field in cls.base_fields.values()):
+            return {}
         return {
             name: data.getlist(name)
             for name, field in cls.base_fields.items()
@@ -548,13 +563,17 @@ def confirmed_form(
     """Answer a form with a summary: whatever moves money or changes a rule.
 
     `review` checks the values like the change itself, so it reads the bank in `gateway.preview`.
+    A form with only hidden fields has nothing to fill in, so its page is already the summary.
     """
+    data, action = request.POST, request.POST.get("action")
     if request.method != "POST":
-        return _open_form(request, page, initial)
-    action = request.POST.get("action")
+        if _form(request, page).visible_fields():
+            return _open_form(request, page, initial)
+        data, action = QueryDict(mutable=True), "review"
+        data.update({name: _hidden(value) for name, value in (initial or {}).items()})
     if action not in ("review", "confirm", "edit"):
         raise BadRequest
-    form = _form(request, page, request.POST)
+    form = _form(request, page, data)
     form.require_hidden_values(seen=action == "confirm")
     ways_out: Sequence[tuple[str, str]] = ()
     if action != "edit" and form.is_valid():

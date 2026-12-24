@@ -8,7 +8,9 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
 from domain.ledger import CorrectionCategory, ItemType, MatchingReason
-from persistence.overview import HistoryItem
+from domain.matching import MatchingRule, TerminationReason
+from domain.schedule import end_of_day
+from persistence.overview import ActiveRule, HistoryItem
 from web.templatetags.bank import money
 
 register = template.Library()
@@ -67,6 +69,15 @@ PLANNED_MATCHING_REASONS = {
 }
 
 
+TERMINATION_REASONS = {
+    TerminationReason.DISABLED_BY_PARENT: _("The parent ended the rule."),
+    TerminationReason.ARCHIVED_ENVELOPE: _("The rule ended when the envelope was archived."),
+    TerminationReason.ARCHIVED_PROFILE: _("The rule ended when the child was archived."),
+    TerminationReason.EXPIRED: _("The last day of the rule has passed."),
+    TerminationReason.EXHAUSTED: _("The parent has added everything up to the limit."),
+}
+
+
 @register.filter
 def item_type(value: ItemType) -> str:
     return str(ITEM_TYPES[value])
@@ -87,6 +98,22 @@ def planned_matching_reason(value: MatchingReason, bonus_halers: int, minimum_ha
     """What the parent will add to a deposit that is not saved yet, or why nothing."""
     values = {"bonus": money(bonus_halers), "minimum": money(minimum_halers)}
     return str(PLANNED_MATCHING_REASONS[value]) % values
+
+
+@register.filter
+def termination_reason(value: TerminationReason) -> str:
+    """Why a matching rule ended."""
+    return str(TERMINATION_REASONS[value])
+
+
+@register.filter
+def ends_otherwise(rule: ActiveRule | MatchingRule, zone_id: str) -> bool:
+    """Whether the rule ends at another moment than its last day in the zone of the bank.
+
+    Its end was fixed in the zone that the bank had then (OPR-013 point 4).
+    """
+    last_day = rule.terms.expires_date
+    return last_day is not None and rule.expires_at_utc_ms != end_of_day(last_day, zone_id)
 
 
 @register.filter

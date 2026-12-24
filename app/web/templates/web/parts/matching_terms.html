@@ -1,0 +1,6 @@
+{# Inside a <dl>. Only the terms: what the rule has added differs between its pages. #}
+{% load bank i18n %}
+  <dt>{% translate "Smallest deposit" %}</dt>
+  <dd>{% if terms.min_deposit_halers %}{{ terms.min_deposit_halers|money }}{% else %}{% translate "any" %}{% endif %}</dd>
+  <dt>{% translate "Last day" %}</dt>
+  <dd>{% if terms.expires_date %}{{ terms.expires_date|day }}{% else %}{% translate "no end" %}{% endif %}</dd>

@@ -10,15 +10,7 @@
 {% include "web/parts/envelope_facts.html" %}
 {% with rule=envelope.active_rule %}
 {% if rule %}
-<dl>
-  <dt>{% translate "Smallest deposit" %}</dt>
-  <dd>{% if rule.terms.min_deposit_halers %}{{ rule.terms.min_deposit_halers|money }}{% else %}{% translate "any" %}{% endif %}</dd>
-  <dt>{% translate "Last day" %}</dt>
-  <dd>{% if rule.terms.expires_date %}{{ rule.terms.expires_date|day }}{% else %}{% translate "no end" %}{% endif %}</dd>
-  <dt>{% translate "Parent can still add" %}</dt>
-  <dd>{% if rule.remaining_halers is None %}{% translate "no limit" %}{% else %}{{ rule.remaining_halers|money }}{% endif %}</dd>
-</dl>
-{% if rule_ends_otherwise %}<p>{% blocktranslate with time=rule.expires_at_utc_ms|local_time:bank.schedule.zone_id %}The time zone of the bank has changed since the last day was chosen, so it ends on {{ time }}.{% endblocktranslate %}</p>{% endif %}
+{% include "web/parts/active_rule.html" %}
 {% elif not envelope.archived and not page.child_archived %}
 <p>{% translate "The parent adds nothing to deposits now." %}</p>
 {% endif %}
@@ -34,6 +26,7 @@
   <ul class="links">
     <li><a href="{% url 'bonus' envelope.id %}">{% translate "Add a bonus" %}</a></li>
     <li><a href="{% url 'correction' envelope.id %}">{% translate "Correct the balance" %}</a></li>
+    <li><a href="{% url 'matching' envelope.id %}">{% translate "What the parent adds to deposits" %}</a></li>
     <li><a href="{% url 'edit-envelope' envelope.id %}">{% translate "Edit the envelope" %}</a></li>
     <li><a href="{% url 'envelope-rate' envelope.id %}">{% translate "Change the interest" %}</a></li>
   </ul>
@@ -44,6 +37,7 @@
 {% if not envelope.archived and not page.child_archived %}
 <p class="links"><a href="{% url 'envelope-simulator' envelope.id %}">{% translate "In how many weeks will I reach my goal?" %}</a></p>
 {% endif %}
+{% if page.ended_rules %}{% include "web/parts/ended_rules.html" with rules=page.ended_rules %}{% endif %}
 {% if chart %}{% include "web/parts/balance_chart.html" %}{% endif %}
 <h2>{% translate "History" %}</h2>
 {% include "web/parts/history_section.html" %}
