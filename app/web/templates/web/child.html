@@ -7,7 +7,12 @@
 <p>{% blocktranslate with amount=child.balance_halers|money %}Total balance: {{ amount }}{% endblocktranslate %}</p>
 {% include "web/parts/metrics.html" with metrics=child.metrics %}
 <p class="links"><a href="{% url 'child-history' child.id %}">{% translate "History of all envelopes" %}</a></p>
-{% if write_mode and not child.archived %}{# Buttons for changes: only in write mode, in child view not even disabled. #}{% endif %}
+{% if write_mode and not child.archived %}{# Buttons for changes: only in write mode, in child view not even disabled. #}
+<ul class="links">
+  <li><a href="{% url 'new-envelope' child.id %}">{% translate "Add an envelope" %}</a></li>
+  <li><a href="{% url 'rename-child' child.id %}">{% translate "Change the name" %}</a></li>
+</ul>
+{% endif %}
 <h2>{% translate "Envelopes" %}</h2>
 {% for envelope in child.envelopes %}{% include "web/parts/envelope_card.html" %}{% endfor %}
 {% if child.archived_envelopes %}

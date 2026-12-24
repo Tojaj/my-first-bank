@@ -48,15 +48,19 @@ class BankService:
     def __init__(self, gateway: WriteGateway) -> None:
         self._gateway = gateway
 
-    def create_profile(self, token: str, name: str) -> NewProfile:
-        """Create a child with its default envelope."""
+    def create_profile(
+        self, token: str, name: str, *, default_envelope_name: str = DEFAULT_ENVELOPE_NAME
+    ) -> NewProfile:
+        """Create a child with its default envelope.
+
+        The web passes the translated name, which is stored like any other one.
+        """
 
         def change(context: WriteContext) -> dict[str, Any]:
             _require_activated(context)
+            envelope = EnvelopeSettings(clean_name(default_envelope_name))
             profile_id = context.bank.add_profile(clean_name(name))
-            envelope_id = context.bank.add_envelope(
-                profile_id, EnvelopeSettings(DEFAULT_ENVELOPE_NAME), is_default=True
-            )
+            envelope_id = context.bank.add_envelope(profile_id, envelope, is_default=True)
             return {"profile_id": profile_id, "default_envelope_id": envelope_id}
 
         return NewProfile(**self._gateway.execute_change(FormKind.CREATE_PROFILE, token, change))

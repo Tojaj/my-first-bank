@@ -1,0 +1,17 @@
+{% extends "web/base.html" %}
+{% load i18n parts %}
+{# The form of any change, see web/changes.py. #}
+{% block title %}{{ page.title }}{% endblock %}
+{% block heading %}{{ page.title }}{% endblock %}
+{% block content %}
+{% if warning %}{% warning %}{{ warning }}{% endwarning %}{% endif %}
+{% if has_field_errors %}{% warning %}{% translate "Correct the marked fields." %}{% endwarning %}{% endif %}
+{% if page.note %}<p>{{ page.note }}</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {% if token %}<input type="hidden" name="token" value="{{ token }}">{% endif %}
+  {% include "web/parts/fields.html" %}
+  {% buttons %}{% if button %}<button type="submit">{{ button }}</button>{% else %}<button type="submit" name="action" value="review">{% translate "Continue" %}</button>{% endif %}{% endbuttons %}
+</form>
+<p class="links"><a href="{{ page.back }}">{% translate "Back without saving" %}</a></p>
+{% endblock %}

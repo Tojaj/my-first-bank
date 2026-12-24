@@ -50,6 +50,7 @@ from tests.integration.test_models import (
     make_profile,
     new_id,
 )
+from tests.integration.test_settlement import SUNDAY, Bank
 
 pytestmark = pytest.mark.django_db
 
@@ -472,3 +473,38 @@ def test_dat_017_writes_are_serialized(gateway: WriteGateway, clock: FakeClock):
     )
     assert list(sequences) == list(range(1, 21))
     assert LedgerStore().envelope_balance(lego) == 2_000
+
+
+# Preview
+
+
+def test_dat_011_preview_stores_nothing_but_due_interest(
+    activated_gateway: WriteGateway, activated_bank: FakeClock
+):
+    bank = Bank(activated_gateway, activated_bank)
+    bank.bonus(bank.savings, 100_000)
+    bank.clock.set(SUNDAY + 5)
+    before = Operation.objects.count()
+
+    def read(context: WriteContext) -> tuple[int, int]:
+        # Not allowed, but it must not stay stored.
+        context.bank.add_profile("Jan")
+        return context.now_utc_ms, context.ledger.envelope(bank.savings).balance_halers
+
+    # The interest is in the balance.
+    assert activated_gateway.preview(read) == (SUNDAY + 5, 101_000)
+    assert Operation.objects.count() == before + 1
+    assert not Profile.objects.filter(name="Jan").exists()
+    assert activated_gateway.preview(read) == (SUNDAY + 5, 101_000)
+    assert Operation.objects.count() == before + 1
+
+
+def test_dat_017_preview_requires_readiness(gateway: Any, clock: FakeClock):
+    class Damaging:
+        def settle_due(self, now_utc_ms: int) -> None:
+            AppState.objects.update(is_ready=False)
+
+    with pytest.raises(BankNotReady):
+        DomainWriteGateway(clock, Damaging()).preview(never)
+    with pytest.raises(BankNotReady):
+        gateway.preview(never)

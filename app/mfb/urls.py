@@ -4,8 +4,11 @@ from web import simulator, views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("children/new", views.new_child, name="new-child"),
     path("children/<uuid:profile_id>", views.child, name="child"),
     path("children/<uuid:profile_id>/history", views.child_history, name="child-history"),
+    path("children/<uuid:profile_id>/edit", views.rename_child, name="rename-child"),
+    path("children/<uuid:profile_id>/envelopes/new", views.new_envelope, name="new-envelope"),
     path("envelopes/<uuid:envelope_id>", views.envelope, name="envelope"),
     path(
         "envelopes/<uuid:envelope_id>/simulator",
@@ -13,6 +16,7 @@ urlpatterns = [
         name="envelope-simulator",
     ),
     path("simulator", simulator.simulator, name="simulator"),
+    path("envelopes/<uuid:envelope_id>/edit", views.edit_envelope, name="edit-envelope"),
     path("healthz", views.healthz, name="healthz"),
     path("settings", views.settings_page, name="settings"),
     path("setup", views.setup, name="setup"),

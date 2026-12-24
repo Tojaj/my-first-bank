@@ -93,6 +93,18 @@ class DomainWriteGateway:
             _require_ready()
             self._settler.settle_due(now)
 
+    def preview[Result](self, read: Callable[[WriteContext], Result]) -> Result:
+        with _write_lock:
+            now = self._clock.now_utc_ms()
+            _require_ready()
+            self._settler.settle_due(now)
+            with transaction.atomic(durable=True):
+                _require_ready()
+                result = read(WriteContext(now, self._ledger, self._bank))
+                # Whatever `read` may have written by mistake must not stay.
+                transaction.set_rollback(True)
+            return result
+
     def settle_at_start(self) -> None:
         """Settle due cycles while the bank is not ready yet (DAT-017 point 3).
 

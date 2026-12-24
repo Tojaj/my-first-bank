@@ -1,5 +1,6 @@
-"""The parent's session: its start, write mode, and the instants stored in it (spec section 6)."""
+"""The parent's session: its start, write mode, and what is stored in it (spec section 6)."""
 
+import json
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -25,6 +26,10 @@ READING_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 SIGNED_IN_AT = "signed_in_at"
 PASSWORD_AUTHENTICATED_AT = "password_authenticated_at"  # noqa: S105 - a key, not a password
 LAST_PARENT_WRITE_AT = "last_parent_write_at"
+
+# What the parent typed into the last refused form, with the path of the form.
+TYPED_VALUES = "typed_values"
+TYPED_VALUES_MAX_BYTES = 10_000
 
 
 def start_session(request: HttpRequest, account: AbstractBaseUser) -> None:
@@ -59,7 +64,33 @@ def lock(request: HttpRequest) -> None:
 def saved(request: HttpRequest, url: str) -> HttpResponse:
     """The response of every view after a successful write; it restarts the 15 minutes."""
     request.session[LAST_PARENT_WRITE_AT] = services.clock.now_utc_ms()
+    request.session.pop(TYPED_VALUES, None)
     return redirect(url)
+
+
+def keep_typed_values(request: HttpRequest, values: dict[str, list[str]]) -> bool:
+    """Keep the values of one refused form until it is opened again; False if they are too long."""
+    request.session.pop(TYPED_VALUES, None)
+    if (
+        len(json.dumps(values, ensure_ascii=False).encode(errors="replace"))
+        > TYPED_VALUES_MAX_BYTES
+    ):
+        return False
+    request.session[TYPED_VALUES] = {"path": request.path, "values": values}
+    return True
+
+
+def take_typed_values(request: HttpRequest) -> dict[str, list[str]] | None:
+    """Return the values kept for the form at this path, and forget them."""
+    kept = request.session.get(TYPED_VALUES)
+    if kept is None or kept["path"] != request.path:
+        return None
+    del request.session[TYPED_VALUES]
+    return kept["values"]
+
+
+def entries_kept_message() -> str:
+    return gettext("Nothing was saved yet. Your entries are still in the form.")
 
 
 def has_write_mode(request: HttpRequest) -> bool:
@@ -86,10 +117,18 @@ def has_fresh_password(request: HttpRequest) -> bool:
     )
 
 
-def ask_for_password(request: HttpRequest) -> HttpResponse:
-    """Refuse the request; after unlocking, the browser opens its page but does not repeat it."""
+def ask_for_password(
+    request: HttpRequest, typed_values: dict[str, list[str]] | None = None
+) -> HttpResponse:
+    """Refuse the request; after unlocking, the browser opens its page but does not repeat it.
+
+    `typed_values` are what that page can then show in its form again.
+    """
     if request.method not in READING_METHODS:
-        messages.warning(request, gettext("Nothing was saved. Unlock, then repeat the step."))
+        if typed_values is not None and keep_typed_values(request, typed_values):
+            messages.warning(request, entries_kept_message())
+        else:
+            messages.warning(request, gettext("Nothing was saved. Unlock, then repeat the step."))
     query = urlencode({"next": request.get_full_path()}, safe="/")
     # 303 makes the browser use GET whatever the refused method was.
     return HttpResponseRedirect(f"{reverse('unlock')}?{query}", status=303)
