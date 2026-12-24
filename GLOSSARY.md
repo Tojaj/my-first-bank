@@ -32,7 +32,7 @@ _CS_: obálka
 _Avoid_: purse, wallet, category, account
 
 **Default envelope**:
-The single protected **envelope** automatically created with each **child profile** (initially named "Savings") that receives the unallocated remainder of a split **child deposit**; it can be renamed but cannot be archived or deleted on its own, and its role is fixed by identity rather than by name
+The single protected **envelope** automatically created with each **child profile** (initially named "Savings", cs: "Spoření") that receives the unallocated remainder of a split **child deposit**; it can be renamed but cannot be archived or deleted on its own, and its role is fixed by identity rather than by name
 _CS_: výchozí obálka
 _Avoid_: savings category, default account, an envelope found by the name "Spoření"
 
