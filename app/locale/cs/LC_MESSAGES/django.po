@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 13:28+0000\n"
+"POT-Creation-Date: 2026-12-24 14:09+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -232,6 +232,9 @@ msgstr ""
 msgid "This field is empty. Nothing was saved. Fill it in."
 msgstr "Toto pole je prázdné. Nic se neuložilo. Vyplňte ho."
 
+msgid "Choose"
+msgstr "Vyberte"
+
 msgid ""
 "Nothing was saved. Your entries are still in the form; save them again if "
 "they should replace it."
@@ -410,6 +413,122 @@ msgstr "Čas připsání úroku"
 
 msgid "Time zone"
 msgstr "Časové pásmo"
+
+msgid "Amount in Kč"
+msgstr "Částka v Kč"
+
+msgid "To the envelope"
+msgstr "Do obálky"
+
+msgid "What to do with the balance"
+msgstr "Co udělat se zůstatkem"
+
+msgid "Add to the balance"
+msgstr "Přičíst k zůstatku"
+
+msgid "Take from the balance"
+msgstr "Odečíst od zůstatku"
+
+msgid "Which total it belongs to"
+msgstr "Do které kategorie patří"
+
+#, python-format
+msgid "Add a bonus (child: %(child)s, envelope: %(envelope)s)"
+msgstr "Přidat bonus (dítě: %(child)s, obálka: %(envelope)s)"
+
+msgid "Save the bonus"
+msgstr "Uložit bonus"
+
+msgid "Bonus saved."
+msgstr "Bonus je uložený."
+
+msgid ""
+"A bonus is money from the parent. It does not count as a deposit of the "
+"child, and matching adds nothing to it."
+msgstr ""
+"Bonus jsou peníze od rodiče. Nepočítá se jako vklad dítěte a rodič k němu "
+"nic dalšího nepřidá."
+
+msgid "Do not forget to hand over the money to the child."
+msgstr "Nezapomeňte peníze předat dítěti."
+
+#, python-format
+msgid "Withdraw money (child: %(child)s, envelope: %(envelope)s)"
+msgstr "Vybrat peníze (dítě: %(child)s, obálka: %(envelope)s)"
+
+msgid "Save the withdrawal"
+msgstr "Uložit výběr"
+
+msgid "Withdrawal saved."
+msgstr "Výběr je uložený."
+
+#, python-format
+msgid "Transfer money (child: %(child)s, envelope: %(envelope)s)"
+msgstr "Převést peníze (dítě: %(child)s, obálka: %(envelope)s)"
+
+msgid "Amount"
+msgstr "Částka"
+
+msgid "From the envelope"
+msgstr "Z obálky"
+
+msgid "Save the transfer"
+msgstr "Uložit převod"
+
+msgid "Transfer saved."
+msgstr "Převod je uložený."
+
+msgid ""
+"Matching and interest that were already added are not calculated again. If "
+"they should change too, enter another correction."
+msgstr ""
+"Peníze, které rodič přidal ke vkladům, ani připsané úroky se znovu "
+"nepočítají. Pokud se mají také změnit, zadejte další korekci."
+
+#, python-format
+msgid "Correct the balance (child: %(child)s, envelope: %(envelope)s)"
+msgstr "Opravit zůstatek (dítě: %(child)s, obálka: %(envelope)s)"
+
+msgid "Save the correction"
+msgstr "Uložit korekci"
+
+msgid "Correction saved."
+msgstr "Korekce je uložená."
+
+#, python-format
+msgid "Available balance: %(amount)s."
+msgstr "Dostupný zůstatek: %(amount)s."
+
+#, python-format
+msgid "Reduce the amount to at most %(available)s"
+msgstr "Snížit částku nejvýše na %(available)s"
+
+#, python-format
+msgid "Select the envelope %(name)s"
+msgstr "Vybrat obálku %(name)s"
+
+#, python-format
+msgid "The balance will go up by %(amount)s."
+msgstr "Zůstatek se zvýší o %(amount)s."
+
+#, python-format
+msgid "The balance will go down by %(amount)s."
+msgstr "Zůstatek se sníží o %(amount)s."
+
+msgid "Own deposits, bonuses, interest earned and withdrawals will not change."
+msgstr "Vlastní vklady, bonusy, získané úroky ani výběry se nezmění."
+
+#, python-format
+msgid "%(total)s will go up by %(amount)s."
+msgstr "%(total)s se zvýší o %(amount)s."
+
+#, python-format
+msgid "%(total)s will go down by %(amount)s."
+msgstr "%(total)s se sníží o %(amount)s."
+
+#, python-format
+msgid "Corrects: %(type)s %(amount)s, %(time)s"
+msgstr "Opravuje: %(type)s %(amount)s, %(time)s"
 
 msgid "Interest of the envelope"
 msgstr "Úrok obálky"
@@ -937,6 +1056,21 @@ msgstr ""
 msgid "The parent adds nothing to deposits now."
 msgstr "Rodič teď ke vkladům nic nepřidává."
 
+msgid "Withdraw money"
+msgstr "Vybrat peníze"
+
+msgid "Transfer money"
+msgstr "Převést peníze"
+
+msgid "More"
+msgstr "Další"
+
+msgid "Add a bonus"
+msgstr "Přidat bonus"
+
+msgid "Correct the balance"
+msgstr "Opravit zůstatek"
+
 msgid "Edit the envelope"
 msgstr "Upravit obálku"
 
@@ -1139,6 +1273,12 @@ msgstr "Nic se neuložilo. Opravte označená pole a zadejte hesla znovu."
 msgid "Create the account"
 msgstr "Vytvořit účet"
 
+msgid "There is no other envelope to transfer money to."
+msgstr "Není tu žádná jiná obálka, do které by šlo peníze převést."
+
+msgid "Back to the envelope"
+msgstr "Zpět na obálku"
+
 msgid "How the balance changed"
 msgstr "Jak se měnil zůstatek"
 
@@ -1193,10 +1333,6 @@ msgstr "Do obálky: %(name)s"
 msgid "Category: %(total)s"
 msgstr "Kategorie: %(total)s"
 
-#, python-format
-msgid "Corrects: %(type)s %(amount)s, %(time)s"
-msgstr "Opravuje: %(type)s %(amount)s, %(time)s"
-
 msgid ""
 "The interest was reduced, because the envelope reached the largest amount "
 "that it can hold."
@@ -1206,6 +1342,9 @@ msgstr ""
 #, python-format
 msgid "It was planned for %(time)s."
 msgstr "Bylo to naplánováno na %(time)s."
+
+msgid "Correct"
+msgstr "Opravit"
 
 msgid "Own deposits"
 msgstr "Vlastní vklady"

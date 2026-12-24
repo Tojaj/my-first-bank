@@ -15,6 +15,7 @@ from domain.errors import (
     EnvelopeArchived,
     EnvelopeOfAnotherProfile,
     InsufficientFunds,
+    InvalidTransfer,
     MoneyLimitExceeded,
     ProfileArchived,
     ReferenceToAnotherEnvelope,
@@ -34,7 +35,7 @@ from domain.ledger import (
 )
 from domain.matching import MatchingRule, MatchingTerms, TerminationReason
 from domain.money import MAX_MONEY_HALERS
-from domain.operations import LedgerService
+from domain.operations import BalanceChange, LedgerService
 from domain.requests import FormKind
 
 NOW = 1_000
@@ -78,13 +79,16 @@ class FakeLedger:
     def settle_due_cycles(self) -> None:
         raise NotImplementedError
 
+    def context(self) -> WriteContext:
+        # Of the bank store, the operations need only `current_rule`.
+        return WriteContext(now_utc_ms=NOW, ledger=self, bank=cast(BankStore, self))
+
     def preview[Result](self, read: Callable[[WriteContext], Result]) -> Result:
-        raise NotImplementedError
+        return read(self.context())
 
     def execute_operation(self, kind: FormKind, token: str, plan: Plan) -> PostedOperation:
         self.requests.append((kind, token))
-        # Of the bank store, the operations need only `current_rule`.
-        planned = plan(WriteContext(now_utc_ms=NOW, ledger=self, bank=cast(BankStore, self)))
+        planned = plan(self.context())
         self.planned.extend(planned.items)
         self.ended.extend(planned.ended_rules)
         return POSTED
@@ -392,3 +396,45 @@ def test_opr_024_correction_in_a_read_only_envelope_is_refused(ledger: FakeLedge
 
 def test_dat_002_long_correction_note_is_refused(ledger: FakeLedger):
     refuse_correction(ledger, TextLengthError, note="x" * 201)
+
+
+# Previews of the operations with one amount (issue #157)
+
+
+def test_section_7_9_preview_shows_the_change_of_each_balance(ledger: FakeLedger):
+    ledger.change("lego", balance_halers=500)
+    service = LedgerService(ledger)
+    ledger.item_envelopes["item"] = "lego"
+    taken = BalanceChange("lego", 500, 0)
+    assert service.preview_bonus("lego", 20, "") == BalanceChange("lego", 500, 520)
+    assert service.preview_withdrawal("lego", 500, "") == taken
+    assert service.preview_transfer("lego", "savings", 500) == (
+        taken,
+        BalanceChange("savings", 0, 500),
+    )
+    none = CorrectionCategory.NONE
+    assert service.preview_correction("lego", -500, none, "", "item") == taken
+    assert (ledger.requests, ledger.planned) == ([], [])
+
+
+def test_dat_011_preview_refuses_what_the_operation_would(ledger: FakeLedger):
+    ledger.change("lego", balance_halers=500)
+    service = LedgerService(ledger)
+    none = CorrectionCategory.NONE
+    ledger.item_envelopes["item"] = "savings"
+    refused: list[tuple[type[DomainError], Callable[[], Any]]] = [
+        (MoneyLimitExceeded, lambda: service.preview_bonus("lego", MAX_MONEY_HALERS, "")),
+        (AmountOutOfRangeError, lambda: service.preview_bonus("lego", 0, "")),
+        (InsufficientFunds, lambda: service.preview_withdrawal("lego", 501, "")),
+        (InsufficientFunds, lambda: service.preview_transfer("lego", "savings", 501)),
+        (InvalidTransfer, lambda: service.preview_transfer("lego", "jan's savings", 1)),
+        (InvalidTransfer, lambda: service.preview_transfer("lego", "lego", 1)),
+        (InsufficientFunds, lambda: service.preview_correction("lego", -501, none, "")),
+        (
+            ReferenceToAnotherEnvelope,
+            lambda: service.preview_correction("lego", 1, none, "", "item"),
+        ),
+    ]
+    for error, preview in refused:
+        with pytest.raises(error):
+            preview()

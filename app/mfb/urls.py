@@ -1,6 +1,6 @@
 from django.urls import path
 
-from web import deposit, rate_changes, rates, simulator, views
+from web import deposit, operations, rate_changes, rates, simulator, views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -21,6 +21,11 @@ urlpatterns = [
     path("simulator", simulator.simulator, name="simulator"),
     path("envelopes/<uuid:envelope_id>/edit", views.edit_envelope, name="edit-envelope"),
     path("envelopes/<uuid:envelope_id>/rate", rate_changes.envelope_rate, name="envelope-rate"),
+    path("envelopes/<uuid:envelope_id>/bonus", operations.bonus, name="bonus"),
+    path("envelopes/<uuid:envelope_id>/withdrawal", operations.withdrawal, name="withdrawal"),
+    path("envelopes/<uuid:envelope_id>/transfer", operations.transfer, name="transfer"),
+    path("envelopes/<uuid:envelope_id>/correction", operations.correction, name="correction"),
+    path("items/<uuid:item_id>/correction", operations.correct_item, name="correct-item"),
     path("healthz", views.healthz, name="healthz"),
     path("settings", views.settings_page, name="settings"),
     path("settings/rate", rate_changes.shared_rate, name="shared-rate"),

@@ -142,6 +142,7 @@ def envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         raise Http404 from None
     bank = _bank_settings()
     history = _history(request, HistoryForm(request.GET), envelope_id=str(envelope_id))
+    history["can_correct"] = not (found.envelope.archived or found.child_archived)
     if _wants_only_history(request):
         return render(request, "web/parts/history.html", {"bank": bank, **history})
     context = {
@@ -168,6 +169,7 @@ def child_history(request: HttpRequest, profile_id: UUID) -> HttpResponse:
         "bank": _bank_settings(),
         "child": found,
         **_history(request, form, child_id=found.id),
+        "can_correct": not found.archived,
     }
     only_history = _wants_only_history(request)
     template = "web/parts/history.html" if only_history else "web/child_history.html"
