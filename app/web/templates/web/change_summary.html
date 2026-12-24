@@ -10,7 +10,8 @@
   {% for name, value in review.facts %}<dt>{{ name }}</dt><dd>{{ value }}</dd>
   {% endfor %}
 </dl>
-{% for text in review.warnings %}{% warning %}{{ text }}{% endwarning %}{% endfor %}
+{% for text in review.notes %}<p>{{ text }}</p>
+{% endfor %}{% for text in review.warnings %}{% warning %}{{ text }}{% endwarning %}{% endfor %}
 <form method="post">
   {% csrf_token %}
   <input type="hidden" name="token" value="{{ token }}">

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 10:31+0000\n"
+"POT-Creation-Date: 2026-12-24 11:52+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -336,11 +336,14 @@ msgstr "Text v poznámce"
 msgid "%(name)s (archived)"
 msgstr "%(name)s (archivovaná)"
 
-msgid "Nothing was saved yet. Your entries are still in the form."
-msgstr "Zatím se nic neuložilo. Vaše údaje zůstaly ve formuláři."
+msgid "Day of the interest"
+msgstr "Den připsání úroku"
 
-msgid "Nothing was saved. Unlock, then repeat the step."
-msgstr "Nic se neuložilo. Odemkněte změny a krok zopakujte."
+msgid "Time of the interest"
+msgstr "Čas připsání úroku"
+
+msgid "Time zone"
+msgstr "Časové pásmo"
 
 msgid "Interest in % per week"
 msgstr "Úrok v % za týden"
@@ -350,6 +353,51 @@ msgstr "Úrok v % za měsíc"
 
 msgid "Interest in % per year"
 msgstr "Úrok v % za rok"
+
+msgid "per week"
+msgstr "týdně"
+
+msgid "per month"
+msgstr "měsíčně"
+
+msgid "per year"
+msgstr "ročně"
+
+#, python-format
+msgid ""
+"With this rate %(start)s becomes more than %(maximum)s within one year, "
+"which is more than the app can count."
+msgstr ""
+"Při této sazbě bude z %(start)s do roka víc než %(maximum)s, a s tolika "
+"penězi už aplikace počítat neumí."
+
+#, python-format
+msgid ""
+"With this rate %(start)s becomes %(end)s in one year. You add %(added)s."
+msgstr "Při této sazbě bude z %(start)s za rok %(end)s. Přidáte %(added)s."
+
+#, python-format
+msgid "Write the rate to see what %(start)s becomes in one year."
+msgstr "Po vyplnění sazby tu uvidíte, kolik bude za rok z %(start)s."
+
+#, python-format
+msgid ""
+"Attention: %(rate)s ≈ %(yield)s per year (1 %% per week ≈ 68 %% per year; "
+"banks give ~2 %% per year)."
+msgstr ""
+"Pozor: %(rate)s ≈ %(yield)s ročně (1 %% týdně ≈ 68 %% ročně; banky dávají ~2 "
+"%% ročně)."
+
+msgid ""
+"The increase will, after subsequent settlement, be applied in full even to a "
+"shorter period."
+msgstr "Zvýšení se po doúčtování použije v plné výši i na kratší období."
+
+msgid "Nothing was saved yet. Your entries are still in the form."
+msgstr "Zatím se nic neuložilo. Vaše údaje zůstaly ve formuláři."
+
+msgid "Nothing was saved. Unlock, then repeat the step."
+msgstr "Nic se neuložilo. Odemkněte změny a krok zopakujte."
 
 msgid "Money at the start (Kč)"
 msgstr "Peníze na začátku (Kč)"
@@ -487,6 +535,46 @@ msgid ""
 "If it happens again, whoever runs the server finds the reason in its log."
 msgstr "Pokud se to stane znovu, důvod najde správce serveru v jeho logu."
 
+msgid "Set up the bank"
+msgstr "Založit banku"
+
+msgid ""
+"In this bank you are the banker. Your child saves money in envelopes, and "
+"every week you add interest. The child sees how savings grow when they are "
+"left alone."
+msgstr ""
+"V této bance jste bankéřem vy. Dítě si spoří do obálek a vy mu každý týden "
+"přidáte úrok. Dítě tak vidí, jak úspory rostou, když je nechá ležet."
+
+msgid "The app only counts the money. You keep the real money and pay it out."
+msgstr ""
+"Aplikace peníze jen počítá. Skutečné peníze máte u sebe a vyplácíte je vy."
+
+msgid "Restore the bank from a backup"
+msgstr "Obnovit banku ze zálohy"
+
+msgid "How do you want to state the interest rate?"
+msgstr "Jak chcete úrokovou sazbu uvádět?"
+
+msgid ""
+"This cannot be changed later. Interest is added every week, whatever you "
+"choose."
+msgstr ""
+"Později to nejde změnit. Úrok se připisuje každý týden, ať zvolíte cokoli."
+
+#, python-format
+msgid "What %(start)s becomes after one year, without further deposits"
+msgstr "Kolik bude po roce z %(start)s bez dalších vkladů"
+
+msgid "Rate"
+msgstr "Sazba"
+
+msgid "The interest is money that you will pay to the child."
+msgstr "Úrok jsou peníze, které dítěti vyplatíte vy."
+
+msgid "Continue"
+msgstr "Pokračovat"
+
 msgid "My First Bank"
 msgstr "Dětská Rodičovská Banka"
 
@@ -498,9 +586,6 @@ msgstr "Odemknout"
 
 msgid "Correct the marked fields."
 msgstr "Opravte označená pole."
-
-msgid "Continue"
-msgstr "Pokračovat"
 
 msgid "Back without saving"
 msgstr "Zpět bez uložení"
@@ -582,9 +667,6 @@ msgid ""
 msgstr ""
 "Banka je smazaná. Účty rodičů zůstávají. Dříve stažené zálohy jsou dál tam, "
 "kde jsou uložené."
-
-msgid "Restore the bank from a backup"
-msgstr "Obnovit banku ze zálohy"
 
 msgid "Deleting the bank. This page reloads by itself until it is done."
 msgstr "Banka se maže. Stránka se sama obnovuje, dokud nebude hotovo."
@@ -1115,6 +1197,38 @@ msgstr "Graf: růst z %(first)s na %(last)s."
 msgid "Chart: change from %(first)s to %(last)s."
 msgstr "Graf: změna z %(first)s na %(last)s."
 
+msgid "First interest"
+msgstr "První úrok"
+
+#, python-format
+msgid "The bank will run on the time of %(zone)s."
+msgstr "Banka se bude řídit časem pásma %(zone)s."
+
+msgid "Whether rates are per week, month or year cannot be changed later."
+msgstr ""
+"Jestli se sazby uvádějí týdně, měsíčně, nebo ročně, už později nejde změnit."
+
+#, python-format
+msgid "The first interest will be later than shown: %(time)s."
+msgstr "První úrok bude později, než bylo uvedeno: %(time)s."
+
+msgid "Choose the interest for the whole bank and when it is added every week."
+msgstr "Zvolte úrok pro celou banku a kdy se má každý týden připisovat."
+
+msgid "Check the time zone: the server does not know the one of your family."
+msgstr "Zkontrolujte časové pásmo: server nezná to, ve kterém žijete."
+
+msgid "Start the bank"
+msgstr "Spustit banku"
+
+msgid "The bank is set up. Now add the first child."
+msgstr "Banka je založená. Teď přidejte první dítě."
+
+msgid ""
+"The first interest after this change will be at the full weekly amount even "
+"for a shorter period."
+msgstr "První úrok po této změně bude v plné týdenní výši i za kratší období."
+
 msgid "Savings"
 msgstr "Spoření"
 
@@ -1146,11 +1260,6 @@ msgstr "Přidat obálku"
 
 msgid "The envelope was added."
 msgstr "Obálka je přidaná."
-
-msgid ""
-"The first interest after this change will be at the full weekly amount even "
-"for a shorter period."
-msgstr "První úrok po této změně bude v plné týdenní výši i za kratší období."
 
 msgid "none"
 msgstr "žádný"

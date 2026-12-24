@@ -11,6 +11,7 @@ from django.test import Client
 
 from domain.bank import BankService
 from domain.clock import FakeClock
+from domain.configuration import ConfigurationService
 from mfb import services
 from mfb.deletion import BankDeletion
 from mfb.exports import BankExports
@@ -84,6 +85,7 @@ def start_server(monkeypatch: pytest.MonkeyPatch, clock: FakeClock) -> None:
     jobs = BackgroundJobs()
     monkeypatch.setattr(services, "gateway", gateway)
     monkeypatch.setattr(services, "bank", BankService(gateway))
+    monkeypatch.setattr(services, "configuration", ConfigurationService(gateway))
     monkeypatch.setattr(services, "jobs", jobs)
     monkeypatch.setattr(services, "overview", BankOverview(clock))
     exports, imports = BankExports(clock, gateway, jobs), BankImports(clock, gateway, jobs)

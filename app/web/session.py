@@ -27,7 +27,7 @@ SIGNED_IN_AT = "signed_in_at"
 PASSWORD_AUTHENTICATED_AT = "password_authenticated_at"  # noqa: S105 - a key, not a password
 LAST_PARENT_WRITE_AT = "last_parent_write_at"
 
-# What the parent typed into the last refused form, with the path of the form.
+# What the parent typed into the last refused form, with the address of the form.
 TYPED_VALUES = "typed_values"
 TYPED_VALUES_MAX_BYTES = 10_000
 
@@ -76,14 +76,17 @@ def keep_typed_values(request: HttpRequest, values: dict[str, list[str]]) -> boo
         > TYPED_VALUES_MAX_BYTES
     ):
         return False
-    request.session[TYPED_VALUES] = {"path": request.path, "values": values}
+    request.session[TYPED_VALUES] = {"path": request.get_full_path(), "values": values}
     return True
 
 
 def take_typed_values(request: HttpRequest) -> dict[str, list[str]] | None:
-    """Return the values kept for the form at this path, and forget them."""
+    """Return the values kept for the form at this address, and forget them.
+
+    With its query, on which the meaning of the values may depend.
+    """
     kept = request.session.get(TYPED_VALUES)
-    if kept is None or kept["path"] != request.path:
+    if kept is None or kept["path"] != request.get_full_path():
         return None
     del request.session[TYPED_VALUES]
     return kept["values"]

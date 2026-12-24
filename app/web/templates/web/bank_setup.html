@@ -1,0 +1,33 @@
+{% extends "web/base.html" %}
+{% load bank i18n parts %}
+{# The first step; the next ones are the common form of web/changes.py. #}
+{% block title %}{% translate "Set up the bank" %}{% endblock %}
+{% block heading %}{% translate "Set up the bank" %}{% endblock %}
+{% block content %}
+<p>{% translate "In this bank you are the banker. Your child saves money in envelopes, and every week you add interest. The child sees how savings grow when they are left alone." %}</p>
+<p>{% translate "The app only counts the money. You keep the real money and pay it out." %}</p>
+<p class="links"><a href="{% url 'import' %}">{% translate "Restore the bank from a backup" %}</a></p>
+<form action="{% url 'bank-setup' %}">
+  <fieldset>
+    <legend>{% translate "How do you want to state the interest rate?" %}</legend>
+    {% for value, label in periods %}<div class="field"><label><input type="radio" name="period" value="{{ value }}"{% if value == preset %} checked{% endif %}> {{ label }}</label></div>
+    {% endfor %}
+  </fieldset>
+  <p>{% translate "This cannot be changed later. Interest is added every week, whatever you choose." %}</p>
+  <div class="table" tabindex="0" role="region" aria-labelledby="year_table">
+    <table>
+      <caption id="year_table">{% blocktranslate with start=example|money %}What {{ start }} becomes after one year, without further deposits{% endblocktranslate %}</caption>
+      <thead>
+        <tr><th scope="col">{% translate "Rate" %}</th>{% for value, label in periods %}<th scope="col">{{ label }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for units, balances in rows %}<tr><th scope="row" class="amount">{{ units|rate }}</th>{% for balance in balances %}<td class="amount">{{ balance|money }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p>{% translate "The interest is money that you will pay to the child." %}</p>
+  {% buttons %}<button type="submit">{% translate "Continue" %}</button>{% endbuttons %}
+</form>
+<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+{% endblock %}

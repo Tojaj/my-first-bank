@@ -27,6 +27,12 @@ Without a setup code, the first person to open the page gets the account. If oth
 server before you, set `MFB_SETUP_CODE` in `deploy/.env` before the first start
 ([`deploy/env.example`](deploy/env.example) has a command that makes one), and the page asks for it.
 
+## Set up the bank
+
+After the first account, the app asks for the interest rate and for the day, time and time zone of
+the weekly interest. It offers the zone from `TZ` in `deploy/.env`. Nothing is saved before you
+confirm the summary, and until then you can restore a backup instead.
+
 ## Forgotten password
 
 The app itself cannot recover a password. Whoever runs the server sets a new one, while the app

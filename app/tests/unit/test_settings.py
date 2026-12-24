@@ -4,6 +4,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+from mfb.time_zone import detect_zone
+
 APP_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -62,7 +66,8 @@ def test_tests_keep_working_files_out_of_the_dev_directory():
 
 def test_default_db_directory_is_created(tmp_path: Path):
     # Run a copy, so that the developer's own app/var stays untouched.
-    shutil.copytree(APP_DIR / "mfb", tmp_path / "mfb")
+    for package in ("mfb", "domain"):
+        shutil.copytree(APP_DIR / package, tmp_path / package)
     result = _settings_value(
         "settings.DATABASES['default']['NAME']", {"MFB_SECRET_KEY": "x"}, app_dir=tmp_path
     )
@@ -125,3 +130,53 @@ def test_nfr_1_1_static_files_are_served_before_sessions():
         "django.middleware.security.SecurityMiddleware",
         "whitenoise.middleware.WhiteNoiseMiddleware",
     ]
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("Europe/Prague", "Europe/Prague"),
+        ("UTC", "Etc/UTC"),
+        ("Mars/Base", "Etc/UTC"),
+        (None, detect_zone(None)),
+        ("", detect_zone(None)),
+    ],
+)
+def test_tim_001_detected_zone(value: str | None, expected: str):
+    """In a separate process, because Django sets TZ to UTC when it loads the settings."""
+    env = {k: v for k, v in os.environ.items() if k != "TZ"}
+    env |= {"DJANGO_SETTINGS_MODULE": "mfb.settings", "MFB_SECRET_KEY": "x"}
+    if value is not None:
+        env["TZ"] = value
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from django.conf import settings; print(settings.DETECTED_ZONE)",
+        ],
+        cwd=APP_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == expected
+
+
+def test_tim_001_zone_of_the_system_without_tz(tmp_path: Path):
+    link = tmp_path / "localtime"
+    assert detect_zone(None, link) == "Etc/UTC"
+    for target, expected in (
+        ("/usr/share/zoneinfo/Europe/Prague", "Europe/Prague"),
+        ("../usr/share/zoneinfo/America/New_York", "America/New_York"),
+        ("/usr/share/zoneinfo/Mars/Base", "Etc/UTC"),
+        ("/somewhere/else", "Etc/UTC"),
+    ):
+        link.unlink(missing_ok=True)
+        link.symlink_to(target)
+        assert detect_zone(None, link) == expected
+        assert detect_zone("Asia/Tokyo", link) == "Asia/Tokyo"
+    link.unlink()
+    link.write_bytes(b"a copy, not a link")
+    assert detect_zone(None, link) == "Etc/UTC"

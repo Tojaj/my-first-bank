@@ -5,7 +5,8 @@
 {% block content %}
 {% if not bank %}
 <p>{% translate "The bank is not set up yet." %}</p>
-{% if write_mode %}<p class="links"><a href="{% url 'import' %}">{% translate "Restore the bank from a backup" %}</a></p>{% endif %}
+{% if write_mode %}<p class="links"><a href="{% url 'bank-setup' %}">{% translate "Set up the bank" %}</a></p>
+<p class="links"><a href="{% url 'import' %}">{% translate "Restore the bank from a backup" %}</a></p>{% endif %}
 {% else %}
 <h2>{% translate "Children" %}</h2>
 {% for child in children.active %}{% include "web/parts/child_card.html" %}

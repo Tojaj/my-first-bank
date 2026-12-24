@@ -6,6 +6,12 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.csp import CSP
 
+from mfb.time_zone import detect_zone
+
+# Offered first when a bank is set up. Read here, because Django overwrites TZ with TIME_ZONE as
+# soon as these settings are loaded.
+DETECTED_ZONE = detect_zone(os.environ.get("TZ"))
+
 APP_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = os.environ.get("MFB_DEBUG") == "1"

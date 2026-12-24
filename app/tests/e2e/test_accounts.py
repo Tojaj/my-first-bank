@@ -92,7 +92,7 @@ def test_section_6_10_first_parent_without_a_code(client: Client, clock: FakeClo
         "new_password",
         "confirmation",
     ]
-    assert goes_to(set_up(client), "/")
+    assert goes_to(set_up(client), "/bank/setup")
     settings_page: Any = client.get("/settings")
     assert "Eva Nová" in settings_page.text
     assert goes_to(add_parent(client), "/")
@@ -111,13 +111,13 @@ def test_section_6_10_setup_code(client: Client, clock: FakeClock, settings: Set
         assert NOTHING_SAVED in page.text
         assert 'value="eva"' in page.text
         assert PASSWORD not in page.text
-        assert not goes_to(set_up(client, **changed), "/")
+        assert not goes_to(set_up(client, **changed), "/bank/setup")
     assert not ParentAccount.objects.exists()
 
     page = set_up(client, setup_code=CODE, confirmation=WRONG)
     assert list(field_errors(page)) == ["confirmation"]
     assert CODE not in page.text
-    assert goes_to(set_up(client, setup_code=CODE), "/")
+    assert goes_to(set_up(client, setup_code=CODE), "/bank/setup")
     assert in_write_mode(client)
 
 

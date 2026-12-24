@@ -6,6 +6,7 @@ state of its own needs a lock.
 
 from domain.bank import BankService
 from domain.clock import SystemClock
+from domain.configuration import ConfigurationService
 from mfb.deletion import BankDeletion
 from mfb.exports import BankExports
 from mfb.imports import BankImports
@@ -18,6 +19,7 @@ from persistence.settlement import InterestSettler
 clock = SystemClock()
 gateway = DomainWriteGateway(clock, InterestSettler())
 bank = BankService(gateway)
+configuration = ConfigurationService(gateway)
 overview = BankOverview(clock)
 accounts = ParentAccounts(clock)
 jobs = BackgroundJobs()

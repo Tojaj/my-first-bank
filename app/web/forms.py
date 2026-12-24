@@ -3,7 +3,9 @@ from typing import Any
 
 from django import forms
 from django.conf import settings
+from django.urls import reverse
 from django.utils.crypto import constant_time_compare
+from django.utils.dates import WEEKDAYS
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
@@ -18,11 +20,20 @@ from domain.errors import (
     SignInNameTaken,
     TextLengthError,
 )
+from domain.interest import RatePeriod, require_rate_units
 from domain.ledger import ItemType
 from domain.money import require_positive_amount
 from domain.text import NAME_MAX_LENGTH, NOTE_MAX_LENGTH, clean_name
 from persistence.overview import EnvelopeRow
-from web.changes import ChangeForm, HundredthsField, NameField, NoteField
+from web.changes import (
+    ChangeForm,
+    HundredthsField,
+    LocalTimeField,
+    NameField,
+    NoteField,
+    ZoneField,
+)
+from web.rates import PERIOD_LABELS, RATE_LABELS, typed_year_text
 from web.templatetags.ledger import ITEM_TYPES
 
 _CONTROL_CHARACTER = _("Remove the tab, line break or other control character.")
@@ -238,3 +249,42 @@ class HistoryForm(forms.Form):
             name = _("%(name)s (archived)") % {"name": row.name} if row.archived else row.name
             choices.append((row.id, name))
         self.fields["envelope"].choices = choices  # type: ignore[attr-defined] - a ChoiceField
+
+
+class BankSetupForm(ChangeForm):
+    """The first settings of the bank, except for the period, which the address brings."""
+
+    period = forms.TypedChoiceField(
+        choices=list(PERIOD_LABELS.items()), coerce=RatePeriod, widget=forms.HiddenInput
+    )
+    # `__init__` replaces the check, because the range depends on the period.
+    rate = HundredthsField(check=lambda units: units)
+    day = forms.TypedChoiceField(
+        label=_("Day of the interest"),
+        # Django counts from 0 (Monday), the bank from 1.
+        choices=[(number + 1, name) for number, name in WEEKDAYS.items()],
+        coerce=int,
+    )
+    time = LocalTimeField(label=_("Time of the interest"))
+    zone = ZoneField(label=_("Time zone"))
+    seen_first_cycle = forms.IntegerField(required=False, widget=forms.HiddenInput)
+
+    def __init__(self, *args: Any, **options: Any) -> None:
+        super().__init__(*args, **options)
+        values = self.data if self.is_bound else self.initial
+        try:
+            period = RatePeriod(values.get("period", ""))
+        except ValueError:
+            # `require_hidden_values` refuses the request.
+            period = RatePeriod.WEEK
+        rate = self.fields["rate"]
+        assert isinstance(rate, HundredthsField)  # noqa: S101 - declared above
+        rate.check = lambda units: require_rate_units(units, period)
+        rate.label = RATE_LABELS[period]
+        rate.help_text = typed_year_text(values.get("rate"), period)
+        rate.widget.attrs |= {
+            "hx-get": f"{reverse('rate-in-a-year')}?period={period.value}",
+            "hx-trigger": "input changed delay:300ms",
+            "hx-sync": "this:replace",
+            "hx-target": "#id_rate_helptext",
+        }
