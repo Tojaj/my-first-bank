@@ -76,6 +76,10 @@ flowchart LR
   `BankCondition`. `web/context_processors.py` gives it to all templates as `bank_state`, read only when
   a template uses it, and with it `can_change_bank`: a link to a change depends on that, not on
   `write_mode`. The pages for signing in and unlocking have no banner.
+- `BankOverview.new_interest()` sums the interest after `app_state.closed_cycle_utc_ms` for a second
+  banner on the pages with children and envelopes (section 7 point 3). OK moves this marker through the
+  gateway, also in child view: the one write there, and not one of bank data. An import sets it to the
+  last cycle in the file, a deletion clears it.
 - Every public method of `BankOverview` raises `BankUnreadable` if damaged data cannot be read, and
   `UnreadableBank` in `web/middleware.py` then shows the ways to restore instead of an error 500.
 - Every form that changes the bank is built with `web/changes.py`. `direct_form` saves at once (names,

@@ -22,16 +22,17 @@ from domain.errors import (
     BankNotReady,
     DeletionNotConfirmed,
     SummaryChanged,
+    UnknownId,
 )
 from domain.gateway import Change, DueCycleSettler, Plan, WriteContext
 from domain.ledger import PostedOperation
 from domain.requests import FormKind
-from persistence.app_state import withdraw_all_tokens
+from persistence.app_state import close_cycle, close_past_cycles, withdraw_all_tokens
 from persistence.bank import BankStore
 from persistence.bank_data import clear_bank, load_bank, store_bank
 from persistence.erasure import delete_copies, erase_deleted_rows
 from persistence.ledger import LedgerStore
-from persistence.models import AppState, Operation, RequestResult
+from persistence.models import AppState, CompletedCycle, Operation, RequestResult
 from persistence.request_tokens import verify_token
 from persistence.snapshots import keep_latest, take_snapshot
 from persistence.startup import (
@@ -139,6 +140,20 @@ class DomainWriteGateway:
         if not self._bank.is_activated():
             raise BankNotActivated
 
+    def close_interest_banner(self, cycle_utc_ms: int) -> None:
+        """Announce no more interest up to the cycle planned for this instant (section 7 point 3).
+
+        Changes no data of the bank, so it needs no request token and settles nothing. Raises
+        `BankNotReady`, or `UnknownId` if there is no such completed cycle.
+        """
+        # First without the lock, which a running check holds for a long time.
+        _require_ready()
+        with _write_lock, transaction.atomic(durable=True):
+            _require_ready()
+            if not CompletedCycle.objects.filter(scheduled_for=cycle_utc_ms).exists():
+                raise UnknownId(unknown_id=str(cycle_utc_ms))
+            close_cycle(cycle_utc_ms)
+
     def capture_bank(self) -> BankData:
         """Read the whole bank at one moment, for an export (SPR-015).
 
@@ -202,6 +217,7 @@ class DomainWriteGateway:
                     store_bank(candidate)
                     RequestResult.objects.all().delete()
                     withdraw_all_tokens()
+                    close_past_cycles()
             except BaseException:
                 # Otherwise failed attempts would push out the snapshots of real imports.
                 _discard(snapshot)
@@ -261,6 +277,7 @@ class DomainWriteGateway:
                 clear_bank()
                 RequestResult.objects.all().delete()
                 withdraw_all_tokens()
+                close_past_cycles()
             erase_deleted_rows()
             return run_startup_check(self.settle_at_start)
 

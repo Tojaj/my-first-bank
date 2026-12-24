@@ -1644,6 +1644,24 @@ msgid "Unclassified corrections (total)"
 msgstr "Nezařazené korekce (součet)"
 
 #, python-format
+msgid "New interest: %(amount)s for %(weeks)s week"
+msgid_plural "New interest: %(amount)s for %(weeks)s weeks"
+msgstr[0] "Nový úrok: %(amount)s za %(weeks)s týden"
+msgstr[1] "Nový úrok: %(amount)s za %(weeks)s týdny"
+msgstr[2] "Nový úrok: %(amount)s za %(weeks)s týdne"
+msgstr[3] "Nový úrok: %(amount)s za %(weeks)s týdnů"
+
+msgid ""
+"Some of the interest was reduced, because an envelope reached the largest "
+"amount that an envelope can hold."
+msgstr ""
+"Část úroku byla snížena, protože obálka dosáhla nejvyšší částky, kterou může "
+"mít."
+
+msgid "OK"
+msgstr "OK"
+
+#, python-format
 msgid "Signed in as %(name)s."
 msgstr "Přihlášený účet: %(name)s."
 

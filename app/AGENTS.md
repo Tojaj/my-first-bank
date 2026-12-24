@@ -9,7 +9,8 @@ Local rules for `app/`; general rules are in `../AGENTS.md`. Commands run from t
 - `persistence/`: Django models and repositories. Must not import `web`.
 - `web/`: thin views and templates; call services, never models directly. A write is always a
   POST behind the write-mode guard, never a GET, and ends with `saved()`. The only exception:
-  every page of the bank has `@settles_due_interest`, which posts due interest (TIM-002).
+  every page of the bank has `@settles_due_interest`, which posts due interest (TIM-002). Closing
+  the banner about interest is a POST too, but allowed in child view and without `saved()`.
   A form that changes the bank uses `web/changes.py`: `@change_form(...)` with `direct_form` or
   `confirmed_form`.
 - `mfb/`: project settings and WSGI.

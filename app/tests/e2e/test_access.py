@@ -31,7 +31,7 @@ SAMPLE_VALUES = {
 # Answer without a session. Every other address redirects to the sign-in page.
 OPEN_WITHOUT_SESSION = {"/healthz", "/sign-in", "/setup"}
 # Accept a POST in child view. Every other address asks for the password.
-POST_IN_CHILD_VIEW = {"/setup", "/sign-in", "/sign-out", "/lock", "/unlock"}
+POST_IN_CHILD_VIEW = {"/setup", "/sign-in", "/sign-out", "/lock", "/unlock", "/interest-seen"}
 
 
 type UrlConf = str | ModuleType
@@ -160,6 +160,7 @@ def paths_that_change_data(browser: Client, bank: Bank, urlconf: UrlConf) -> set
                 "/export/file": 404,
                 "/sign-out": 405,
                 "/lock": 405,
+                "/interest-seen": 405,
                 f"/items/{item_id}/correction": 302,
                 # Nothing to restore.
                 f"/envelopes/{castle}/restore": 302,

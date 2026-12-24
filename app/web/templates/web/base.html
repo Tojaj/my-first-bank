@@ -28,6 +28,7 @@
     {% endif %}{% endblock %}
   </header>
   {% if bank_state %}{% include "web/parts/bank_state.html" %}{% endif %}
+  {% if new_interest and not bank_state.is_unverified %}{% include "web/parts/new_interest.html" %}{% endif %}
   <main>
     <h1>{% block heading %}{% endblock %}</h1>
     {% for message in messages %}{% if message.level_tag == "warning" %}{% warning %}{{ message }}{% endwarning %}{% else %}{% message %}{{ message }}{% endmessage %}{% endif %}{% endfor %}

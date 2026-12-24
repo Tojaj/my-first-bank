@@ -435,6 +435,9 @@ class AppState(models.Model):
     schema_version = models.CharField(max_length=255, default="", blank=True)
     # Signs request tokens (TIM-018). A secret: keep it out of logs, exports and __str__.
     token_key = models.CharField(max_length=64)
+    # The planned instant of the last cycle whose interest banner was closed (section 7 point 3).
+    # NULL: none was. Not a foreign key, because an import replaces the cycles.
+    closed_cycle_utc_ms = models.PositiveBigIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = "app_state"

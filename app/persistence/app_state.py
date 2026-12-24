@@ -2,7 +2,9 @@
 
 import secrets
 
-from persistence.models import AppState
+from django.db.models import Max, Q
+
+from persistence.models import AppState, CompletedCycle
 
 
 def ensure_app_state() -> AppState:
@@ -21,6 +23,22 @@ def withdraw_all_tokens() -> None:
     """
     ensure_app_state()
     AppState.objects.update(is_ready=False, token_key=_new_token_key())
+
+
+def close_past_cycles() -> None:
+    """Announce only the interest of cycles that come after those stored now (section 7 point 3).
+
+    For the transaction that replaces or deletes the bank.
+    """
+    latest = CompletedCycle.objects.aggregate(latest=Max("scheduled_for"))["latest"]
+    AppState.objects.update(closed_cycle_utc_ms=latest)
+
+
+def close_cycle(scheduled_for_utc_ms: int) -> None:
+    """Remember that the interest up to this cycle was seen; never goes back to an older one."""
+    AppState.objects.filter(
+        Q(closed_cycle_utc_ms=None) | Q(closed_cycle_utc_ms__lt=scheduled_for_utc_ms)
+    ).update(closed_cycle_utc_ms=scheduled_for_utc_ms)
 
 
 def _new_token_key() -> str:

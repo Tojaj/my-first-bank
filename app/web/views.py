@@ -76,6 +76,7 @@ from web.changes import (
     change_form,
     confirmed_form,
     direct_form,
+    refusal_text,
 )
 from web.charts import balance_chart
 from web.decorators import allowed_in_child_view, fresh_password_required, settles_due_interest
@@ -85,6 +86,7 @@ from web.forms import (
     DeleteBankForm,
     EditEnvelopeForm,
     HistoryForm,
+    InterestSeenForm,
     NewAccountForm,
     NewChildForm,
     NewEnvelopeForm,
@@ -119,7 +121,11 @@ def healthz(request: HttpRequest) -> HttpResponse:
 @require_safe
 @settles_due_interest
 def home(request: HttpRequest) -> HttpResponse:
-    context = {"bank": services.overview.settings(), "children": services.overview.children()}
+    context = {
+        "bank": services.overview.settings(),
+        "children": services.overview.children(),
+        "new_interest": services.overview.new_interest(),
+    }
     return render(request, "web/home.html", context)
 
 
@@ -130,7 +136,11 @@ def child(request: HttpRequest, profile_id: UUID) -> HttpResponse:
         found = services.overview.child(str(profile_id))
     except UnknownId:
         raise Http404 from None
-    context = {"bank": _bank_settings(), "child": found}
+    context = {
+        "bank": _bank_settings(),
+        "child": found,
+        "new_interest": services.overview.new_interest(found.id),
+    }
     return render(request, "web/child.html", context)
 
 
@@ -152,6 +162,7 @@ def envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         "bank": bank,
         "page": found,
         "envelope": found.envelope,
+        "new_interest": services.overview.new_interest(found.child_id),
     }
     return render(request, "web/envelope.html", context)
 
@@ -170,10 +181,28 @@ def child_history(request: HttpRequest, profile_id: UUID) -> HttpResponse:
         "child": found,
         **_history(request, form, child_id=found.id),
         "can_correct": not found.archived,
+        "new_interest": services.overview.new_interest(found.id),
     }
     only_history = _wants_only_history(request)
     template = "web/parts/history.html" if only_history else "web/child_history.html"
     return render(request, template, context)
+
+
+@require_POST
+@allowed_in_child_view
+def interest_seen(request: HttpRequest) -> HttpResponse:
+    """Close the banner about new interest for everyone (section 7 point 3)."""
+    form = InterestSeenForm(request.POST)
+    if not form.is_valid():
+        raise BadRequest
+    try:
+        services.gateway.close_interest_banner(form.cleaned_data["cycle"])
+    except BankNotReady as error:
+        messages.warning(request, refusal_text(error))
+    except UnknownId:
+        # The bank was replaced or deleted meanwhile; the next page shows what is true now.
+        pass
+    return redirect(_page_or_home(form.cleaned_data["next"]))
 
 
 def _history(
@@ -1074,8 +1103,9 @@ def _page_or_home(url: str) -> str:
     if (
         url_has_allowed_host_and_scheme(url, allowed_hosts=None)
         and url.startswith("/")
-        # The first two only accept POST. Unlocking right after a sign-in would ask twice.
-        and urlsplit(url).path not in (reverse("sign-out"), reverse("lock"), reverse("unlock"))
+        # All but the last only accept POST. Unlocking right after a sign-in would ask twice.
+        and urlsplit(url).path
+        not in (reverse("sign-out"), reverse("lock"), reverse("interest-seen"), reverse("unlock"))
     ):
         if urlsplit(url).path == reverse("export-file"):
             # After a download the browser would stay on the page that asked for the password.
