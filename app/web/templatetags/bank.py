@@ -26,9 +26,15 @@ def _number(hundredths: int, places: int) -> str:
 
 
 @register.filter
+def crowns(halers: int) -> str:
+    """An amount without `Kč`, for a text that has the unit only once: `1 000,50`."""
+    return _number(halers, 2 if halers % 100 else 0)
+
+
+@register.filter
 def money(halers: int) -> str:
     """`1 000,50 Kč`; whole crowns without decimals."""
-    return f"{_number(halers, 2 if halers % 100 else 0)}{_NB}Kč"
+    return f"{crowns(halers)}{_NB}Kč"
 
 
 @register.filter

@@ -1,0 +1,4 @@
+{# HTMX replaces what is inside when a filter or a link is used; without it the page reloads. #}
+<div id="history" hx-boost="true" hx-target="#history">
+{% include "web/parts/history.html" %}
+</div>

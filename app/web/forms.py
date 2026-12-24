@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Any
 
 from django import forms
@@ -16,7 +17,10 @@ from domain.errors import (
     SignInNameTaken,
     TextLengthError,
 )
-from domain.text import NAME_MAX_LENGTH, clean_name
+from domain.ledger import ItemType
+from domain.text import NAME_MAX_LENGTH, NOTE_MAX_LENGTH, clean_name
+from persistence.overview import EnvelopeRow
+from web.templatetags.ledger import ITEM_TYPES
 
 _CONTROL_CHARACTER = _("Remove the tab, line break or other control character.")
 
@@ -155,3 +159,31 @@ def _name_error(error: ControlCharacterError | TextLengthError) -> forms.Validat
     return forms.ValidationError(
         _("Use 1 to %(maximum)d characters.") % {"maximum": NAME_MAX_LENGTH}
     )
+
+
+class HistoryForm(forms.Form):
+    """The filter of a history, sent with GET. With wrong values there is no such page."""
+
+    type = forms.TypedChoiceField(
+        label=_("Type of movement"),
+        choices=[("", _("All")), *ITEM_TYPES.items()],
+        coerce=ItemType,
+        empty_value=None,
+        required=False,
+    )
+    envelope = forms.ChoiceField(label=_("Envelope"), required=False)
+    text = forms.CharField(label=_("Text in the note"), max_length=NOTE_MAX_LENGTH, required=False)
+    # Not shown: a new filter starts again from the newest item.
+    page = forms.IntegerField(min_value=1, required=False, widget=forms.HiddenInput)
+
+    def __init__(self, data: Any, envelopes: Sequence[EnvelopeRow] | None = None) -> None:
+        """`envelopes` are those to choose from; None: the history of one envelope."""
+        super().__init__(data, auto_id="history_%s")
+        if envelopes is None:
+            del self.fields["envelope"]
+            return
+        choices: list[Any] = [("", _("All"))]
+        for row in envelopes:
+            name = _("%(name)s (archived)") % {"name": row.name} if row.archived else row.name
+            choices.append((row.id, name))
+        self.fields["envelope"].choices = choices  # type: ignore[attr-defined] - a ChoiceField

@@ -6,16 +6,16 @@ from collections.abc import Iterable
 from dataclasses import astuple, dataclass
 from typing import Any
 
-from django.db.models import Q, Subquery, Sum
+from django.db.models import Q, QuerySet, Subquery, Sum
 
 from domain.bank_store import BankConfiguration
 from domain.clock import Clock
 from domain.errors import LedgerInconsistent, UnknownId
-from domain.ledger import CorrectionCategory, ItemType, Metrics, metrics_from_sums
+from domain.ledger import CorrectionCategory, ItemType, MatchingReason, Metrics, metrics_from_sums
 from domain.matching import MatchingTerms, has_expired
 from persistence import models
 from persistence.bank import BankStore
-from persistence.models import Envelope, Item, MatchingRule, Profile
+from persistence.models import CompletedCycleRow, Envelope, Item, MatchingRule, Profile
 
 
 @dataclass(frozen=True)
@@ -92,6 +92,68 @@ class EnvelopeOverview:
     child_archived: bool
 
 
+@dataclass(frozen=True)
+class CorrectedItem:
+    """The posted item that a correction refers to."""
+
+    type: ItemType
+    delta_halers: int
+    posted_at_utc_ms: int
+
+
+@dataclass(frozen=True)
+class InterestFacts:
+    """How interest was calculated (TIM-024), and for when it was planned (TIM-004)."""
+
+    scheduled_for_utc_ms: int
+    base_halers: int
+    rate_units: int
+    # Reduced by the balance limit (TIM-023).
+    capped: bool
+
+
+@dataclass(frozen=True)
+class HistoryItem:
+    """A posted item with what explains it."""
+
+    id: str
+    posted_at_utc_ms: int
+    type: ItemType
+    delta_halers: int
+    # Names at the time of posting (DAT-004).
+    envelope_name: str
+    # Only for a transfer.
+    other_envelope_name: str | None
+    note: str
+    # None: not a deposit, or its envelope never had a matching rule (OPR-017).
+    matching_reason: MatchingReason | None
+    # What the parent added to this deposit.
+    bonus_halers: int
+    correction_category: CorrectionCategory | None
+    corrected: CorrectedItem | None
+    interest: InterestFacts | None
+
+
+@dataclass(frozen=True)
+class HistoryPage:
+    """Items from the newest one (DAT-013), at most `HISTORY_PAGE_SIZE` of them."""
+
+    items: tuple[HistoryItem, ...]
+    has_older: bool
+
+
+@dataclass(frozen=True)
+class BalancePoint:
+    """The balance of an envelope after an operation."""
+
+    at_utc_ms: int
+    balance_halers: int
+
+
+HISTORY_PAGE_SIZE = 50
+MAX_BALANCE_POINTS = 200
+
+
 class BankOverview:
     """Reads the bank for the pages and never writes. Keeps no state, so threads can share it.
 
@@ -99,7 +161,8 @@ class BankOverview:
     So each total comes from the same query as its parts, but a write between two queries can
     show, for example, a new balance beside an old name until the page is loaded again.
 
-    Every method that takes an ID raises `UnknownId` if there is none.
+    `child` and `envelope` raise `UnknownId` for an unknown ID; `history` and `balance_points` find
+    nothing.
     """
 
     def __init__(self, clock: Clock) -> None:
@@ -146,6 +209,65 @@ class BankOverview:
         if not pages:
             raise UnknownId(unknown_id=envelope_id)
         return pages[0]
+
+    def history(
+        self,
+        *,
+        child_id: str | None = None,
+        envelope_id: str | None = None,
+        item_type: ItemType | None = None,
+        text: str = "",
+        page: int = 1,
+    ) -> HistoryPage:
+        """One page of the items that match everything given; `page` counts from 1."""
+        found = Item.objects.order_by("-operation__operation_sequence", "-position")
+        if child_id is not None:
+            found = found.filter(child_id=child_id)
+        if envelope_id is not None:
+            found = found.filter(envelope_id=envelope_id)
+        if item_type is not None:
+            found = found.filter(type=item_type.value)
+        if wanted := _search_key(text):
+            # SQLite ignores the case only of English letters.
+            notes = found.exclude(note="").values_list("item_id", "note")
+            matching = [item_id for item_id, note in notes if wanted in _search_key(note)]
+            count = len(matching)
+        else:
+            matching = None
+            count = found.count()
+        start = (page - 1) * HISTORY_PAGE_SIZE
+        end = start + HISTORY_PAGE_SIZE
+        if start >= count:
+            return HistoryPage((), has_older=False)
+        shown = found[start:end] if matching is None else found.filter(pk__in=matching[start:end])
+        return HistoryPage(_history_items(shown), has_older=end < count)
+
+    def balance_points(self, envelope_id: str) -> tuple[BalancePoint, ...]:
+        """The balance after each operation, in the order of the ledger.
+
+        With more than `MAX_BALANCE_POINTS` operations only the first one, and the last one of
+        each of equal parts of the time. The time never goes back, even if the clock was set back.
+        """
+        found = (
+            Item.objects.filter(envelope_id=envelope_id)
+            .values_list("operation__operation_sequence", "operation__posted_at_utc_ms")
+            .annotate(Sum("balance_delta_halers"))
+            .order_by("operation__operation_sequence")
+        )
+        points: list[BalancePoint] = []
+        at_utc_ms = balance = 0
+        for _, posted_at_utc_ms, change in found:
+            at_utc_ms = max(at_utc_ms, posted_at_utc_ms)
+            balance += change
+            points.append(BalancePoint(at_utc_ms, balance))
+        if len(points) <= MAX_BALANCE_POINTS:
+            return tuple(points)
+        start = points[0].at_utc_ms
+        length = points[-1].at_utc_ms - start + 1
+        parts = MAX_BALANCE_POINTS - 1
+        # A later operation replaces an earlier one of the same part.
+        last = {(point.at_utc_ms - start) * parts // length: point for point in points[1:]}
+        return (points[0], *last.values())
 
     def _envelopes(self, field: str, value: str) -> list[EnvelopeOverview]:
         """The envelopes whose `field` has the value, the default one first, then by name."""
@@ -250,6 +372,78 @@ class BankOverview:
             # The end may have passed without a record of it (OPR-019 point 4).
             if not has_expired(expires_at, now_utc_ms)
         }
+
+
+def _search_key(text: str) -> str:
+    """Trimmed text for a comparison without case, however its accents are stored."""
+    return unicodedata.normalize("NFC", text.strip()).casefold()
+
+
+def _history_items(shown: QuerySet[Item]) -> tuple[HistoryItem, ...]:
+    """The items with what other rows say about them, in one more query for each kind of row."""
+    items = list(shown.select_related("operation", "correction_ref_item__operation"))
+    bonuses: dict[str | None, int] = {}
+    transfers: dict[str, list[Item]] = defaultdict(list)
+    for item in Item.objects.filter(
+        operation__in={item.operation_id for item in items},
+        type__in=(ItemType.MATCHING.value, ItemType.TRANSFER.value),
+    ):
+        if item.type == ItemType.MATCHING.value:
+            bonuses[item.source_deposit_item_id] = item.balance_delta_halers
+        else:
+            transfers[item.operation_id].append(item)
+    cycle_ids = {item.cycle_id for item in items if item.cycle_id is not None}
+    interest = {
+        (row.cycle_id, row.envelope_id): InterestFacts(
+            scheduled_for_utc_ms=row.cycle.scheduled_for,
+            base_halers=row.base_halers,
+            rate_units=row.rate_units,
+            capped=row.capped,
+        )
+        for row in CompletedCycleRow.objects.filter(
+            cycle__in=cycle_ids, envelope__in={item.envelope_id for item in items}
+        ).select_related("cycle")
+    }
+
+    def other_name(item: Item) -> str | None:
+        others = (other for other in transfers[item.operation_id] if other.pk != item.pk)
+        return next((other.envelope_name_at_time for other in others), None)
+
+    return tuple(
+        HistoryItem(
+            id=item.item_id,
+            posted_at_utc_ms=item.operation.posted_at_utc_ms,
+            type=ItemType(item.type),
+            delta_halers=item.balance_delta_halers,
+            envelope_name=item.envelope_name_at_time,
+            other_envelope_name=(
+                other_name(item) if item.type == ItemType.TRANSFER.value else None
+            ),
+            note=item.note,
+            matching_reason=(
+                None if item.matching_reason is None else MatchingReason(item.matching_reason)
+            ),
+            bonus_halers=bonuses.get(item.item_id, 0),
+            correction_category=(
+                None
+                if item.correction_category is None
+                else CorrectionCategory(item.correction_category)
+            ),
+            corrected=_corrected(item.correction_ref_item),
+            interest=interest.get((item.cycle_id or "", item.envelope_id)),
+        )
+        for item in items
+    )
+
+
+def _corrected(item: Item | None) -> CorrectedItem | None:
+    if item is None:
+        return None
+    return CorrectedItem(
+        type=ItemType(item.type),
+        delta_halers=item.balance_delta_halers,
+        posted_at_utc_ms=item.operation.posted_at_utc_ms,
+    )
 
 
 type _Sum = tuple[ItemType, CorrectionCategory | None, int]

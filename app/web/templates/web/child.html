@@ -6,6 +6,7 @@
 {% if child.archived %}{% message %}{% translate "This child is archived." %}{% endmessage %}{% endif %}
 <p>{% blocktranslate with amount=child.balance_halers|money %}Total balance: {{ amount }}{% endblocktranslate %}</p>
 {% include "web/parts/metrics.html" with metrics=child.metrics %}
+<p class="links"><a href="{% url 'child-history' child.id %}">{% translate "History of all envelopes" %}</a></p>
 {% if write_mode and not child.archived %}{# Buttons for changes: only in write mode, in child view not even disabled. #}{% endif %}
 <h2>{% translate "Envelopes" %}</h2>
 {% for envelope in child.envelopes %}{% include "web/parts/envelope_card.html" %}{% endfor %}

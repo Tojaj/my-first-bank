@@ -1,5 +1,6 @@
 """HTTP views. Thin: parse, call services, render."""
 
+from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -47,16 +48,18 @@ from mfb.jobs import JobRunning
 from mfb.uploads import MAX_ZIP_BYTES, StoredUpload, UploadProblem, upload_problem
 from persistence.overview import ActiveRule
 from web import session
+from web.charts import balance_chart
 from web.decorators import allowed_in_child_view, fresh_password_required, settles_due_interest
 from web.forms import (
     ChangePasswordForm,
     DeleteBankForm,
+    HistoryForm,
     NewAccountForm,
     SetupCodeForm,
     SignInForm,
     UnlockForm,
 )
-from web.templatetags.bank import money
+from web.templatetags.bank import crowns, money
 
 
 @login_not_required
@@ -91,13 +94,91 @@ def envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
     except UnknownId:
         raise Http404 from None
     bank = _bank_settings()
+    history = _history(request, HistoryForm(request.GET), envelope_id=str(envelope_id))
+    if _wants_only_history(request):
+        return render(request, "web/parts/history.html", {"bank": bank, **history})
     context = {
+        **history,
+        "chart": _balance_chart(str(envelope_id)),
         "bank": bank,
         "page": found,
         "envelope": found.envelope,
         "rule_ends_otherwise": _ends_otherwise(found.envelope.active_rule, bank.schedule.zone_id),
     }
     return render(request, "web/envelope.html", context)
+
+
+@require_safe
+@settles_due_interest
+def child_history(request: HttpRequest, profile_id: UUID) -> HttpResponse:
+    """The history of all envelopes of a child."""
+    try:
+        found = services.overview.child(str(profile_id))
+    except UnknownId:
+        raise Http404 from None
+    form = HistoryForm(request.GET, (*found.envelopes, *found.archived_envelopes))
+    context = {
+        "bank": _bank_settings(),
+        "child": found,
+        **_history(request, form, child_id=found.id),
+    }
+    only_history = _wants_only_history(request)
+    template = "web/parts/history.html" if only_history else "web/child_history.html"
+    return render(request, template, context)
+
+
+def _history(
+    request: HttpRequest,
+    form: HistoryForm,
+    *,
+    child_id: str | None = None,
+    envelope_id: str | None = None,
+) -> dict[str, Any]:
+    """What `parts/history.html` needs besides the bank."""
+    if not form.is_valid():
+        raise Http404
+    chosen = form.cleaned_data
+    page = chosen["page"] or 1
+    history = services.overview.history(
+        child_id=child_id,
+        envelope_id=envelope_id or chosen.get("envelope") or None,
+        item_type=chosen["type"],
+        text=chosen["text"],
+        page=page,
+    )
+    if page > 1 and not history.items:
+        raise Http404
+    return {
+        "history": history,
+        "history_form": form,
+        "is_filtered": any(chosen.get(name) for name in ("type", "envelope", "text")),
+        # None leaves the page out of the address.
+        "newer_page": page - 1 if page > 2 else None,
+        "has_newer": page > 1,
+        "older_page": page + 1,
+    }
+
+
+def _wants_only_history(request: HttpRequest) -> bool:
+    """Whether HTMX will replace only the history on the page."""
+    return request.headers.get("HX-Target") == "history"
+
+
+def _balance_chart(envelope_id: str) -> dict[str, Any] | None:
+    points = services.overview.balance_points(envelope_id)
+    if len(points) < 2:
+        return None
+    first, last = points[0], points[-1]
+    if last.balance_halers > first.balance_halers:
+        text = gettext("Chart: growth from %(first)s to %(last)s.")
+    else:
+        text = gettext("Chart: change from %(first)s to %(last)s.")
+    return {
+        "drawing": balance_chart([(point.at_utc_ms, point.balance_halers) for point in points]),
+        "text": text % {"first": crowns(first.balance_halers), "last": money(last.balance_halers)},
+        "first_utc_ms": first.at_utc_ms,
+        "last_utc_ms": last.at_utc_ms,
+    }
 
 
 def _bank_settings() -> BankConfiguration:
