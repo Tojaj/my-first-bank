@@ -11,7 +11,12 @@ from django.test import override_settings
 from domain.clock import FakeClock
 from domain.gateway import WriteGateway
 
-FIXTURES = Path(__file__).parents[2] / "web-spec/schema/fixtures"
+# Searched upwards: mutmut runs a copy of the tests from app/mutants/, one level deeper.
+FIXTURES = next(
+    spec / "schema/fixtures"
+    for parent in Path(__file__).resolve().parents
+    if (spec := parent / "web-spec").is_dir()
+)
 
 
 @pytest.fixture(scope="session", autouse=True)
