@@ -67,6 +67,11 @@ flowchart LR
   inline styles and scripts. HTMX is a vendored file with its version and SHA-256 beside it. It only
   reads, on pages that also work without JavaScript; every write is an ordinary form. `htmx_redirects`
   in `web/middleware.py` makes the whole page follow a redirect, such as the one to the sign-in page.
+- Pages read the bank only through `BankOverview` (`persistence/overview.py`, shared as
+  `services.overview`). It never writes and opens no transaction, so a page does not wait for a write.
+  `settles_due_interest` in `web/decorators.py` marks every page of the bank: if the next cycle is due,
+  the gateway settles it before the page is read (TIM-002). That is the only change of data by a GET;
+  `tests/e2e/test_access.py` opens every address and compares all tables.
 - The common parts of a page are in `web/templates/web/parts/`, used through the tags of
   `web/templatetags/parts.py` and `parts/fields.html` for a form. `app.css` holds only layout. The
   pages for 400 and 500 render without a request, so `base.html` may not depend on one.

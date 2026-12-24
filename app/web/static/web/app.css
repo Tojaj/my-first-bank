@@ -93,6 +93,11 @@ input[type="radio"] {
   margin: 0.25rem 0;
 }
 
+progress {
+  display: block;
+  width: 100%;
+}
+
 .card {
   margin: 1.5rem 0;
 }

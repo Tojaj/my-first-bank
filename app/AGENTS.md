@@ -8,7 +8,8 @@ Local rules for `app/`; general rules are in `../AGENTS.md`. Commands run from t
   `web` or `mfb`. `import-linter` enforces this (`make check`).
 - `persistence/`: Django models and repositories. Must not import `web`.
 - `web/`: thin views and templates; call services, never models directly. A write is always a
-  POST behind the write-mode guard, never a GET, and ends with `saved()`.
+  POST behind the write-mode guard, never a GET, and ends with `saved()`. The only exception:
+  every page of the bank has `@settles_due_interest`, which posts due interest (TIM-002).
 - `mfb/`: project settings and WSGI.
 
 ## Time

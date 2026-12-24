@@ -1,0 +1,30 @@
+{% extends "web/base.html" %}
+{% load bank captions i18n parts %}
+{% block title %}{{ envelope.name }} – {{ page.child_name }}{% endblock %}
+{% block heading %}{{ envelope.name }}{% endblock %}
+{% block content %}
+{% if page.child_archived %}{% message %}{% translate "This child is archived." %}{% endmessage %}{% endif %}
+{% if envelope.archived %}{% message %}{% translate "This envelope is archived." %}{% endmessage %}{% endif %}
+{% if page.description %}<p>{{ page.description|with_links }}</p>{% endif %}
+<p>{% blocktranslate with balance=envelope.balance_halers|money interest=page.metrics.interest|money %}Balance: {{ balance }}. Of that, interest: {{ interest }}.{% endblocktranslate %}</p>
+{% include "web/parts/envelope_facts.html" %}
+{% with rule=envelope.active_rule %}
+{% if rule %}
+<dl>
+  <dt>{% translate "Smallest deposit" %}</dt>
+  <dd>{% if rule.terms.min_deposit_halers %}{{ rule.terms.min_deposit_halers|money }}{% else %}{% translate "any" %}{% endif %}</dd>
+  <dt>{% translate "Last day" %}</dt>
+  <dd>{% if rule.terms.expires_date %}{{ rule.terms.expires_date|day }}{% else %}{% translate "no end" %}{% endif %}</dd>
+  <dt>{% translate "Parent can still add" %}</dt>
+  <dd>{% if rule.remaining_halers is None %}{% translate "no limit" %}{% else %}{{ rule.remaining_halers|money }}{% endif %}</dd>
+</dl>
+{% if rule_ends_otherwise %}<p>{% blocktranslate with time=rule.expires_at_utc_ms|local_time:bank.schedule.zone_id %}The time zone of the bank has changed since the last day was chosen, so it ends on {{ time }}.{% endblocktranslate %}</p>{% endif %}
+{% elif not envelope.archived and not page.child_archived %}
+<p>{% translate "The parent adds nothing to deposits now." %}</p>
+{% endif %}
+{% endwith %}
+{% if write_mode and not envelope.archived and not page.child_archived %}{# Buttons for changes: only in write mode, in child view not even disabled. #}{% endif %}
+<h2>{% translate "Where the money came from" %}</h2>
+{% include "web/parts/metrics.html" with metrics=page.metrics with_transfers=True %}
+<p class="links"><a href="{% url 'child' page.child_id %}">{% blocktranslate with name=page.child_name %}All envelopes: {{ name }}{% endblocktranslate %}</a></p>
+{% endblock %}

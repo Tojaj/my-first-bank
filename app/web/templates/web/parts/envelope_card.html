@@ -1,0 +1,5 @@
+{% load bank i18n parts %}{% card %}
+<h3 class="links"><a href="{% url 'envelope' envelope.id %}">{{ envelope.name }}</a></h3>
+<p>{% blocktranslate with amount=envelope.balance_halers|money %}Balance: {{ amount }}{% endblocktranslate %}</p>
+{% include "web/parts/envelope_facts.html" %}
+{% endcard %}

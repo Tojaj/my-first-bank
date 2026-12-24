@@ -1,0 +1,10 @@
+{# Lifetime totals (FR7.4). Transfers cancel out over all envelopes of a child, so only an envelope has them. #}
+{% load bank i18n %}
+<dl>
+  <dt>{% translate "Own deposits" %}</dt><dd>{{ metrics.own_deposits|money }}</dd>
+  <dt>{% translate "Bonuses" %}</dt><dd>{{ metrics.bonuses|money }}</dd>
+  <dt>{% translate "Interest earned" %}</dt><dd>{{ metrics.interest|money }}</dd>
+  <dt>{% translate "Withdrawals" %}</dt><dd>{{ metrics.withdrawals|money }}</dd>
+  {% if with_transfers %}<dt>{% translate "Internal transfers" %}</dt><dd>{{ metrics.net_transfers|signed_money }}</dd>{% endif %}
+  <dt>{% translate "Unclassified corrections (total)" %}</dt><dd>{{ metrics.unclassified_corrections|signed_money }}</dd>
+</dl>

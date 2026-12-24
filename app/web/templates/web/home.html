@@ -1,7 +1,22 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load bank i18n parts %}
 {% block title %}{% translate "Home" %}{% endblock %}
 {% block heading %}{% translate "My First Bank" %}{% endblock %}
 {% block content %}
+{% if not bank %}
+<p>{% translate "The bank is not set up yet." %}</p>
+{% if write_mode %}<p class="links"><a href="{% url 'import' %}">{% translate "Restore the bank from a backup" %}</a></p>{% endif %}
+{% else %}
+<h2>{% translate "Children" %}</h2>
+{% for child in children.active %}{% include "web/parts/child_card.html" %}
+{% empty %}<p>{% if children.archived %}{% translate "All children are archived." %}{% else %}{% translate "Create the first child" %}{% endif %}</p>
+{% endfor %}
+{% if write_mode %}{# Buttons for changes: only in write mode, in child view not even disabled. #}{% endif %}
+<p>{% blocktranslate with rate=bank.global_rate_units|rate_per:bank.rate_period %}Interest for the whole bank: {{ rate }}{% endblocktranslate %}</p>
+{% if children.archived %}
+<h2>{% translate "Archive" %}</h2>
+{% for child in children.archived %}{% include "web/parts/child_card.html" %}{% endfor %}
+{% endif %}
+{% endif %}
 <p class="links"><a href="{% url 'settings' %}">{% translate "Settings" %}</a></p>
 {% endblock %}
