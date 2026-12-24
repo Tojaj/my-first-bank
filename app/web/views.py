@@ -87,7 +87,14 @@ from web.forms import (
     envelope_settings,
     envelope_values,
 )
-from web.rates import EXAMPLE_HALERS, PERIOD_LABELS, rate_warnings, year_table, year_text
+from web.rates import (
+    EXAMPLE_HALERS,
+    PERIOD_LABELS,
+    full_first_interest,
+    rate_warnings,
+    year_table,
+    year_text,
+)
 from web.templatetags.bank import crowns, local_time, money, rate_per
 
 
@@ -262,7 +269,7 @@ def bank_setup(request: HttpRequest) -> HttpResponse:
             ],
             notes=[
                 gettext("The bank will run on the time of %(zone)s.") % {"zone": schedule.zone_id},
-                _full_first_interest(),
+                full_first_interest(),
                 year_text(new.global_rate_units, new.rate_period),
                 gettext("Whether rates are per week, month or year cannot be changed later."),
             ],
@@ -309,13 +316,6 @@ def _new_bank(values: dict[str, Any]) -> NewBank:
         schedule=Schedule(values["zone"], values["day"], values["time"]),
         rate_period=values["period"],
         global_rate_units=values["rate"],
-    )
-
-
-def _full_first_interest() -> str:
-    return gettext(
-        "The first interest after this change will be at the full weekly amount even for a "
-        "shorter period."
     )
 
 
@@ -388,7 +388,7 @@ def new_envelope(request: HttpRequest, profile_id: UUID) -> HttpResponse:
         button=gettext("Add the envelope"),
         done=gettext("The envelope was added."),
         back=url,
-        note=_full_first_interest(),
+        note=full_first_interest(),
     )
     return direct_form(request, page, save=save)
 
@@ -435,7 +435,7 @@ def edit_envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
 
 
 def settings_page(request: HttpRequest) -> HttpResponse:
-    return render(request, "web/settings.html")
+    return render(request, "web/settings.html", {"bank": services.overview.settings()})
 
 
 @login_not_required

@@ -277,14 +277,21 @@ class BankSetupForm(ChangeForm):
         except ValueError:
             # `require_hidden_values` refuses the request.
             period = RatePeriod.WEEK
-        rate = self.fields["rate"]
-        assert isinstance(rate, HundredthsField)  # noqa: S101 - declared above
-        rate.check = lambda units: require_rate_units(units, period)
-        rate.label = RATE_LABELS[period]
-        rate.help_text = typed_year_text(values.get("rate"), period)
-        rate.widget.attrs |= {
-            "hx-get": f"{reverse('rate-in-a-year')}?period={period.value}",
-            "hx-trigger": "input changed delay:300ms",
-            "hx-sync": "this:replace",
-            "hx-target": "#id_rate_helptext",
-        }
+        prepare_rate_field(self.fields["rate"], period, values.get("rate"))
+
+
+def prepare_rate_field(field: forms.Field, period: RatePeriod, typed: str | int | None) -> None:
+    """Fit the field `rate` of a form to the period of the bank.
+
+    It gets the label, the range, and a sentence about `typed` that follows what the parent types.
+    """
+    assert isinstance(field, HundredthsField)  # noqa: S101 - declared by the form
+    field.check = lambda units: require_rate_units(units, period)
+    field.label = RATE_LABELS[period]
+    field.help_text = typed_year_text(typed, period)
+    field.widget.attrs |= {
+        "hx-get": f"{reverse('rate-in-a-year')}?period={period.value}",
+        "hx-trigger": "input changed delay:300ms",
+        "hx-sync": "this:replace",
+        "hx-target": "#id_rate_helptext",
+    }

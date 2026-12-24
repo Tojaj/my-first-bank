@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 13:03+0000\n"
+"POT-Creation-Date: 2026-12-24 13:28+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -411,6 +411,80 @@ msgstr "Čas připsání úroku"
 msgid "Time zone"
 msgstr "Časové pásmo"
 
+msgid "Interest of the envelope"
+msgstr "Úrok obálky"
+
+#, python-format
+msgid "Same as the whole bank (%(rate)s)"
+msgstr "Jako celá banka (%(rate)s)"
+
+msgid "Only this envelope"
+msgstr "Jen tato obálka"
+
+msgid "Interest for the whole bank"
+msgstr "Úrok pro celou banku"
+
+msgid "This is the rate of all envelopes without a rate of their own."
+msgstr "Tuto sazbu mají všechny obálky, které nemají vlastní."
+
+#, python-format
+msgid ""
+"These envelopes have a rate of their own, which stays as it is: %(names)s."
+msgstr "Tyto obálky mají vlastní sazbu a ta se nezmění: %(names)s."
+
+msgid "Change the interest of the whole bank"
+msgstr "Změnit úrok celé banky"
+
+msgid "Save the rate"
+msgstr "Uložit sazbu"
+
+msgid "The rate was saved."
+msgstr "Sazba je uložená."
+
+msgid "Interest"
+msgstr "Úrok"
+
+msgid "This envelope was changed meanwhile to the same rate as the whole bank."
+msgstr "Obálka má mezitím stejnou sazbu jako celá banka."
+
+#, python-format
+msgid "The rate of this envelope was changed meanwhile. It is now: %(rate)s."
+msgstr "Sazba této obálky se mezitím změnila. Teď je: %(rate)s."
+
+#, python-format
+msgid "Change the interest (envelope: %(name)s)"
+msgstr "Změnit úrok (obálka: %(name)s)"
+
+#, python-format
+msgid ""
+"An own rate of %(rate)s means no interest, whatever the rate of the whole "
+"bank is."
+msgstr ""
+"Vlastní sazba %(rate)s znamená žádný úrok, ať má celá banka jakoukoli sazbu."
+
+msgid "First interest with the new rate"
+msgstr "První úrok s novou sazbou"
+
+msgid "This is the rate that is already set, so nothing will change."
+msgstr "Tato sazba už platí, takže se nic nezmění."
+
+msgid "same as the whole bank"
+msgstr "jako celá banka"
+
+msgid "only this envelope"
+msgstr "jen tato obálka"
+
+msgid "It is the same as before, so nothing changed."
+msgstr "Je stejná jako předtím, takže se nic nezměnilo."
+
+#, python-format
+msgid "The rate of the whole bank was changed meanwhile. It is now: %(rate)s."
+msgstr "Sazba celé banky se mezitím změnila. Teď je: %(rate)s."
+
+#, python-format
+msgid "The next interest is now planned for %(time)s."
+msgstr "Další úrok je teď naplánovaný na %(time)s."
+
 msgid "Interest in % per week"
 msgstr "Úrok v % za týden"
 
@@ -430,12 +504,31 @@ msgid "per year"
 msgstr "ročně"
 
 #, python-format
+msgid "%(balance)s in this envelope"
+msgstr "%(balance)s v této obálce"
+
+#, python-format
+msgid ""
+"With the current rate %(start)s becomes more than %(maximum)s within one "
+"year, which is more than the app can count."
+msgstr ""
+"Při dosavadní sazbě bude z %(start)s do roka víc než %(maximum)s, a s tolika "
+"penězi už aplikace počítat neumí."
+
+#, python-format
 msgid ""
 "With this rate %(start)s becomes more than %(maximum)s within one year, "
 "which is more than the app can count."
 msgstr ""
 "Při této sazbě bude z %(start)s do roka víc než %(maximum)s, a s tolika "
 "penězi už aplikace počítat neumí."
+
+#, python-format
+msgid ""
+"With the current rate %(start)s becomes %(end)s in one year. You add "
+"%(added)s."
+msgstr ""
+"Při dosavadní sazbě bude z %(start)s za rok %(end)s. Přidáte %(added)s."
 
 #, python-format
 msgid ""
@@ -458,6 +551,11 @@ msgid ""
 "The increase will, after subsequent settlement, be applied in full even to a "
 "shorter period."
 msgstr "Zvýšení se po doúčtování použije v plné výši i na kratší období."
+
+msgid ""
+"The first interest after this change will be at the full weekly amount even "
+"for a shorter period."
+msgstr "První úrok po této změně bude v plné týdenní výši i za kratší období."
 
 msgid "Nothing was saved yet. Your entries are still in the form."
 msgstr "Zatím se nic neuložilo. Vaše údaje zůstaly ve formuláři."
@@ -842,6 +940,9 @@ msgstr "Rodič teď ke vkladům nic nepřidává."
 msgid "Edit the envelope"
 msgstr "Upravit obálku"
 
+msgid "Change the interest"
+msgstr "Změnit úrok"
+
 msgid "Where the money came from"
 msgstr "Odkud peníze jsou"
 
@@ -1059,12 +1160,6 @@ msgstr "Cesta k cíli"
 msgid "Interest: %(rate)s"
 msgstr "Úrok: %(rate)s"
 
-msgid "only this envelope"
-msgstr "jen tato obálka"
-
-msgid "same as the whole bank"
-msgstr "jako celá banka"
-
 msgid "Show"
 msgstr "Zobrazit"
 
@@ -1210,9 +1305,6 @@ msgstr "Bonus od rodiče"
 msgid "Matching bonus"
 msgstr "Příspěvek rodiče ke vkladu"
 
-msgid "Interest"
-msgstr "Úrok"
-
 msgid "Withdrawal"
 msgstr "Výběr"
 
@@ -1317,11 +1409,6 @@ msgstr "Spustit banku"
 
 msgid "The bank is set up. Now add the first child."
 msgstr "Banka je založená. Teď přidejte první dítě."
-
-msgid ""
-"The first interest after this change will be at the full weekly amount even "
-"for a shorter period."
-msgstr "První úrok po této změně bude v plné týdenní výši i za kratší období."
 
 msgid "Savings"
 msgstr "Spoření"
