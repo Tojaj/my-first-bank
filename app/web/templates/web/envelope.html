@@ -26,5 +26,8 @@
 {% if write_mode and not envelope.archived and not page.child_archived %}{# Buttons for changes: only in write mode, in child view not even disabled. #}{% endif %}
 <h2>{% translate "Where the money came from" %}</h2>
 {% include "web/parts/metrics.html" with metrics=page.metrics with_transfers=True %}
+{% if chart %}{% include "web/parts/balance_chart.html" %}{% endif %}
+<h2>{% translate "History" %}</h2>
+{% include "web/parts/history_section.html" %}
 <p class="links"><a href="{% url 'child' page.child_id %}">{% blocktranslate with name=page.child_name %}All envelopes: {{ name }}{% endblocktranslate %}</a></p>
 {% endblock %}

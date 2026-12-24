@@ -105,3 +105,41 @@ progress {
 .amount {
   white-space: nowrap;
 }
+
+ul.history {
+  padding: 0;
+  list-style: none;
+}
+
+.history .item {
+  margin: 1.5rem 0;
+}
+
+.history .item p {
+  margin: 0;
+}
+
+.chart {
+  margin: 1rem 0;
+}
+
+.chart svg {
+  display: block;
+  width: 30rem;
+}
+
+.chart text {
+  font-size: 14px;
+  fill: currentColor;
+}
+
+.chart .grid {
+  stroke: currentColor;
+  stroke-opacity: 0.25;
+}
+
+.chart path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}

@@ -1,0 +1,16 @@
+{% load bank i18n ledger %}
+<li class="item">
+  <p><strong>{{ item.type|item_type }}</strong> <span class="amount">{{ item.delta_halers|signed_money }}</span></p>
+  <p>{{ item.posted_at_utc_ms|local_time:bank.schedule.zone_id }}</p>
+  <p>{% blocktranslate with name=item.envelope_name %}Envelope: {{ name }}{% endblocktranslate %}</p>
+  {% if item.other_envelope_name %}<p>{% if item.delta_halers > 0 %}{% blocktranslate with name=item.other_envelope_name %}From: {{ name }}{% endblocktranslate %}{% else %}{% blocktranslate with name=item.other_envelope_name %}To: {{ name }}{% endblocktranslate %}{% endif %}</p>{% endif %}
+  {% if item.note %}<p>{{ item.note }}</p>{% endif %}
+  {% if item.matching_reason %}<p>{{ item.matching_reason|matching_reason:item.bonus_halers }}</p>{% endif %}
+  {% if item.correction_category %}<p>{% blocktranslate with total=item.correction_category|correction_category %}Category: {{ total }}{% endblocktranslate %}</p>{% endif %}
+  {% if item.corrected %}<p>{% blocktranslate with type=item.corrected.type|item_type amount=item.corrected.delta_halers|signed_money time=item.corrected.posted_at_utc_ms|local_time:bank.schedule.zone_id %}Corrects: {{ type }} {{ amount }}, {{ time }}{% endblocktranslate %}</p>{% endif %}
+  {% if item.interest %}
+  <p>{{ item.interest.base_halers|money }} × {{ item.interest.rate_units|rate_per:bank.rate_period }}</p>
+  {% if item.interest.capped %}<p>{% translate "The interest was reduced, because the envelope reached the largest amount that it can hold." %}</p>{% endif %}
+  {% if item|is_late %}<p>{% blocktranslate with time=item.interest.scheduled_for_utc_ms|local_time:bank.schedule.zone_id %}It was planned for {{ time }}.{% endblocktranslate %}</p>{% endif %}
+  {% endif %}
+</li>

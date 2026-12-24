@@ -252,6 +252,8 @@ def test_section_6_5_child_view_shows_everything_and_no_buttons(parent: Client):
     for url, texts in pages.items():
         page = main(parent.get(url))
         assert all(text in page for text in texts), url
+        # The filter of the history changes nothing.
+        page = re.sub(r'<form class="filter" [^>]*>.*?</form>', "", page, flags=re.S)
         assert not re.findall(r"<button|<form|<input|disabled", page), url
 
 

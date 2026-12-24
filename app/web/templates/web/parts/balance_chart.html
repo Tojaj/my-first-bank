@@ -1,0 +1,15 @@
+{# The size of the drawing is in web/charts.py. #}
+{% load bank i18n %}
+<h2>{% translate "How the balance changed" %}</h2>
+<figure class="chart">
+  <svg viewBox="0 0 360 200" role="img" aria-label="{{ chart.text }}">
+    {% for tick in chart.drawing.ticks %}
+    <line class="grid" x1="4" x2="270" y1="{{ tick.y }}" y2="{{ tick.y }}"/>
+    <text x="276" y="{{ tick.y }}" dominant-baseline="middle">{{ tick.halers|money }}</text>
+    {% endfor %}
+    <path d="{{ chart.drawing.line }}"/>
+    <text x="4" y="194">{{ chart.first_utc_ms|local_date:bank.schedule.zone_id }}</text>
+    <text x="270" y="194" text-anchor="end">{{ chart.last_utc_ms|local_date:bank.schedule.zone_id }}</text>
+  </svg>
+  <figcaption>{{ chart.text }}</figcaption>
+</figure>

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 08:26+0000\n"
+"POT-Creation-Date: 2026-12-24 09:11+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -63,6 +63,22 @@ msgstr "Současné heslo"
 #, python-format
 msgid "Use 1 to %(maximum)d characters."
 msgstr "Použijte 1 až %(maximum)d znaků."
+
+msgid "Type of movement"
+msgstr "Druh pohybu"
+
+msgid "All"
+msgstr "Vše"
+
+msgid "Envelope"
+msgstr "Obálka"
+
+msgid "Text in the note"
+msgstr "Text v poznámce"
+
+#, python-format
+msgid "%(name)s (archived)"
+msgstr "%(name)s (archivovaná)"
 
 msgid "Nothing was saved. Unlock, then repeat the step."
 msgstr "Nic se neuložilo. Odemkněte změny a krok zopakujte."
@@ -142,11 +158,22 @@ msgstr "Toto dítě je archivované."
 msgid "Total balance: %(amount)s"
 msgstr "Celkový zůstatek: %(amount)s"
 
+msgid "History of all envelopes"
+msgstr "Historie všech obálek"
+
 msgid "Envelopes"
 msgstr "Obálky"
 
 msgid "Archived envelopes"
 msgstr "Archivované obálky"
+
+#, python-format
+msgid "History: %(name)s"
+msgstr "Historie: %(name)s"
+
+#, python-format
+msgid "All envelopes: %(name)s"
+msgstr "Všechny obálky: %(name)s"
 
 msgid "Page expired"
 msgstr "Stránka vypršela"
@@ -278,9 +305,8 @@ msgstr "Rodič teď ke vkladům nic nepřidává."
 msgid "Where the money came from"
 msgstr "Odkud peníze jsou"
 
-#, python-format
-msgid "All envelopes: %(name)s"
-msgstr "Všechny obálky: %(name)s"
+msgid "History"
+msgstr "Historie"
 
 msgid "Checking data. This page reloads by itself until the backup is ready."
 msgstr ""
@@ -466,6 +492,9 @@ msgstr "Nic se neuložilo. Opravte označená pole a zadejte hesla znovu."
 msgid "Create the account"
 msgstr "Vytvořit účet"
 
+msgid "How the balance changed"
+msgstr "Jak se měnil zůstatek"
+
 #, python-format
 msgid "Balance: %(amount)s"
 msgstr "Zůstatek: %(amount)s"
@@ -493,6 +522,53 @@ msgstr "jako celá banka"
 #, python-format
 msgid "Parent adds %(amount)s for every 1 Kč of the child"
 msgstr "Rodič přidá %(amount)s za každou 1 Kč dítěte"
+
+msgid "Show"
+msgstr "Zobrazit"
+
+#, python-format
+msgid ""
+"There is nothing in this filter — <a href=\"%(url)s\">clear the filter</a>."
+msgstr "V této filtraci nic není — <a href=\"%(url)s\">smaž filtr</a>."
+
+msgid "No movements yet"
+msgstr "Zatím žádné pohyby"
+
+msgid "Newer"
+msgstr "Novější"
+
+msgid "Older"
+msgstr "Starší"
+
+#, python-format
+msgid "Envelope: %(name)s"
+msgstr "Obálka: %(name)s"
+
+#, python-format
+msgid "From: %(name)s"
+msgstr "Z obálky: %(name)s"
+
+#, python-format
+msgid "To: %(name)s"
+msgstr "Do obálky: %(name)s"
+
+#, python-format
+msgid "Category: %(total)s"
+msgstr "Kategorie: %(total)s"
+
+#, python-format
+msgid "Corrects: %(type)s %(amount)s, %(time)s"
+msgstr "Opravuje: %(type)s %(amount)s, %(time)s"
+
+msgid ""
+"The interest was reduced, because the envelope reached the largest amount "
+"that it can hold."
+msgstr ""
+"Úrok byl snížen, protože obálka dosáhla nejvyšší částky, kterou může mít."
+
+#, python-format
+msgid "It was planned for %(time)s."
+msgstr "Bylo to naplánováno na %(time)s."
 
 msgid "Own deposits"
 msgstr "Vlastní vklady"
@@ -557,6 +633,67 @@ msgstr "%(rate)s měsíčně"
 #, python-format
 msgid "%(rate)s per year"
 msgstr "%(rate)s ročně"
+
+msgid "Own deposit"
+msgstr "Vlastní vklad"
+
+msgid "Bonus from the parent"
+msgstr "Bonus od rodiče"
+
+msgid "Matching bonus"
+msgstr "Příspěvek rodiče ke vkladu"
+
+msgid "Interest"
+msgstr "Úrok"
+
+msgid "Withdrawal"
+msgstr "Výběr"
+
+msgid "Transfer between envelopes"
+msgstr "Převod mezi obálkami"
+
+msgid "Correction"
+msgstr "Korekce"
+
+msgctxt "correction category"
+msgid "None"
+msgstr "žádná"
+
+msgid "The parent added nothing: matching had been ended before."
+msgstr "Rodič nepřidal nic: přidávání ke vkladům už bylo ukončené."
+
+msgid "The parent added nothing: the last day of matching had passed."
+msgstr "Rodič nepřidal nic: poslední den přidávání ke vkladům už uplynul."
+
+msgid ""
+"The parent added nothing: the deposit was smaller than the smallest one for "
+"matching."
+msgstr ""
+"Rodič nepřidal nic: vklad byl menší než nejmenší vklad, ke kterému přidává."
+
+msgid "The parent added nothing: there was nothing left to add."
+msgstr "Rodič nepřidal nic: částka na přidávání už byla vyčerpaná."
+
+msgid ""
+"The parent added nothing: the bonus would have been less than the smallest "
+"amount."
+msgstr "Rodič nepřidal nic: vyšlo by to na méně než haléř."
+
+#, python-format
+msgid "The parent added %(bonus)s, which was all that was left to add."
+msgstr "Rodič přidal %(bonus)s, víc už z částky na přidávání nezbývalo."
+
+#, python-format
+msgid "The parent added %(bonus)s."
+msgstr "Rodič přidal %(bonus)s."
+
+#, python-format
+msgid "Chart: growth from %(first)s to %(last)s."
+msgstr "Graf: růst z %(first)s na %(last)s."
+
+#, python-format
+msgid "Chart: change from %(first)s to %(last)s."
+msgstr "Graf: změna z %(first)s na %(last)s."
 
 msgid "The sign-in name or the password is wrong."
 msgstr "Přihlašovací jméno nebo heslo není správné."
