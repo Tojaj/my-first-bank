@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.csp import CSP
 
 APP_DIR = Path(__file__).resolve().parent.parent
 
@@ -43,6 +44,11 @@ LOGIN_URL = "sign-in"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Right after SecurityMiddleware: a static file needs neither a session nor the database.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    # These two before everything that can answer with an error page or a redirect.
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    "web.middleware.htmx_redirects",
     "mfb.uploads.delete_uploads",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "web.middleware.session_limits",
@@ -113,6 +119,18 @@ DATABASES = {
 # tests; without it interest waits for the next write or restart.
 TICK_ENABLED = os.environ.get("MFB_TICK") != "0"
 
+# To the standard error output, which the container keeps. Django alone would log its errors only
+# with MFB_DEBUG=1.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"log": {"()": "mfb.logs.LogFormatter"}},
+    "handlers": {"stderr": {"class": "logging.StreamHandler", "formatter": "log"}},
+    "root": {"handlers": ["stderr"], "level": "WARNING"},
+    # Without Django's own handlers, which would write everything twice with MFB_DEBUG=1.
+    "loggers": {"django": {"handlers": []}},
+}
+
 # Czech only (LOC-003). Without LocaleMiddleware the browser's language does not matter.
 LANGUAGE_CODE = "cs"
 LOCALE_PATHS = [APP_DIR / "locale"]
@@ -121,6 +139,27 @@ USE_TZ = True
 USE_I18N = True
 
 STATIC_URL = "static/"
+# Filled by collectstatic in the image. With MFB_DEBUG=1 the files come straight from the apps.
+STATIC_ROOT = APP_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Without a manifest, so that pages render without collectstatic, as in tests.
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+WHITENOISE_ALLOW_ALL_ORIGINS = False
+
+# Everything comes from this server, and nothing runs or styles from inside a page.
+SECURE_CSP = {
+    "default-src": [CSP.NONE],
+    "script-src": [CSP.SELF],
+    "style-src": [CSP.SELF],
+    "img-src": [CSP.SELF],
+    "connect-src": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "base-uri": [CSP.NONE],
+    "frame-ancestors": [CSP.NONE],
+}
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Section 6 point 3: 30 days without a request. `web.middleware` ends the session after 90 days.

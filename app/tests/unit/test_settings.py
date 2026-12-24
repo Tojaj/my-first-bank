@@ -115,3 +115,13 @@ def test_tim_021_tick_is_off_in_tests():
 def test_in_process_tests_use_test_only_secret_key():
     assert os.environ.get("MFB_SECRET_KEY")
     assert os.environ.get("MFB_DEBUG") != "1"
+
+
+def test_nfr_1_1_static_files_are_served_before_sessions():
+    from django.conf import settings
+
+    # WhiteNoise asks for this place; a static file then needs neither a session nor the database.
+    assert settings.MIDDLEWARE[:2] == [
+        "django.middleware.security.SecurityMiddleware",
+        "whitenoise.middleware.WhiteNoiseMiddleware",
+    ]

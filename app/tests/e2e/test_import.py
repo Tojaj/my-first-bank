@@ -154,8 +154,8 @@ def test_spr_001_import_into_a_new_installation(client: Client, backup: bytes):
     assert REPLACED in page.text
     assert load_bank() == CANDIDATE
     assert services.gateway.capture_bank() == CANDIDATE
-    home: Any = client.get("/")
-    assert "Signed in as Eva" in home.text
+    settings_page: Any = client.get("/settings")
+    assert "Signed in as Eva" in settings_page.text
     assert work_files() == []
 
 
@@ -811,6 +811,6 @@ def test_spr_001_malformed_form(parent: Client, fields: dict[str, str]):
     assert parent.post("/import", fields | {"confirmed": "on"}).status_code == 400
 
 
-def test_spr_001_home_links_to_the_import(client: Client, sign_in: SignIn):
+def test_spr_001_settings_link_to_the_import(client: Client, sign_in: SignIn):
     sign_in()
-    assert 'href="/import"' in client.get("/").content.decode()
+    assert 'href="/import"' in client.get("/settings").content.decode()

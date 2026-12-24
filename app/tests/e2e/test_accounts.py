@@ -93,8 +93,8 @@ def test_section_6_10_first_parent_without_a_code(client: Client, clock: FakeClo
         "confirmation",
     ]
     assert goes_to(set_up(client), "/")
-    home: Any = client.get("/")
-    assert "Eva Nová" in home.text
+    settings_page: Any = client.get("/settings")
+    assert "Eva Nová" in settings_page.text
     assert goes_to(add_parent(client), "/")
     assert ParentAccount.objects.count() == 2
 
@@ -164,14 +164,14 @@ def test_nfr_2_3_setup_needs_a_csrf_token(clock: FakeClock):
 
 def test_nfr_2_2_parent_adds_a_parent(client: Client, sign_in: SignIn):
     sign_in()
-    page: Any = client.get("/")
+    page: Any = client.get("/settings")
     assert 'href="/accounts/new"' in page.text
     assert 'href="/account/password"' in page.text
     assert goes_to(add_parent(client), "/")
     page = client.get("/")
     assert "Adam Nový can sign in now." in page.text
+    page = client.get("/settings")
     assert "Eva Nová" in page.text
-    page = client.get("/")
     assert "can sign in now" not in page.text
 
     other = Client()
@@ -185,10 +185,10 @@ def test_section_6_4_new_account_extends_write_mode(
     sign_in()
     clock.advance(10 * MINUTE)
     add_parent(client, confirmation=WRONG)
-    page: Any = client.get("/")
+    page: Any = client.get("/settings")
     assert "5 more minutes" in page.text
     add_parent(client)
-    page = client.get("/")
+    page = client.get("/settings")
     assert "15 more minutes" in page.text
 
 

@@ -1,26 +1,25 @@
 {% extends "web/base.html" %}
-{% load bank i18n %}
+{% load bank i18n parts %}
 {% block title %}{% translate "Restore the bank from a backup" %}{% endblock %}
 {% block heading %}{% translate "Restore the bank from a backup" %}{% endblock %}
 {% block head %}{% if state.running_job %}<meta http-equiv="refresh" content="2;url={% url 'import' %}">{% endif %}{% endblock %}
 {% block content %}
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-{% if problem %}<p role="alert">{{ problem }}{% if place %} {% blocktranslate %}Place in the file: {{ place }}{% endblocktranslate %}{% endif %}</p>{% endif %}
+{% if error %}{% warning %}{{ error }}{% endwarning %}{% endif %}
+{% if problem %}{% warning %}{{ problem }}{% if place %} {% blocktranslate %}Place in the file: {{ place }}{% endblocktranslate %}{% endif %}{% endwarning %}{% endif %}
 {% if is_importing %}
-<p role="status">{% translate "Checking data. This page reloads by itself until the import is done." %}</p>
+{% message %}{% translate "Checking data. This page reloads by itself until the import is done." %}{% endmessage %}
 {% elif state.running_job %}
-<p role="status">{% translate "The server is busy with other work. This page reloads by itself until it is done." %}</p>
+{% message %}{% translate "The server is busy with other work. This page reloads by itself until it is done." %}{% endmessage %}
 {% else %}
 {% if state.imported == "passed" %}
-<p role="status">{% translate "The bank from the backup is now in use. Interest that was due has been added. A copy of the previous data is on the server; whoever runs it can put the copy back." %}</p>
+{% message %}{% translate "The bank from the backup is now in use. Interest that was due has been added. A copy of the previous data is on the server; whoever runs it can put the copy back." %}{% endmessage %}
 {% elif state.imported %}
-<p role="alert">{% translate "Unverified data: the bank was replaced by the backup, but the check afterwards did not pass, so nothing can be changed in it now. Whoever runs the server finds the reason in its log and can put back the copy of the previous data from the directory “snapshots”." %}</p>
+{% warning %}{% translate "Unverified data: the bank was replaced by the backup, but the check afterwards did not pass, so nothing can be changed in it now. Whoever runs the server finds the reason in its log and can put back the copy of the previous data from the directory “snapshots”." %}{% endwarning %}
 {% endif %}
 {% if state.candidate %}
 <p>{% translate "The file passed the check. Nothing has been replaced yet." %}</p>
 {% for bank in banks %}
-<section>
-  <h2>{{ bank.title }}</h2>
+{% card bank.title %}
   {% if bank.unverified %}<p>{% translate "Unverified data" %}</p>{% endif %}
   {% if bank.unreadable %}
   <p>{% translate "The data are damaged and cannot be read." %}</p>
@@ -34,7 +33,7 @@
     <dt>{% translate "Envelopes" %}</dt>
     <dd>{{ summary.envelope_count }}</dd>
     <dt>{% translate "Total balance" %}</dt>
-    <dd>{{ bank.balance }}</dd>
+    <dd class="amount">{{ bank.balance }}</dd>
     <dt>{% translate "Operations" %}</dt>
     <dd>{{ summary.operation_count }}</dd>
     <dt>{% translate "Completed weeks" %}</dt>
@@ -44,24 +43,24 @@
   </dl>
   {% endwith %}
   {% endif %}
-</section>
+{% endcard %}
 {% endfor %}
-{% if can_export %}<p><a href="{% url 'export' %}">{% translate "Download a backup of the current bank first" %}</a></p>{% endif %}
-<p><strong>{% translate "Do not run this backup concurrently in two server installations — two different histories without merging will arise. Import overwrites the whole target. Merging two divergent banks is not supported." %}</strong></p>
+{% if can_export %}<p class="links"><a href="{% url 'export' %}">{% translate "Download a backup of the current bank first" %}</a></p>{% endif %}
+{% warning %}{% translate "Do not run this backup concurrently in two server installations — two different histories without merging will arise. Import overwrites the whole target. Merging two divergent banks is not supported." %}{% endwarning %}
 <form method="post" action="{% url 'import' %}">
   {% csrf_token %}
   <input type="hidden" name="action" value="confirm">
   <input type="hidden" name="token" value="{{ token }}">
   <input type="hidden" name="id" value="{{ state.candidate.id }}">
   <input type="hidden" name="seen_sequence" value="{{ state.candidate.current.last_sequence }}">
-  <p><label><input type="checkbox" name="confirmed" required> {% translate "Replace the whole bank with this backup" %}</label></p>
-  <button type="submit">{% translate "Replace the bank" %}</button>
+  <p class="field"><label><input type="checkbox" name="confirmed" required> {% translate "Replace the whole bank with this backup" %}</label></p>
+  {% buttons %}<button type="submit">{% translate "Replace the bank" %}</button>{% endbuttons %}
 </form>
 <form method="post" action="{% url 'import' %}">
   {% csrf_token %}
   <input type="hidden" name="action" value="cancel">
   <input type="hidden" name="id" value="{{ state.candidate.id }}">
-  <button type="submit">{% translate "Cancel" %}</button>
+  {% buttons %}<button type="submit">{% translate "Cancel" %}</button>{% endbuttons %}
 </form>
 {% else %}
 <p>{% translate "A backup replaces the whole bank: all children, envelopes and operations. The file is checked first, and nothing changes before you confirm it. Parent accounts stay as they are." %}</p>
@@ -70,10 +69,10 @@
   {# The file comes last: if it is too large, the fields after it are lost. #}
   {% csrf_token %}
   <input type="hidden" name="action" value="check">
-  <p><label>{% translate "File with the backup" %} <input type="file" name="file" accept=".zip,application/zip" required></label></p>
-  <button type="submit">{% translate "Check the file" %}</button>
+  <p class="field"><label>{% translate "File with the backup" %} <input type="file" name="file" accept=".zip,application/zip" required></label></p>
+  {% buttons %}<button type="submit">{% translate "Check the file" %}</button>{% endbuttons %}
 </form>
 {% endif %}
 {% endif %}
-<p><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
 {% endblock %}

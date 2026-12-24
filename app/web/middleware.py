@@ -42,6 +42,29 @@ def session_limits(
     return middleware
 
 
+def htmx_redirects(
+    get_response: Callable[[HttpRequest], HttpResponse],
+) -> Callable[[HttpRequest], HttpResponse]:
+    """Make the whole page follow the redirect of an HTMX request.
+
+    The browser would follow it by itself, and HTMX would then put, for example, the sign-in page
+    into a part of the page.
+    """
+
+    def middleware(request: HttpRequest) -> HttpResponse:
+        response = get_response(request)
+        if request.headers.get("HX-Request") == "true" and "Location" in response:
+            # The same response, because it may carry cookies.
+            response["HX-Redirect"] = response["Location"]
+            response.status_code = 204
+            response.content = b""
+            for header in ("Location", "Content-Type", "Content-Length"):
+                del response[header]
+        return response
+
+    return middleware
+
+
 class WriteModeGuard:
     """Refuse every write outside write mode, unless its view is `allowed_in_child_view`.
 

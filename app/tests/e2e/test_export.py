@@ -426,7 +426,7 @@ def test_section_6_4_export_does_not_extend_write_mode(parent: Client, clock: Fa
     page = start(parent)
     download(parent, page)
     confirm(parent, page)
-    assert "11 more minutes" in parent.get("/").content.decode()
+    assert "11 more minutes" in parent.get("/settings").content.decode()
 
 
 def test_section_7_6_page_reloads_while_running(
@@ -465,10 +465,10 @@ def test_spr_003_another_job_is_running(parent: Client):
     assert START_BUTTON in parent.get("/export").content.decode()
 
 
-def test_spr_003_home_links_to_the_export(client: Client, parent: Client):
-    assert 'href="/export"' in client.get("/").content.decode()
+def test_spr_003_settings_link_to_the_export(client: Client, parent: Client):
+    assert 'href="/export"' in client.get("/settings").content.decode()
     client.post("/lock")
-    assert 'href="/export"' in client.get("/").content.decode()
+    assert 'href="/export"' in client.get("/settings").content.decode()
     assert client.get("/export").status_code == 303
 
 

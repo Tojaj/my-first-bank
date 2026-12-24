@@ -7,7 +7,8 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_not_required
-from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, StreamingHttpResponse
+from django.core.exceptions import BadRequest
+from django.http import HttpRequest, HttpResponse, StreamingHttpResponse
 from django.http.response import HttpResponseBase
 from django.shortcuts import redirect, render
 from django.template.defaultfilters import filesizeformat
@@ -61,6 +62,10 @@ def healthz(request: HttpRequest) -> HttpResponse:
 
 def home(request: HttpRequest) -> HttpResponse:
     return render(request, "web/home.html")
+
+
+def settings_page(request: HttpRequest) -> HttpResponse:
+    return render(request, "web/settings.html")
 
 
 @login_not_required
@@ -139,7 +144,7 @@ def unlock(request: HttpRequest) -> HttpResponse:
         else:
             session.unlock(request, account)
             return redirect(_page_or_home(request.GET.get("next", "")))
-    # Only a refused request brings `next`; the button on the home page does not.
+    # Only a refused request brings `next`; the button in the header does not.
     context = {"form": form, "error": error, "refused": "next" in request.GET}
     return render(request, "web/unlock.html", context)
 
@@ -242,7 +247,7 @@ def export(request: HttpRequest) -> HttpResponse:
                 )
                 return _export_page(request, error)
         case _:
-            return HttpResponseBadRequest()
+            raise BadRequest
     return redirect("export")
 
 
@@ -329,7 +334,7 @@ def delete_bank(request: HttpRequest) -> HttpResponse:
     form = DeleteBankForm(request.POST)
     action = request.POST.get("action")
     if not form.is_valid() or action not in ("with-backup", "without-backup"):
-        return HttpResponseBadRequest()
+        raise BadRequest
     with_backup = action == "with-backup"
     try:
         services.deletion.start(
@@ -417,7 +422,7 @@ def import_bank(request: HttpRequest) -> HttpResponse:
             case "cancel":
                 services.imports.cancel(request.POST.get("id", ""))
             case _:
-                return HttpResponseBadRequest()
+                raise BadRequest
     except JobRunning as running:
         # The button was pressed twice if it is an import.
         if running.kind != IMPORT_JOB:
@@ -436,7 +441,7 @@ def _confirm_import(request: HttpRequest) -> HttpResponse:
     try:
         seen_sequence = int(request.POST.get("seen_sequence", ""))
     except ValueError:
-        return HttpResponseBadRequest()
+        raise BadRequest from None
     if request.POST.get("confirmed") != "on":
         error = gettext(
             "Nothing was replaced. Your bank did not change. Tick the box if you want to replace "

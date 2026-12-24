@@ -5,6 +5,7 @@ from web import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("healthz", views.healthz, name="healthz"),
+    path("settings", views.settings_page, name="settings"),
     path("setup", views.setup, name="setup"),
     path("sign-in", views.sign_in, name="sign-in"),
     path("sign-out", views.sign_out, name="sign-out"),

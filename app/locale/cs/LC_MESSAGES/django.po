@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 22:26+0000\n"
+"POT-Creation-Date: 2026-12-24 07:15+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -67,8 +67,56 @@ msgstr "Použijte 1 až %(maximum)d znaků."
 msgid "Nothing was saved. Unlock, then repeat the step."
 msgstr "Nic se neuložilo. Odemkněte změny a krok zopakujte."
 
+msgid "Request not understood"
+msgstr "Nesrozumitelný požadavek"
+
+msgid ""
+"The server did not understand the request. Nothing was saved. Go to the home "
+"page and repeat the step."
+msgstr ""
+"Server požadavku nerozuměl. Nic se neuložilo. Přejděte na úvodní stránku a "
+"krok zopakujte."
+
+msgid "Back to the home page"
+msgstr "Zpět na úvodní stránku"
+
+msgid "Not allowed"
+msgstr "Nepovolená akce"
+
+msgid "This is not allowed. Nothing was saved."
+msgstr "Tohle není povolené. Nic se neuložilo."
+
+msgid "Page not found"
+msgstr "Stránka nenalezena"
+
+msgid ""
+"This page does not exist. The link may be old, or the address has a typing "
+"error."
+msgstr ""
+"Tato stránka neexistuje. Odkaz může být starý nebo je v adrese překlep."
+
+msgid "Server error"
+msgstr "Chyba serveru"
+
+msgid ""
+"Something went wrong on the server. Check in the bank whether the last step "
+"was saved before you repeat it."
+msgstr ""
+"Na serveru se něco pokazilo. Než poslední krok zopakujete, zkontrolujte v "
+"bance, jestli se neuložil."
+
+msgid ""
+"If it happens again, whoever runs the server finds the reason in its log."
+msgstr "Pokud se to stane znovu, důvod najde správce serveru v jeho logu."
+
 msgid "My First Bank"
 msgstr "Dětská Rodičovská Banka"
+
+msgid "Lock"
+msgstr "Zamknout"
+
+msgid "Unlock"
+msgstr "Odemknout"
 
 msgid "Change my password"
 msgstr "Změna hesla"
@@ -86,9 +134,6 @@ msgstr "Heslo se nezměnilo. Opravte označená pole a zadejte hesla znovu."
 
 msgid "Change the password"
 msgstr "Změnit heslo"
-
-msgid "Back to the home page"
-msgstr "Zpět na úvodní stránku"
 
 msgid "Page expired"
 msgstr "Stránka vypršela"
@@ -236,32 +281,8 @@ msgstr "Nová záloha nahradí tu výše."
 msgid "Home"
 msgstr "Domů"
 
-#, python-format
-msgid "Signed in as %(name)s."
-msgstr "Přihlášený účet: %(name)s."
-
-#, python-format
-msgid "Changes are allowed for %(minutes)s more minute."
-msgid_plural "Changes are allowed for %(minutes)s more minutes."
-msgstr[0] "Změny jsou povolené ještě %(minutes)s minutu."
-msgstr[1] "Změny jsou povolené ještě %(minutes)s minuty."
-msgstr[2] "Změny jsou povolené ještě %(minutes)s minuty."
-msgstr[3] "Změny jsou povolené ještě %(minutes)s minut."
-
-msgid "Lock"
-msgstr "Zamknout"
-
-msgid "Child view: the bank can only be viewed."
-msgstr "Dětské zobrazení: banku lze jen prohlížet."
-
-msgid "Unlock"
-msgstr "Odemknout"
-
-msgid "Add another parent"
-msgstr "Přidat dalšího rodiče"
-
-msgid "Sign out"
-msgstr "Odhlásit se"
+msgid "Settings"
+msgstr "Nastavení"
 
 #, python-format
 msgid "Place in the file: %(place)s"
@@ -363,6 +384,9 @@ msgstr "Soubor se zálohou"
 msgid "Check the file"
 msgstr "Zkontrolovat soubor"
 
+msgid "Add another parent"
+msgstr "Přidat dalšího rodiče"
+
 msgid "The new parent will have the same rights as you."
 msgstr "Nový rodič bude mít stejná práva jako vy."
 
@@ -372,6 +396,24 @@ msgstr "Nic se neuložilo. Opravte označená pole a zadejte hesla znovu."
 
 msgid "Create the account"
 msgstr "Vytvořit účet"
+
+#, python-format
+msgid "Signed in as %(name)s."
+msgstr "Přihlášený účet: %(name)s."
+
+#, python-format
+msgid "Changes are allowed for %(minutes)s more minute."
+msgid_plural "Changes are allowed for %(minutes)s more minutes."
+msgstr[0] "Změny jsou povolené ještě %(minutes)s minutu."
+msgstr[1] "Změny jsou povolené ještě %(minutes)s minuty."
+msgstr[2] "Změny jsou povolené ještě %(minutes)s minuty."
+msgstr[3] "Změny jsou povolené ještě %(minutes)s minut."
+
+msgid "Child view: the bank can only be viewed."
+msgstr "Dětské zobrazení: banku lze jen prohlížet."
+
+msgid "Sign out"
+msgstr "Odhlásit se"
 
 msgid "Create the first parent account"
 msgstr "Vytvoření prvního rodičovského účtu"
