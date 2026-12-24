@@ -6,11 +6,21 @@ import pytest
 
 from domain.bank_store import EnvelopeSettings
 from domain.deposits import DepositLine, DepositPart
-from domain.errors import MoneyLimitExceeded, SummaryChanged
+from domain.errors import (
+    AllocationExceedsTotal,
+    AmountOutOfRangeError,
+    DomainError,
+    EnvelopeArchived,
+    EnvelopeOfAnotherProfile,
+    MoneyLimitExceeded,
+    SummaryChanged,
+    TextLengthError,
+    UnknownId,
+)
 from domain.ledger import CorrectionCategory, ItemType, MatchingReason, PostedOperation
 from domain.matching import MatchingTerms, TerminationReason
 from domain.money import MAX_MONEY_HALERS
-from domain.operations import LedgerService
+from domain.operations import DepositPreviewLine, LedgerService
 from domain.requests import FormKind
 from persistence import startup
 from persistence.bank import BankStore
@@ -42,6 +52,13 @@ class MatchedBank(Bank):
         with pytest.raises(SummaryChanged) as raised:
             self.deposit(total, *parts, confirmed=())
         return raised.value.current
+
+    def preview(
+        self, total: int, *parts: tuple[str, int], note: str = ""
+    ) -> tuple[DepositPreviewLine, ...]:
+        return self.ledger_service.preview_deposit(
+            self.profile_id, total, [DepositPart(*part) for part in parts], note
+        )
 
     def deposit(
         self,
@@ -259,3 +276,107 @@ def test_opr_017_new_rule_after_an_ended_one(bank: MatchedBank):
     operation = bank.deposit_to_lego(60_000)
     assert {item.matching_id for item in operation.items} == {second}
     assert (state(first)[0], state(second)[0]) == (0, 60_000)
+
+
+# The summary before saving
+
+
+def impact(operation: PostedOperation) -> dict[str, tuple[Any, ...]]:
+    """For each envelope the deposit, its bonus, the rule and its reason."""
+    bonuses = {
+        item.source_deposit_item_id: item.delta_halers
+        for item in operation.items
+        if item.type is ItemType.MATCHING
+    }
+    return {
+        item.envelope_id: (
+            item.delta_halers,
+            bonuses.get(item.item_id, 0),
+            item.matching_id,
+            item.matching_reason,
+        )
+        for item in operation.items
+        if item.type is ItemType.CHILD_DEPOSIT
+    }
+
+
+def test_dat_011_preview_equals_the_posting(bank: MatchedBank):
+    """One deposit after another through every outcome; each preview is what is then posted."""
+    lego, savings = bank.lego, bank.savings
+
+    def check(total: int, *parts: tuple[str, int]) -> MatchingReason | None:
+        """Return the reason of the first line."""
+        before = Operation.objects.count()
+        preview = bank.preview(total, *parts)
+        assert Operation.objects.count() == before
+        assert [each.old_balance_halers for each in preview] == [
+            balance(each.line.envelope_id) for each in preview
+        ]
+        posted = bank.deposit(total, *parts, confirmed=tuple(each.line for each in preview))
+        assert {
+            each.line.envelope_id: (
+                each.line.amount_halers,
+                each.line.bonus_halers,
+                each.outcome and each.outcome.matching_id,
+                each.outcome and each.outcome.reason,
+            )
+            for each in preview
+        } == impact(posted)
+        assert [each.new_balance_halers for each in preview] == [
+            balance(each.line.envelope_id) for each in preview
+        ]
+        return preview[0].outcome and preview[0].outcome.reason
+
+    assert check(100) is None
+    assert check(100_000, (lego, 30_000), (savings, 20_000), (lego, 10_000)) is None
+    rule = bank.add_rule(lego)
+    assert check(100_000, (lego, 9_999)) is MatchingReason.BELOW_MINIMUM
+    assert check(60_000, (lego, 60_000)) is MatchingReason.APPLIED
+    assert check(60_000, (lego, 50_000), (savings, 0)) is MatchingReason.CAPPED
+    assert state(rule) == (100_000, TerminationReason.EXHAUSTED)
+    assert check(60_000, (lego, 60_000)) is MatchingReason.INACTIVE
+    bank.add_rule(lego, MatchingTerms(1, expires_date=TODAY))
+    assert check(1, (lego, 1)) is MatchingReason.ZERO_NO_ITEM
+    bank.clock.advance(END_OF_TODAY - bank.clock.now_utc_ms())
+    assert check(100, (lego, 100)) is MatchingReason.EXPIRED
+    assert check(100, (lego, 100)) is MatchingReason.INACTIVE
+
+
+def test_opr_001_preview_shows_the_remainder_and_the_rule(bank: MatchedBank):
+    bank.add_rule(bank.lego)
+    lego, savings = bank.preview(100_000, (bank.lego, 30_000), (bank.savings, 20_000))
+    assert lego.rule is not None
+    assert lego.rule.terms == SAMPLE
+    assert lego.line == DepositLine(bank.lego, 30_000, bonus_halers=30_000)
+    assert savings.line == DepositLine(bank.savings, 70_000, remainder_halers=50_000)
+    assert (savings.rule, savings.outcome) == (None, None)
+
+
+def test_dat_011_preview_refuses_what_the_deposit_refuses(bank: MatchedBank):
+    other = bank.bank_service.create_profile(bank.token(FormKind.CREATE_PROFILE), "Jan")
+    old = bank.bank_service.create_envelope(
+        bank.token(FormKind.CREATE_ENVELOPE), bank.profile_id, EnvelopeSettings("Old")
+    )
+    bank.bank_service.archive_envelope(bank.token(FormKind.ARCHIVE_ENVELOPE), old, frozenset())
+    bank.ledger_service.bonus(bank.token(FormKind.BONUS), bank.lego, MAX_MONEY_HALERS - 199, "")
+    bank.add_rule(bank.lego, MatchingTerms(100))
+    before = Operation.objects.count()
+
+    refused: list[tuple[type[DomainError], int, list[tuple[str, int]]]] = [
+        (AllocationExceedsTotal, 100, [(bank.savings, 60), (bank.lego, 50)]),
+        (AmountOutOfRangeError, 0, []),
+        (AmountOutOfRangeError, 100, [(bank.lego, -1)]),
+        (EnvelopeOfAnotherProfile, 100, [(other.default_envelope_id, 100)]),
+        (EnvelopeArchived, 100, [(old, 100)]),
+        # Only together with its bonus.
+        (MoneyLimitExceeded, 100, [(bank.lego, 100)]),
+        (UnknownId, 100, [("unknown", 100)]),
+    ]
+    for error, total, parts in refused:
+        with pytest.raises(error):
+            bank.preview(total, *parts)
+        with pytest.raises(error):
+            bank.deposit(total, *parts, confirmed=())
+    with pytest.raises(TextLengthError):
+        bank.preview(100, note="x" * 10_000)
+    assert Operation.objects.count() == before

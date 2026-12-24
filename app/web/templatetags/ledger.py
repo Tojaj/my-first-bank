@@ -49,6 +49,23 @@ MATCHING_REASONS = {
     MatchingReason.APPLIED: _("The parent added %(bonus)s."),
 }
 
+# The same before the deposit is saved. `%(minimum)s` is the smallest deposit of the rule.
+PLANNED_MATCHING_REASONS = {
+    MatchingReason.INACTIVE: _("The parent adds nothing: matching has ended."),
+    MatchingReason.EXPIRED: _("The parent adds nothing: the last day of matching has passed."),
+    MatchingReason.BELOW_MINIMUM: _(
+        "The parent adds nothing: the smallest deposit for matching is %(minimum)s."
+    ),
+    MatchingReason.EXHAUSTED: _("The parent adds nothing: there is nothing left to add."),
+    MatchingReason.ZERO_NO_ITEM: _(
+        "The parent adds nothing: the bonus would be less than the smallest amount."
+    ),
+    MatchingReason.CAPPED: _(
+        "The parent adds %(bonus)s. That is all that is left to add, so it is then used up."
+    ),
+    MatchingReason.APPLIED: _("The parent adds %(bonus)s."),
+}
+
 
 @register.filter
 def item_type(value: ItemType) -> str:
@@ -64,6 +81,12 @@ def correction_category(value: CorrectionCategory) -> str:
 def matching_reason(value: MatchingReason, bonus_halers: int) -> str:
     """What the parent added to a deposit, or why nothing."""
     return str(MATCHING_REASONS[value]) % {"bonus": money(bonus_halers)}
+
+
+def planned_matching_reason(value: MatchingReason, bonus_halers: int, minimum_halers: int) -> str:
+    """What the parent will add to a deposit that is not saved yet, or why nothing."""
+    values = {"bonus": money(bonus_halers), "minimum": money(minimum_halers)}
+    return str(PLANNED_MATCHING_REASONS[value]) % values
 
 
 @register.filter

@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:52+0000\n"
+"POT-Creation-Date: 2026-12-24 13:03+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -254,6 +254,76 @@ msgstr ""
 "Platnost formuláře vypršela. Nic se neuložilo. Zkontrolujte shrnutí a "
 "potvrďte ho znovu."
 
+msgid "Whole deposit in Kč"
+msgstr "Celý vklad v Kč"
+
+msgid "Note (optional)"
+msgstr "Poznámka (nepovinná)"
+
+#, python-format
+msgid "%(name)s (archived)"
+msgstr "%(name)s (archivovaná)"
+
+#, python-format
+msgid "Envelope %(name)s: part in Kč"
+msgstr "Obálka %(name)s: část v Kč"
+
+msgid "This envelope also gets whatever is left of the deposit."
+msgstr "Do této obálky půjde i zbytek vkladu."
+
+#, python-format
+msgid "Enter a deposit (child: %(name)s)"
+msgstr "Zadat vklad (dítě: %(name)s)"
+
+msgid "Save the deposit"
+msgstr "Uložit vklad"
+
+msgid "Deposit saved."
+msgstr "Vklad je uložený."
+
+msgid ""
+"A deposit cannot be entered for an earlier day. If you forgot one, enter it "
+"today and explain it in the note."
+msgstr ""
+"Vklad nelze zadat zpětně. Pokud jste na nějaký zapomněli, zadejte ho dnes a "
+"vysvětlete to v poznámce."
+
+msgid "Whole deposit"
+msgstr "Celý vklad"
+
+msgid "Note"
+msgstr "Poznámka"
+
+#, python-format
+msgid "Envelope %(name)s"
+msgstr "Obálka %(name)s"
+
+msgid "Automatic rest to the default envelope"
+msgstr "Automatický zbytek do výchozí obálky"
+
+#, python-format
+msgid "%(name)s: matching"
+msgstr "%(name)s: přidá rodič"
+
+#, python-format
+msgid "Parent adds %(amount)s for every 1 Kč of the child"
+msgstr "Rodič přidá %(amount)s za každou 1 Kč dítěte"
+
+#, python-format
+msgid "%(name)s: rule"
+msgstr "%(name)s: pravidlo"
+
+#, python-format
+msgid "%(name)s: balance"
+msgstr "%(name)s: zůstatek"
+
+#, python-format
+msgid "Envelope %(name)s: before %(old)s, now %(new)s."
+msgstr "Obálka %(name)s: předtím %(old)s, teď %(new)s."
+
+msgid "What the parent adds changed meanwhile."
+msgstr "Mezitím se změnilo, kolik rodič přidá."
+
 msgid "Remove the tab, line break or other control character."
 msgstr "Odstraňte tabulátor, zalomení řádku nebo jiný řídicí znak."
 
@@ -331,10 +401,6 @@ msgstr "Obálka"
 
 msgid "Text in the note"
 msgstr "Text v poznámce"
-
-#, python-format
-msgid "%(name)s (archived)"
-msgstr "%(name)s (archivovaná)"
 
 msgid "Day of the interest"
 msgstr "Den připsání úroku"
@@ -622,6 +688,9 @@ msgstr "Celkový zůstatek: %(amount)s"
 
 msgid "History of all envelopes"
 msgstr "Historie všech obálek"
+
+msgid "Enter a deposit"
+msgstr "Zadat vklad"
 
 msgid "Add an envelope"
 msgstr "Přidat obálku"
@@ -996,10 +1065,6 @@ msgstr "jen tato obálka"
 msgid "same as the whole bank"
 msgstr "jako celá banka"
 
-#, python-format
-msgid "Parent adds %(amount)s for every 1 Kč of the child"
-msgstr "Rodič přidá %(amount)s za každou 1 Kč dítěte"
-
 msgid "Show"
 msgstr "Zobrazit"
 
@@ -1188,6 +1253,35 @@ msgstr "Rodič přidal %(bonus)s, víc už z částky na přidávání nezbýval
 #, python-format
 msgid "The parent added %(bonus)s."
 msgstr "Rodič přidal %(bonus)s."
+
+msgid "The parent adds nothing: matching has ended."
+msgstr "Rodič nepřidá nic: přidávání ke vkladům už skončilo."
+
+msgid "The parent adds nothing: the last day of matching has passed."
+msgstr "Rodič nepřidá nic: poslední den přidávání ke vkladům už uplynul."
+
+#, python-format
+msgid ""
+"The parent adds nothing: the smallest deposit for matching is %(minimum)s."
+msgstr "Rodič nepřidá nic: přidává až ke vkladu od %(minimum)s."
+
+msgid "The parent adds nothing: there is nothing left to add."
+msgstr "Rodič nepřidá nic: částka na přidávání už je vyčerpaná."
+
+msgid ""
+"The parent adds nothing: the bonus would be less than the smallest amount."
+msgstr "Rodič nepřidá nic: vyšlo by to na méně než haléř."
+
+#, python-format
+msgid ""
+"The parent adds %(bonus)s. That is all that is left to add, so it is then "
+"used up."
+msgstr ""
+"Rodič přidá %(bonus)s. Víc už z částky na přidávání nezbývá, tím se vyčerpá."
+
+#, python-format
+msgid "The parent adds %(bonus)s."
+msgstr "Rodič přidá %(bonus)s."
 
 #, python-format
 msgid "Chart: growth from %(first)s to %(last)s."
