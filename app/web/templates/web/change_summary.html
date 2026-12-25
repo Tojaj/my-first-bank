@@ -1,24 +1,39 @@
 {% extends "web/base.html" %}
-{% load i18n parts %}
+
+{% load bank i18n parts %}
 {# What the parent confirms before a change is saved, see web/changes.py. #}
 {% block title %}{{ page.title }}{% endblock %}
+{% block look %} {{ page.look }}{% endblock %}
 {% block heading %}{{ page.title }}{% endblock %}
 {% block head %}{% endblock %}
 {% block content %}
 {% if warning %}{% warning %}{{ warning }}{% endwarning %}{% endif %}
 <p>{% translate "Nothing is saved yet. Check the summary." %}</p>
-<dl>
-  {% for name, value in review.facts %}<dt>{{ name }}</dt><dd>{{ value }}</dd>
+{% if review.parts %}
+<div class="hero-box"><p>{% translate "Whole deposit" %}</p><p class="amount hero {{ review.total_halers|amount_size }}">{{ review.total_halers|big_money }}</p></div>
+<div class="cards">
+{% for part in review.parts %}<section class="card {{ part.look }}">
+  <div class="card-head"><h2>{{ part.name }}</h2><span><span class="amount card-size">{{ part.amount_halers|big_signed_money }}</span></span></div>
+  {% if part.rest %}<p class="change">{{ part.rest }}</p>{% endif %}
+  {% for text in part.matching %}<p class="note">{% icon "bonus" %}<span>{{ text }}</span></p>{% endfor %}
+  <p class="change">{% translate "Balance" %}: {{ part.old_balance_halers|money }} → <strong>{{ part.new_balance_halers|money }}</strong></p>
+</section>
+{% endfor %}</div>
+{% endif %}
+{% if review.facts or review.notes %}<section class="sheet stack">
+{% if review.facts %}<dl class="review">
+  {% for name, value in review.facts %}<div><dt>{{ name }}</dt><dd>{{ value }}</dd></div>
   {% endfor %}
-</dl>
+</dl>{% endif %}
 {% for text in review.notes %}<p>{{ text }}</p>
-{% endfor %}{% for text in review.warnings %}{% warning %}{{ text }}{% endwarning %}{% endfor %}
+{% endfor %}</section>{% endif %}
+{% for text in review.warnings %}{% warning "warn" %}{{ text }}{% endwarning %}{% endfor %}
 <form method="post">
   {% csrf_token %}
   <input type="hidden" name="token" value="{{ token }}">
   {% for field in form %}{{ field.as_hidden }}{% endfor %}
-  {% buttons %}<button type="submit" name="action" value="confirm">{{ page.button }}</button>
-  {% if form.visible_fields %}<button type="submit" name="action" value="edit">{% translate "Go back and edit" %}</button>{% endif %}{% endbuttons %}
+  {% buttons %}<button type="submit" name="action" value="confirm" class="btn primary big">{% icon page.icon %}{{ page.button }}</button>
+  {% if form.visible_fields %}<button type="submit" name="action" value="edit" class="btn secondary">{% translate "Go back and edit" %}</button>{% endif %}{% endbuttons %}
 </form>
-<p class="links"><a href="{{ page.back }}">{% translate "Back without saving" %}</a></p>
+<a href="{{ page.back }}" class="back">{% icon "back" %}{% translate "Back without saving" %}</a>
 {% endblock %}

@@ -63,7 +63,7 @@ def anna(parent: Client, bank: Bank) -> Family:
 
 
 def facts(page: str) -> str:
-    return words(page.split("<dl>")[1].split("</dl>")[0])
+    return words(page.split('<dl class="review">')[1].split("</dl>")[0])
 
 
 # The envelope page
@@ -71,8 +71,9 @@ def facts(page: str) -> str:
 
 def test_section_7_1_buttons_of_an_envelope(anna: Family):
     page = main(anna.browser.get(f"/envelopes/{anna.lego}"))
-    direct, more = page.split("<details>")
-    more = more.split("</details>")[0]
+    direct, more = page.split('<div class="menu" id="more" popover>')
+    assert '<button type="button" popovertarget="more">More</button>' in direct
+    more = more.split("</div>")[0]
     for kind in ("withdrawal", "transfer"):
         assert f'href="{anna.address(kind)}"' in direct
     for kind in ("bonus", "correction", "edit"):
@@ -239,13 +240,25 @@ def test_dat_003_correction_of_each_category(
 
 def test_dat_003_nothing_is_preset(anna: Family):
     page = main(anna.browser.get(anna.address("correction")))
-    assert re.findall(r'value="([^"]*)" selected', page) == ["", ""]
+    assert re.findall(r'<input type="radio" name="direction" value="(\w+)"', page) == [
+        "add",
+        "take",
+    ]
+    assert "checked" not in page
+    assert re.findall(r'value="([^"]*)" selected', page) == [""]
     assert "already added are not calculated again" in words(page)
     page = anna.summary("correction", direction="", category="")
     assert page.count("This field is empty.") == 2
     for name in ("direction", "category"):
         fields = {**anna.entries("correction"), name: "x", "action": "review"}
         assert anna.browser.post(anna.address("correction"), fields).status_code == 400
+
+
+def test_section_7_7_error_of_the_direction_is_linked_to_its_choices(anna: Family):
+    page = anna.summary("correction", direction="")
+    [ids] = re.findall(r'<fieldset [^>]*aria-describedby="([^"]*)"', page)
+    texts = [re.findall(rf'id="{each}"[^>]*>(.*?)</', page, re.S) for each in ids.split()]
+    assert "This field is empty." in words(str(texts))
 
 
 def test_fr_3_2_five_thousand_instead_of_five_hundred(anna: Family):
@@ -389,7 +402,8 @@ def test_section_6_4_typed_values_survive_unlocking(anna: Family):
     page = main(anna.browser.get(url))
     assert ENTRIES_KEPT in page
     assert (inputs(page)["amount"], inputs(page)["note"]) == ("sto", "Oprava")
-    assert re.findall(r'value="(\w+)" selected', page) == ["take", "none"]
+    assert re.findall(r'value="(\w+)"[^>]* checked', page) == ["take"]
+    assert re.findall(r'value="(\w+)" selected', page) == ["none"]
 
 
 def test_section_5_8_in_czech(anna: Family, czech: None):

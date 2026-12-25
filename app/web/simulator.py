@@ -13,6 +13,7 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.formats import number_format
+from django.utils.html import format_html
 from django.utils.translation import gettext, ngettext
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_safe
@@ -33,6 +34,7 @@ from domain.simulator import (
 )
 from mfb import services
 from web.decorators import settles_due_interest
+from web.looks import look_of
 from web.rates import RATE_LABELS, WEEKS_PER_YEAR
 from web.templatetags.bank import money, rate
 
@@ -169,7 +171,7 @@ def envelope_simulator(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         raise Http404 from None
     bank = _bank_settings()
     envelope = found.envelope
-    context = {"bank": bank, "page": found, "envelope": envelope}
+    context = {"bank": bank, "page": found, "envelope": envelope, "look": look_of(found)}
     if envelope.archived or found.child_archived:
         return render(request, "web/simulator.html", context)
     goal = envelope.goal_halers
@@ -223,29 +225,35 @@ def _sentence(
     result: Reached | Unreachable | NotWithinHorizon | LimitReached | BalanceAfter,
     weeks: int = 0,
 ) -> str:
-    """The answer in words; `weeks` is the number that `BalanceAfter` was asked for."""
+    """The answer in words; `weeks` is the number that `BalanceAfter` was asked for.
+
+    The part that answers the question is in `<strong>`.
+    """
     match result:
         case Reached(weeks=0):
-            return gettext("You already have enough.")
+            return format_html("<strong>{}</strong>", gettext("You already have enough."))
         case Reached() if result.weeks < WEEKS_PER_YEAR:
             text = ngettext(
-                "You will have it in %(weeks)s week, with %(amount)s.",
-                "You will have it in %(weeks)s weeks, with %(amount)s.",
+                "You will have it <strong>in {weeks} week</strong>, with {amount}.",
+                "You will have it <strong>in {weeks} weeks</strong>, with {amount}.",
                 result.weeks,
             )
-            return text % {"weeks": result.weeks, "amount": money(result.balance_halers)}
+            return format_html(text, weeks=result.weeks, amount=money(result.balance_halers))
         case Reached():
             years = Decimal(result.weeks) / WEEKS_PER_YEAR
             text = ngettext(
-                "You will have it in %(weeks)s week (about %(years)s years), with %(amount)s.",
-                "You will have it in %(weeks)s weeks (about %(years)s years), with %(amount)s.",
+                "You will have it <strong>in {weeks} week</strong> (about {years} years), "
+                "with {amount}.",
+                "You will have it <strong>in {weeks} weeks</strong> (about {years} years), "
+                "with {amount}.",
                 result.weeks,
             )
-            return text % {
-                "weeks": _whole(result.weeks),
-                "years": number_format(years.quantize(Decimal("0.1"), ROUND_HALF_UP), 1),
-                "amount": money(result.balance_halers),
-            }
+            return format_html(
+                text,
+                weeks=_whole(result.weeks),
+                years=number_format(years.quantize(Decimal("0.1"), ROUND_HALF_UP), 1),
+                amount=money(result.balance_halers),
+            )
         case Unreachable():
             return gettext(
                 "Without deposits and interest the money will not grow, so this amount cannot "
@@ -253,29 +261,32 @@ def _sentence(
             )
         case NotWithinHorizon():
             text = gettext(
-                "Not even in %(weeks)s weeks (100 years). By then you would have %(amount)s."
+                "Not even in {weeks} weeks (100 years). By then you would have "
+                "<strong>{amount}</strong>."
             )
-            return text % {
-                "weeks": _whole(MAX_SIMULATED_WEEKS),
-                "amount": money(result.balance_halers),
-            }
+            return format_html(
+                text,
+                weeks=_whole(MAX_SIMULATED_WEEKS),
+                amount=money(result.balance_halers),
+            )
         case LimitReached():
             text = gettext(
-                "In week %(week)s the amount would be higher than the app can count "
-                "(%(maximum)s). A week before you would have %(amount)s."
+                "In week {week} the amount would be higher than the app can count "
+                "({maximum}). A week before you would have <strong>{amount}</strong>."
             )
-            return text % {
-                "week": _whole(result.week),
-                "maximum": money(MAX_MONEY_HALERS),
-                "amount": money(result.last_balance_halers),
-            }
+            return format_html(
+                text,
+                week=_whole(result.week),
+                maximum=money(MAX_MONEY_HALERS),
+                amount=money(result.last_balance_halers),
+            )
         case BalanceAfter():
             text = ngettext(
-                "After %(weeks)s week you will have %(amount)s.",
-                "After %(weeks)s weeks you will have %(amount)s.",
+                "After {weeks} week you will have <strong>{amount}</strong>.",
+                "After {weeks} weeks you will have <strong>{amount}</strong>.",
                 weeks,
             )
-            return text % {"weeks": _whole(weeks), "amount": money(result.balance_halers)}
+            return format_html(text, weeks=_whole(weeks), amount=money(result.balance_halers))
 
 
 def _whole(number: int) -> str:

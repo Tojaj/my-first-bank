@@ -98,6 +98,7 @@ from web.forms import (
     envelope_settings,
     envelope_values,
 )
+from web.looks import look_of
 from web.rates import (
     EXAMPLE_HALERS,
     PERIOD_LABELS,
@@ -106,7 +107,7 @@ from web.rates import (
     year_table,
     year_text,
 )
-from web.templatetags.bank import crowns, local_time, money, rate_per
+from web.templatetags.bank import crowns, local_time, money, old_and_new, rate_per
 
 # For the pages about signing in, which show no data of the bank; also with a session.
 _NO_BANNER = {"bank_state": None}
@@ -162,6 +163,7 @@ def envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         "bank": bank,
         "page": found,
         "envelope": found.envelope,
+        "look": look_of(found),
         "new_interest": services.overview.new_interest(found.child_id),
     }
     return render(request, "web/envelope.html", context)
@@ -328,6 +330,7 @@ def bank_setup(request: HttpRequest) -> HttpResponse:
         done=gettext("The bank is set up. Now add the first child."),
         back=reverse("bank-setup"),
         note=note,
+        note_first=True,
         changed=changed,
     )
     initial = {}
@@ -459,6 +462,7 @@ def edit_envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         button=gettext("Save the envelope"),
         done=gettext("The envelope was changed."),
         back=url,
+        look=look_of(found),
         changed=changed,
     )
     stored = EnvelopeSettings(found.envelope.name, found.description, found.envelope.goal_halers)
@@ -530,7 +534,7 @@ def change_schedule(request: HttpRequest) -> HttpResponse:
             facts=[
                 (
                     gettext("Interest is added"),
-                    f"{_schedule_text(old)} → {_schedule_text(new)}",
+                    old_and_new(_schedule_text(old), _schedule_text(new)),
                 ),
                 (gettext("Next interest until now"), _instant_text(planned, old.zone_id)),
                 (gettext("Next interest after the change"), _instant_text(upcoming, new.zone_id)),

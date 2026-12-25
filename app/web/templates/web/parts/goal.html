@@ -1,0 +1,9 @@
+{# The bar on the page of an envelope, with the percent in a bubble that stays above it. #}
+{% load bank i18n parts %}
+{% with percent=envelope.balance_halers|percent_of:envelope.goal_halers %}
+<div class="goal">
+  <svg class="bubble" aria-hidden="true"><svg x="{{ percent|between:"4 96" }}%" overflow="visible"><path d="M-7 25h14l-7 9z"/></svg><svg x="{{ percent|between:"10 90" }}%" overflow="visible">{% if percent > 999 %}<rect x="-3em" width="6em" height="1.75em" rx=".875em"/>{% else %}<rect x="-2em" width="4em" height="1.75em" rx=".875em"/>{% endif %}<text y="1.22em">{{ percent }}&nbsp;%</text></svg></svg>
+  {% include "web/parts/goal_bar.html" %}
+  <p class="ends">{% if percent >= 100 %}<strong class="done">{% icon "check" %}{% translate "The goal is reached." %}</strong>{% else %}<span>{% blocktranslate with amount=envelope.goal_halers|minus:envelope.balance_halers|money %}Missing <strong>{{ amount }}</strong>{% endblocktranslate %}</span>{% endif %}<span>{% blocktranslate with goal=envelope.goal_halers|money %}Goal: {{ goal }}{% endblocktranslate %}</span></p>
+</div>
+{% endwith %}

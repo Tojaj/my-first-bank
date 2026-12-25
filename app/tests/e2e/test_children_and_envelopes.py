@@ -39,7 +39,7 @@ def test_us_1_1_add_a_child(parent: Client):
     assert response["Location"] == child_url("Anna Marie")
     page = main(parent.get(response["Location"]))
     assert "The child was added." in page
-    assert "Total balance: 0 Kč" in words(page)
+    assert "Anna Marie 0 Kč Total balance" in words(page)
 
 
 def test_section_7_8_first_child(

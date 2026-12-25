@@ -1,48 +1,46 @@
 {% extends "web/base.html" %}
+
 {% load bank captions i18n parts %}
 {% block title %}{{ envelope.name }} – {{ page.child_name }}{% endblock %}
-{% block heading %}{{ envelope.name }}{% endblock %}
+{% block look %} detail {{ look }}{% endblock %}
+{% block back %}<a href="{% url 'child' page.child_id %}" class="back">{% icon "back" %}{% blocktranslate with name=page.child_name %}All envelopes: {{ name }}{% endblocktranslate %}</a>{% endblock %}
+{% block top %}<div class="hero-box"><h1>{{ envelope.name }}</h1><p class="amount hero {{ envelope.balance_halers|amount_size }}"><span class="sr">{% translate "Balance" %}: </span>{{ envelope.balance_halers|big_money }}</p>
+<p class="inside">{% icon "interest" %}{% blocktranslate with interest=page.metrics.interest|money %}Of that, interest: {{ interest }}{% endblocktranslate %}</p>
+{% if page.description %}<p class="about">{{ page.description|with_links }}</p>{% endif %}
+{% if envelope.goal_halers and not envelope.archived and not page.child_archived %}{% include "web/parts/goal.html" %}{% endif %}</div>{% endblock %}
 {% block content %}
-{% if page.child_archived %}{% message %}{% translate "This child is archived." %}{% endmessage %}{% endif %}
-{% if envelope.archived %}{% message %}{% translate "This envelope is archived." %}{% endmessage %}{% endif %}
-{% if page.description %}<p>{{ page.description|with_links }}</p>{% endif %}
-<p>{% blocktranslate with balance=envelope.balance_halers|money interest=page.metrics.interest|money %}Balance: {{ balance }}. Of that, interest: {{ interest }}.{% endblocktranslate %}</p>
-{% include "web/parts/envelope_facts.html" %}
-{% with rule=envelope.active_rule %}
-{% if rule %}
-{% include "web/parts/active_rule.html" %}
-{% elif not envelope.archived and not page.child_archived %}
-<p>{% translate "The parent adds nothing to deposits now." %}</p>
-{% endif %}
-{% endwith %}
+{% if page.child_archived %}{% message "archived" %}{% translate "This child is archived." %}{% endmessage %}{% endif %}
+{% if envelope.archived %}{% message "archived" %}{% translate "This envelope is archived." %}{% endmessage %}{% endif %}
 {% if can_change_bank and not envelope.archived and not page.child_archived %}{# Buttons for changes: only if the bank can be changed, otherwise not even disabled. #}
-<ul class="links">
-  <li><a href="{% url 'deposit' page.child_id %}?envelope={{ envelope.id }}">{% translate "Enter a deposit" %}</a></li>
-  <li><a href="{% url 'withdrawal' envelope.id %}">{% translate "Withdraw money" %}</a></li>
-  <li><a href="{% url 'transfer' envelope.id %}">{% translate "Transfer money" %}</a></li>
-</ul>
-<details>
-  <summary>{% translate "More" %}</summary>
-  <ul class="links">
-    <li><a href="{% url 'bonus' envelope.id %}">{% translate "Add a bonus" %}</a></li>
-    <li><a href="{% url 'correction' envelope.id %}">{% translate "Correct the balance" %}</a></li>
-    <li><a href="{% url 'matching' envelope.id %}">{% translate "What the parent adds to deposits" %}</a></li>
-    <li><a href="{% url 'edit-envelope' envelope.id %}">{% translate "Edit the envelope" %}</a></li>
-    <li><a href="{% url 'envelope-rate' envelope.id %}">{% translate "Change the interest" %}</a></li>
-    {% if not envelope.is_default %}<li><a href="{% url 'archive-envelope' envelope.id %}">{% translate "Archive the envelope" %}</a></li>{% endif %}
+<div class="acts">
+  <a href="{% url 'deposit' page.child_id %}?envelope={{ envelope.id }}" class="act primary"><span class="disc">{% icon "deposit" %}</span>{% translate "Enter a deposit" %}</a>
+  <a href="{% url 'withdrawal' envelope.id %}" class="act"><span class="disc">{% icon "withdraw" %}</span>{% translate "Withdraw money" %}</a>
+  <a href="{% url 'transfer' envelope.id %}" class="act"><span class="disc">{% icon "transfer" %}</span>{% translate "Transfer money" %}</a>
+  <button type="button" class="act" popovertarget="more"><span class="disc">{% icon "more" %}</span>{% translate "More" %}</button>
+</div>
+{# Slides over the bottom of the page without a script. An old browser shows it always open. #}
+<div class="menu" id="more" popover>
+  <ul class="menu-list">
+    <li><a href="{% url 'bonus' envelope.id %}">{% icon "add" %}<span>{% translate "Add a bonus" %}</span></a></li>
+    <li><a href="{% url 'correction' envelope.id %}">{% icon "correction" %}<span>{% translate "Correct the balance" %}</span></a></li>
+    <li><a href="{% url 'matching' envelope.id %}">{% icon "bonus" %}<span>{% translate "What the parent adds to deposits" %}</span></a></li>
+    <li><a href="{% url 'edit-envelope' envelope.id %}">{% icon "settings" %}<span>{% translate "Edit the envelope" %}</span></a></li>
+    <li><a href="{% url 'envelope-rate' envelope.id %}">{% icon "interest" %}<span>{% translate "Change the interest" %}</span></a></li>
+    {% if not envelope.is_default %}<li><a href="{% url 'archive-envelope' envelope.id %}">{% icon "archive" %}<span>{% translate "Archive the envelope" %}</span></a></li>{% endif %}
   </ul>
-</details>
+  <button type="button" class="btn secondary" popovertarget="more" popovertargetaction="hide">{% translate "Close" %}</button>
+</div>
 {% elif can_change_bank and envelope.archived %}
-<p class="links"><a href="{% url 'restore-envelope' envelope.id %}">{% translate "Restore the envelope" %}</a></p>
+<a href="{% url 'restore-envelope' envelope.id %}" class="btn secondary">{% icon "restore" %}{% translate "Restore the envelope" %}</a>
 {% endif %}
-<h2>{% translate "Where the money came from" %}</h2>
-{% include "web/parts/metrics.html" with metrics=page.metrics with_transfers=True %}
 {% if not envelope.archived and not page.child_archived %}
-<p class="links"><a href="{% url 'envelope-simulator' envelope.id %}">{% translate "In how many weeks will I reach my goal?" %}</a></p>
+{% translate "In how many weeks will I reach my goal?" as text %}{% url 'envelope-simulator' envelope.id as url %}{% include "web/parts/link.html" with name="simulator" %}
+{% include "web/parts/metrics.html" with metrics=page.metrics with_transfers=True with_ring=True %}
+{% include "web/parts/facts.html" %}
+{% else %}
+{% include "web/parts/metrics.html" with metrics=page.metrics with_transfers=True %}
 {% endif %}
 {% if page.ended_rules %}{% include "web/parts/ended_rules.html" with rules=page.ended_rules %}{% endif %}
 {% if chart %}{% include "web/parts/balance_chart.html" %}{% endif %}
-<h2>{% translate "History" %}</h2>
-{% include "web/parts/history_section.html" %}
-<p class="links"><a href="{% url 'child' page.child_id %}">{% blocktranslate with name=page.child_name %}All envelopes: {{ name }}{% endblocktranslate %}</a></p>
+{% include "web/parts/history_section.html" with with_heading=True %}
 {% endblock %}

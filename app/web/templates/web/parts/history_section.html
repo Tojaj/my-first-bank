@@ -1,4 +1,6 @@
-{# HTMX replaces what is inside when a filter or a link is used; without it the page reloads. #}
+{# HTMX replaces what is inside the div when a filter or a link is used; without it the page reloads. #}
+{% load i18n %}
+<section class="sheet">{% if with_heading %}<h2>{% translate "History" %}</h2>{% endif %}
 <div id="history" hx-boost="true" hx-target="#history">
 {% include "web/parts/history.html" %}
-</div>
+</div></section>

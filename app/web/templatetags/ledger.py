@@ -27,6 +27,22 @@ ITEM_TYPES = {
     ItemType.CORRECTION: _("Correction"),
 }
 
+_ITEM_ICONS = {
+    ItemType.CHILD_DEPOSIT: "deposit",
+    ItemType.PARENT_BONUS: "bonus",
+    ItemType.MATCHING: "bonus",
+    ItemType.INTEREST: "interest",
+    ItemType.WITHDRAWAL: "withdraw",
+    ItemType.TRANSFER: "transfer",
+    ItemType.CORRECTION: "correction",
+}
+_ITEM_LOOKS = {
+    ItemType.CHILD_DEPOSIT: "own",
+    ItemType.PARENT_BONUS: "bonus",
+    ItemType.MATCHING: "bonus",
+    ItemType.INTEREST: "interest",
+}
+
 # The total that a correction changes, with the names that the totals have on the pages.
 CORRECTION_CATEGORIES = {
     CorrectionCategory.OWN_DEPOSITS: _("Own deposits"),
@@ -81,6 +97,18 @@ TERMINATION_REASONS = {
 @register.filter
 def item_type(value: ItemType) -> str:
     return str(ITEM_TYPES[value])
+
+
+@register.filter
+def item_icon(value: ItemType) -> str:
+    """The icon beside the name of the type, for the tag `icon`."""
+    return _ITEM_ICONS[value]
+
+
+@register.filter
+def item_look(value: ItemType) -> str:
+    """The color of a source of money; the other types have none."""
+    return _ITEM_LOOKS.get(value, "")
 
 
 @register.filter

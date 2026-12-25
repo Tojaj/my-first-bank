@@ -1,8 +1,10 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load i18n parts %}
 {% block title %}{% translate "Page not found" %}{% endblock %}
 {% block heading %}{% translate "Page not found" %}{% endblock %}
+{% block main_class %} class="oops"{% endblock %}
+{% block back %}<span class="dot big">{% icon "search" %}</span>{% endblock %}
 {% block content %}
 <p>{% translate "This page does not exist. The link may be old, or the address has a typing error." %}</p>
-<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+<a href="{% url 'home' %}" class="btn primary big">{% translate "Back to the home page" %}</a>
 {% endblock %}

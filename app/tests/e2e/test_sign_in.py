@@ -213,7 +213,8 @@ def test_section_6_2_database_has_no_usable_session(client: Client, sign_in: Sig
 def test_section_6_6_wrong_name_and_wrong_password_look_the_same(sign_in: SignIn):
     responses = [sign_in(WRONG), sign_in(name="adam"), sign_in(name="x" * 500)]
     messages = [
-        re.findall(r'<p class="warning" role="alert">.*?</p>', r.text, re.S) for r in responses
+        re.findall(r'<div class="banner error" role="alert">.*?</div>', r.text, re.S)
+        for r in responses
     ]
     assert messages[0]
     assert messages[0] == messages[1] == messages[2]

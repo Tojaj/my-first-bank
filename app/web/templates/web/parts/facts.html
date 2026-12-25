@@ -1,0 +1,9 @@
+{# What helps the envelope to grow: whose rate it has, and what the parent adds. #}
+{% load bank i18n parts %}
+<section class="sheet stack"><h2>{% translate "What helps the envelope" %}</h2>
+<ul class="facts">
+  <li><span class="dot interest">{% icon "interest" %}</span><span><strong>{% blocktranslate with rate=envelope.rate_units|rate_per:bank.rate_period %}Interest: {{ rate }}{% endblocktranslate %}</strong> <span>{% if envelope.has_own_rate %}{% translate "Only this envelope" %}{% else %}{% translate "Same as the whole bank" %}{% endif %}</span></span></li>
+  {% if envelope.active_rule %}<li><span class="dot bonus">{% icon "bonus" %}</span><span><strong>{% translate "Bonus from the parent" %}</strong> <span>{% blocktranslate with amount=envelope.active_rule.terms.coefficient_hundredths|money %}Parent adds {{ amount }} for every 1 Kč of the child{% endblocktranslate %}</span></span></li>{% endif %}
+</ul>
+{% if envelope.active_rule %}{% include "web/parts/active_rule.html" with rule=envelope.active_rule %}{% else %}<p class="help">{% translate "The parent adds nothing to deposits now." %}</p>{% endif %}
+</section>

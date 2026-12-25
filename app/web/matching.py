@@ -45,7 +45,8 @@ from web.changes import (
     confirmed_form,
     rehearsal,
 )
-from web.templatetags.bank import day, local_time, money
+from web.looks import look_of
+from web.templatetags.bank import day, local_time, money, old_and_new
 from web.templatetags.ledger import ends_otherwise
 
 # The deposit of the example: 100 Kč.
@@ -215,6 +216,7 @@ def matching(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
                 return redirect("home")
             context = {
                 "title": _title(found),
+                "look": look_of(found),
                 "note": _only_deposits(),
                 "envelope": envelope,
                 "rule": envelope.active_rule,
@@ -241,6 +243,7 @@ def matching(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         button=gettext("Save the rule"),
         done=gettext("The rule was saved."),
         back=url,
+        look=look_of(found),
         note=_only_deposits(),
     )
     # The same amount as the child.
@@ -310,6 +313,7 @@ def edit_rule(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         button=gettext("Save the rule"),
         done=gettext("The rule was saved."),
         back=url,
+        look=look_of(found),
         note=_only_deposits(),
         changed=changed,
     )
@@ -358,6 +362,7 @@ def end_rule(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         button=gettext("End the rule"),
         done=gettext("The rule was ended."),
         back=url,
+        look=look_of(found),
     )
     return confirmed_form(request, page, initial=initial, review=review, save=save)
 
@@ -413,7 +418,7 @@ def _facts(terms: MatchingTerms) -> list[tuple[str, str]]:
 def _changed_facts(old: MatchingTerms, new: MatchingTerms) -> list[tuple[str, str]]:
     same = gettext("%(value)s (no change)")
     return [
-        (name, same % {"value": before} if before == after else f"{before} → {after}")
+        (name, same % {"value": before} if before == after else old_and_new(before, after))
         for (name, before), (_name, after) in zip(_facts(old), _facts(new), strict=True)
     ]
 

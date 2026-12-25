@@ -162,8 +162,8 @@ def test_opr_001_remainder_goes_to_the_default_envelope(anna: Anna):
     page = anna.review("1 000", savings="200", lego="300")
     text = words(page)
     assert "Whole deposit 1,000 Kč" in text
-    assert "Envelope Reserve 700 Kč Automatic rest to the default envelope 500 Kč" in text
-    assert "Envelope Lego 300 Kč" in text
+    assert "Reserve +700 Kč Automatic rest to the default envelope: 500 Kč" in text
+    assert "Lego +300 Kč" in text
     assert "Bike" not in text
     assert anna.balances() == (0, 0, 0)
     assert "Deposit saved." in anna.saved(inputs(page))
@@ -183,7 +183,7 @@ def test_opr_002_too_much_is_refused(anna: Anna):
 def test_opr_003_zero_and_empty_parts(anna: Anna):
     page = anna.review("10", savings="", lego="0", bike=" ")
     text = words(page)
-    assert "Envelope Savings 10 Kč Automatic rest to the default envelope 10 Kč" in text
+    assert "Savings +10 Kč Automatic rest to the default envelope: 10 Kč" in text
     assert "Lego" not in text
     anna.saved(inputs(page))
     assert anna.balances() == (1_000, 0, 0)
@@ -216,17 +216,16 @@ def test_section_7_9_summary(anna: Anna, budget: int | None, bonus: int, outcome
     anna.bank.bonus(anna.savings, 100_000)
     anna.add_rule(anna.bike, min_deposit_halers=10_000, budget_halers=budget)
     page = anna.review("1000,00", " Od  babičky ", lego="300", bike="200")
-    assert words(page.split("<dl>")[1].split("</dl>")[0]) == (
+    assert words(page.split("Check the summary.")[1].split("<form")[0]) == (
         "Whole deposit 1,000 Kč "
-        "Envelope Savings 500 Kč "
-        "Automatic rest to the default envelope 500 Kč "
-        "Savings: balance 1,000 Kč → 1,500 Kč "
-        "Envelope Bike 200 Kč "
-        f"Bike: matching {outcome} "
-        "Bike: rule Parent adds 1 Kč for every 1 Kč of the child "
-        f"Bike: balance 0 Kč → {200 + bonus} Kč "
-        "Envelope Lego 300 Kč "
-        "Lego: balance 0 Kč → 300 Kč "
+        "Savings +500 Kč "
+        "Automatic rest to the default envelope: 500 Kč "
+        "Balance: 1,000 Kč → 1,500 Kč "
+        f"Bike +200 Kč {outcome} "
+        "Parent adds 1 Kč for every 1 Kč of the child "
+        f"Balance: 0 Kč → {200 + bonus} Kč "
+        "Lego +300 Kč "
+        "Balance: 0 Kč → 300 Kč "
         "Note Od babičky"
     )
     text = anna.saved({name: html.unescape(value) for name, value in inputs(page).items()})
@@ -273,7 +272,7 @@ def test_section_5_5_summary_in_czech(anna: Anna, czech: None):
     page = anna.review("1 000,50", lego="200")
     text = words(page)
     assert "Celý vklad 1 000,50 Kč" in text
-    assert "Automatický zbytek do výchozí obálky 800,50 Kč" in text
+    assert "Automatický zbytek do výchozí obálky: 800,50 Kč" in text
     assert "Rodič přidá 1 Kč za každou 1 Kč dítěte" in text
     assert "Rodič přidá 120 Kč." in text
     assert "Vklad je uložený. Rodič přidal 120 Kč." in anna.saved(inputs(page))
@@ -292,7 +291,7 @@ def test_dat_011_budget_used_by_the_other_parent(anna: Anna):
         "What the parent adds changed meanwhile. Envelope Lego: before 200 Kč, now 150 Kč. "
         "Nothing was saved. Check it and confirm again." in text
     )
-    assert "Lego: balance 200 Kč → 550 Kč" in text
+    assert "Balance: 200 Kč → 550 Kč" in text
     assert balance(anna.lego) == 20_000
     again = inputs(page)
     assert again["token"] != first["token"]
@@ -344,7 +343,7 @@ def test_dat_011_renamed_envelope_needs_no_new_confirmation(anna: Anna):
 def test_tim_002_summary_counts_interest_that_is_due(anna: Anna):
     anna.bank.bonus(anna.savings, 100_000)
     anna.later(NEXT_CYCLE)
-    assert "Savings: balance 1,010 Kč → 1,020 Kč" in words(anna.review("10"))
+    assert "Balance: 1,010 Kč → 1,020 Kč" in words(anna.review("10"))
 
 
 def test_tim_018_double_click_posts_once(anna: Anna):
@@ -367,7 +366,7 @@ def test_dat_015_limit(anna: Anna):
     assert "it would exceed the limit 99,999,999.99 Kč" in words(page)
     assert f'id="id_part_{anna.lego}_error"' in page
     assert 'value="review"' in page
-    assert "Lego: balance" in words(anna.review("9,99", lego="9,99"))
+    assert "Lego +9.99 Kč The parent adds 9.99 Kč." in words(anna.review("9,99", lego="9,99"))
     assert "The amount must be from 0.01 Kč to" in words(anna.review("100000000"))
 
 
@@ -385,9 +384,7 @@ def test_opr_024_archived_envelope_is_not_offered(anna: Anna):
     assert inputs(page)[f"part_{anna.lego}"] == "10"
     assert anna.balances() == (0, 0, 0)
     # A new summary without it, and a confirmation in which it was empty.
-    assert "Envelope Savings 10 Kč" in words(
-        anna.send({**inputs(page), f"part_{anna.lego}": ""}, "review")
-    )
+    assert "Savings +10 Kč" in words(anna.send({**inputs(page), f"part_{anna.lego}": ""}, "review"))
     anna.saved(unused)
     assert anna.balances() == (1_000, 0, 2_000)
 

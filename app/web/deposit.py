@@ -27,11 +27,13 @@ from web.changes import (
     HundredthsField,
     NoteField,
     Review,
+    ReviewPart,
     Saved,
     change_form,
     confirmed_form,
     refusal_text,
 )
+from web.looks import ARCHIVED, looks_of
 from web.templatetags.bank import money
 from web.templatetags.ledger import matching_reason, planned_matching_reason
 
@@ -85,6 +87,7 @@ class DepositForm(ChangeForm):
         *,
         initial: dict[str, Any] | None = None,
         envelopes: Sequence[EnvelopeRow],
+        looks: Mapping[str, str],
     ) -> None:
         super().__init__(data, initial=initial)
         typed: Mapping[str, Any] = data if data is not None else initial or {}
@@ -94,7 +97,7 @@ class DepositForm(ChangeForm):
         for row in envelopes:
             name = _PART + row.id
             if (can_split and not row.archived) or typed.get(name) not in (None, ""):
-                parts[name] = _part_field(row)
+                parts[name] = _part_field(row, looks.get(row.id, ARCHIVED))
         known = {_PART + row.id for row in envelopes}
         if data is not None and any(name.startswith(_PART) and name not in known for name in data):
             raise BadRequest
@@ -121,9 +124,18 @@ class DepositForm(ChangeForm):
         super().refuse(error, kind)
 
 
-def _part_field(row: EnvelopeRow) -> HundredthsField:
+class _PartField(HundredthsField):
+    """`look` is the color of the envelope, read by parts/field.html."""
+
+    def __init__(self, *, look: str, **options: Any) -> None:
+        super().__init__(**options)
+        self.look = look
+
+
+def _part_field(row: EnvelopeRow, look: str) -> _PartField:
     name = gettext("%(name)s (archived)") % {"name": row.name} if row.archived else row.name
-    return HundredthsField(
+    return _PartField(
+        look=look,
         label=gettext("Envelope %(name)s: part in Kč") % {"name": name},
         required=False,
         check=require_non_negative_amount,
@@ -147,6 +159,7 @@ def deposit(request: HttpRequest, profile_id: UUID) -> HttpResponse:
     envelopes = sorted(
         (*child.envelopes, *child.archived_envelopes), key=lambda row: row.id != opened_from
     )
+    looks = looks_of(child.envelopes)
     confirmed: tuple[DepositLine, ...] = ()
 
     def review(values: dict[str, Any]) -> Review:
@@ -154,7 +167,9 @@ def deposit(request: HttpRequest, profile_id: UUID) -> HttpResponse:
             child.id, values["total"], _parts(values), values["note"]
         )
         return Review(
-            facts=_facts(values, lines, envelopes),
+            facts=[(gettext("Note"), values["note"])] if values["note"] else [],
+            total_halers=values["total"],
+            parts=_review_parts(lines, envelopes, looks),
             seen={"seen_lines": tuple(each.line for each in lines)},
         )
 
@@ -181,7 +196,7 @@ def deposit(request: HttpRequest, profile_id: UUID) -> HttpResponse:
             "explain it in the note."
         ),
         changed=changed,
-        form_options={"envelopes": envelopes},
+        form_options={"envelopes": envelopes, "looks": looks},
     )
     return confirmed_form(request, page, review=review, save=save)
 
@@ -198,39 +213,43 @@ def _parts(values: Mapping[str, Any]) -> list[DepositPart]:
     ]
 
 
-def _facts(
-    values: Mapping[str, Any],
+def _review_parts(
     lines: Sequence[DepositPreviewLine],
     envelopes: Sequence[EnvelopeRow],
-) -> list[tuple[str, str]]:
-    """The summary, with the envelopes in the order of the form (section 7 point 9)."""
+    looks: Mapping[str, str],
+) -> list[ReviewPart]:
+    """What each envelope gets, in the order of the form (section 7 point 9)."""
     by_id = {each.line.envelope_id: each for each in lines}
-    facts = [(gettext("Whole deposit"), money(values["total"]))]
-    for row in envelopes:
-        if (each := by_id.get(row.id)) is not None:
-            facts += _facts_of_envelope(row.name, each)
-    if values["note"]:
-        facts.append((gettext("Note"), values["note"]))
-    return facts
+    return [
+        _review_part(row.name, looks.get(row.id, ARCHIVED), by_id[row.id])
+        for row in envelopes
+        if row.id in by_id
+    ]
 
 
-def _facts_of_envelope(name: str, each: DepositPreviewLine) -> list[tuple[str, str]]:
-    named = {"name": name}
-    facts = [(gettext("Envelope %(name)s") % named, money(each.line.amount_halers))]
+def _review_part(name: str, look: str, each: DepositPreviewLine) -> ReviewPart:
+    rest = ""
     if each.line.remainder_halers:
-        text = gettext("Automatic rest to the default envelope")
-        facts.append((text, money(each.line.remainder_halers)))
+        text = gettext("Automatic rest to the default envelope: %(amount)s")
+        rest = text % {"amount": money(each.line.remainder_halers)}
+    matching = []
     if each.rule is not None and each.outcome is not None:
         reason, terms = each.outcome.reason, each.rule.terms
-        text = planned_matching_reason(reason, each.line.bonus_halers, terms.min_deposit_halers)
-        facts.append((gettext("%(name)s: matching") % named, text))
+        matching.append(
+            planned_matching_reason(reason, each.line.bonus_halers, terms.min_deposit_halers)
+        )
         if reason not in _RULE_IS_OVER:
             ratio = gettext("Parent adds %(amount)s for every 1 Kč of the child")
-            amount = money(terms.coefficient_hundredths)
-            facts.append((gettext("%(name)s: rule") % named, ratio % {"amount": amount}))
-    balances = f"{money(each.old_balance_halers)} → {money(each.new_balance_halers)}"
-    facts.append((gettext("%(name)s: balance") % named, balances))
-    return facts
+            matching.append(ratio % {"amount": money(terms.coefficient_hundredths)})
+    return ReviewPart(
+        name=name,
+        look=look,
+        amount_halers=each.line.amount_halers,
+        rest=rest,
+        matching=matching,
+        old_balance_halers=each.old_balance_halers,
+        new_balance_halers=each.new_balance_halers,
+    )
 
 
 def _changed_bonuses(

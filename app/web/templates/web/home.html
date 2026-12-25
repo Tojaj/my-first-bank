@@ -1,25 +1,29 @@
 {% extends "web/base.html" %}
+
 {% load bank i18n parts %}
 {% block title %}{% translate "Home" %}{% endblock %}
-{% block heading %}{% translate "My First Bank" %}{% endblock %}
+{% block look %} home{% endblock %}
+{% block heading %}{% if bank %}{% translate "Children" %}{% else %}{% translate "My First Bank" %}{% endif %}{% endblock %}
 {% block content %}
 {% if not bank %}
-<p>{% translate "The bank is not set up yet." %}</p>
-{% if can_change_bank %}<p class="links"><a href="{% url 'bank-setup' %}">{% translate "Set up the bank" %}</a></p>{% endif %}
-{% if write_mode %}<p class="links"><a href="{% url 'import' %}">{% translate "Restore the bank from a backup" %}</a></p>{% endif %}
+<section class="sheet stack"><p>{% translate "The bank is not set up yet." %}</p>
+{% if can_change_bank %}<a href="{% url 'bank-setup' %}" class="btn primary big">{% translate "Set up the bank" %}</a>{% endif %}</section>
+{% if write_mode %}{% translate "Restore the bank from a backup" as text %}{% url 'import' as url %}{% include "web/parts/link.html" with name="upload" %}{% endif %}
 {% else %}
-<h2>{% translate "Children" %}</h2>
-{% for child in children.active %}{% include "web/parts/child_card.html" %}
-{% empty %}<p>{% if children.archived %}{% translate "All children are archived." %}{% elif can_change_bank %}<span class="links"><a href="{% url 'new-child' %}">{% translate "Create the first child" %}</a></span>{% else %}{% translate "Create the first child" %}{% endif %}</p>
-{% endfor %}
+{% if children.active %}<div class="cards">
+{% for child in children.active %}{% include "web/parts/child_card.html" %}{% endfor %}
+</div>
+{% else %}<section class="sheet stack">{% if children.archived %}<p class="empty">{% translate "All children are archived." %}</p>{% elif can_change_bank %}<p class="empty">{% translate "There is no child yet." %}</p>
+<a href="{% url 'new-child' %}" class="btn primary big">{% icon "add" %}{% translate "Create the first child" %}</a>{% else %}<p class="empty">{% translate "Create the first child" %}</p>{% endif %}</section>
+{% endif %}
 {% if can_change_bank %}{# Buttons for changes: only if the bank can be changed, otherwise not even disabled. #}
-{% if children.active or children.archived %}<p class="links"><a href="{% url 'new-child' %}">{% translate "Add a child" %}</a></p>{% endif %}
+{% if children.active or children.archived %}<a href="{% url 'new-child' %}" class="btn secondary">{% icon "add" %}{% translate "Add a child" %}</a>{% endif %}
 {% endif %}
-<p>{% blocktranslate with rate=bank.global_rate_units|rate_per:bank.rate_period %}Interest for the whole bank: {{ rate }}{% endblocktranslate %}</p>
-{% if children.archived %}
-<h2>{% translate "Archive" %}</h2>
-{% for child in children.archived %}{% include "web/parts/child_card.html" %}{% endfor %}
+<p class="note rate-line">{% icon "interest" %}{% blocktranslate with rate=bank.global_rate_units|rate_per:bank.rate_period %}Interest for the whole bank: {{ rate }}{% endblocktranslate %}</p>
 {% endif %}
+{% translate "Settings" as text %}{% url 'settings' as url %}{% include "web/parts/link.html" with name="settings" %}
+{% if bank and children.archived %}
+<section class="archive"><h2>{% icon "archive" %}{% translate "Archive" %}</h2>
+<div class="cards">{% for child in children.archived %}{% include "web/parts/child_card.html" with archived=True %}{% endfor %}</div></section>
 {% endif %}
-<p class="links"><a href="{% url 'settings' %}">{% translate "Settings" %}</a></p>
 {% endblock %}

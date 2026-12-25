@@ -321,14 +321,18 @@ class SelectField(_CheckedField):
         *,
         choice: Callable[[str], Any] = str,
         choices: Sequence[tuple[str, Any]] = (),
+        widget: forms.Select | forms.RadioSelect | None = None,
         **options: Any,
     ) -> None:
-        super().__init__(widget=forms.Select(), **options)
+        super().__init__(widget=widget or forms.Select(), **options)
         self.choice = choice
         self.offer(choices)
 
     def offer(self, choices: Sequence[tuple[str, Any]]) -> None:
         """Set the choices, for a list that depends on the bank."""
+        if isinstance(self.widget, forms.RadioSelect):
+            self.widget.choices = list(choices)
+            return
         assert isinstance(self.widget, forms.Select)  # noqa: S101 - set above
         self.widget.choices = [("", _("Choose")), *choices]
 
@@ -479,6 +483,27 @@ class ChangePage:
     form_options: Mapping[str, Any] = field(default_factory=dict)
     # Texts and addresses of links that help after this refusal (section 5 point 7).
     ways_out: Callable[[DomainError], Sequence[tuple[str, str]]] = lambda _error: ()
+    # The color of the envelope that the page is about, see web/looks.py.
+    look: str = ""
+    # The icon of `button`.
+    icon: str = "check"
+    # Whether `note` introduces the form; otherwise it stands below the fields.
+    note_first: bool = False
+
+
+@dataclass(frozen=True)
+class ReviewPart:
+    """What one envelope gets from a deposit."""
+
+    name: str
+    # The color of the envelope, see web/looks.py.
+    look: str
+    amount_halers: int
+    # Whole sentences: the automatic rest, what the parent adds and by which rule.
+    rest: str
+    matching: Sequence[str]
+    old_balance_halers: int
+    new_balance_halers: int
 
 
 @dataclass(frozen=True)
@@ -492,6 +517,9 @@ class Review:
     # Values of the `seen_...` fields, to be compared when the change is saved.
     seen: Mapping[str, Any] = field(default_factory=dict)
     warnings: Sequence[str] = ()
+    # Only for a deposit: the whole amount and what each envelope gets, shown above the facts.
+    total_halers: int | None = None
+    parts: Sequence[ReviewPart] = ()
 
 
 @dataclass(frozen=True)

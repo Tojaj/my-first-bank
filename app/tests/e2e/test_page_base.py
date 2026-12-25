@@ -21,6 +21,7 @@ from domain.clock import FakeClock
 from persistence.models import ParentAccount
 from tests.e2e.conftest import PASSWORD, SignIn, T
 from tests.e2e.test_access import paths_of_the_app
+from tests.e2e.test_bank_pages import without_look
 
 WEB = Path(settings.APP_DIR) / "web"
 TEMPLATES = sorted((WEB / "templates").rglob("*.html"))
@@ -30,6 +31,7 @@ POLICY = {
     "script-src 'self'",
     "style-src 'self'",
     "img-src 'self'",
+    "font-src 'self'",
     "connect-src 'self'",
     "form-action 'self'",
     "base-uri 'none'",
@@ -63,7 +65,13 @@ def policy(response: Any) -> set[str]:
 
 
 @pytest.mark.parametrize(
-    ("name", "content_type"), [("app.css", "text/css"), ("htmx.min.js", "text/javascript")]
+    ("name", "content_type"),
+    [
+        ("app.css", "text/css"),
+        ("htmx.min.js", "text/javascript"),
+        ("fonts/plus-jakarta-sans-latin-wght-normal.woff2", "font/woff2"),
+        ("icons/select.svg", "image/svg+xml"),
+    ],
 )
 def test_nfr_1_1_static_files_need_no_session(name: str, content_type: str):
     """This test may not use the database, so a query would fail it."""
@@ -176,7 +184,7 @@ def test_nfr_1_1_htmx_request_without_a_redirect_is_unchanged(client: Client, si
 
 
 def header(response: Any) -> str:
-    [found] = re.findall(r"<header>.*?</header>", response.content.decode(), re.S)
+    [found] = re.findall(r'<header class="top">.*?</header>', response.content.decode(), re.S)
     return found
 
 
@@ -221,9 +229,9 @@ def test_section_7_settings_page(server: None, client: Client, sign_in: SignIn, 
     assert "11 more minutes" in page
     assert 'action="/sign-out"' in page
     assert re.findall(r'<li><a href="([^"]*)"', page) == [
-        "/accounts/new",
         "/export",
         "/import",
+        "/accounts/new",
         "/account/password",
         "/delete-bank",
     ]
@@ -257,7 +265,10 @@ def test_section_7_text_inside_a_part_is_escaped(client: Client, sign_in: SignIn
     new = {"sign_in_name": "adam", "display_name": "<b>Adam</b>"}
     passwords = {"new_password": PASSWORD, "confirmation": PASSWORD}
     page = client.post("/accounts/new", new | passwords, follow=True).content.decode()
-    assert '<p class="message" role="status">&lt;b&gt;Adam&lt;/b&gt; can sign in now.</p>' in page
+    assert (
+        '<div class="banner ok" role="status"><p>&lt;b&gt;Adam&lt;/b&gt; can sign in now.</p></div>'
+        in without_look(page)
+    )
 
 
 @pytest.mark.django_db
@@ -265,7 +276,9 @@ def test_section_7_refused_step_is_a_warning(client: Client, sign_in: SignIn):
     sign_in()
     client.post("/lock")
     page = client.post("/accounts/new", follow=True).content.decode()
-    assert '<p class="warning" role="alert">Nothing was saved. Unlock' in page
+    assert '<div class="banner error" role="alert"><p>Nothing was saved. Unlock' in without_look(
+        page
+    )
 
 
 @pytest.mark.parametrize("name", ["card", "message", "warning", "buttons"])

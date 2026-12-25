@@ -1,12 +1,13 @@
 {% load bank i18n ledger %}
-<h2>{% translate "Ended rules" %}</h2>
+<section class="sheet stack"><h2>{% translate "Ended rules" %}</h2>
 {% for rule in rules %}
 <p>{% blocktranslate with amount=rule.terms.coefficient_hundredths|money %}Parent added {{ amount }} for every 1 Kč of the child{% endblocktranslate %}. {{ rule.reason|termination_reason }}</p>
-<dl>
+<dl class="review">
 {% include "web/parts/matching_terms.html" with terms=rule.terms %}
-  <dt>{% translate "Parent adds at most" %}</dt>
-  <dd>{% if rule.terms.budget_halers is None %}{% translate "no limit" %}{% else %}{{ rule.terms.budget_halers|money }}{% endif %}</dd>
-  <dt>{% translate "Added in total" %}</dt>
-  <dd>{{ rule.drawn_halers|money }}</dd>
+  <div><dt>{% translate "Parent adds at most" %}</dt>
+  <dd>{% if rule.terms.budget_halers is None %}{% translate "no limit" %}{% else %}{{ rule.terms.budget_halers|money }}{% endif %}</dd></div>
+  <div><dt>{% translate "Added in total" %}</dt>
+  <dd>{{ rule.drawn_halers|money }}</dd></div>
 </dl>
 {% endfor %}
+</section>

@@ -1,0 +1,2 @@
+{# Needs `envelope` and `percent`. The label says what the page shows around the bar. #}
+{% load bank i18n %}<progress max="100" value="{{ percent|between:"0 100" }}" aria-label="{% blocktranslate with name=envelope.name balance=envelope.balance_halers|money goal=envelope.goal_halers|money %}{{ name }}: {{ balance }} / {{ goal }}, {{ percent }} %{% endblocktranslate %}"></progress>

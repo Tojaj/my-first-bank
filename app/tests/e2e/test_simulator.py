@@ -165,7 +165,7 @@ def test_us_2_5_uses_the_own_rate(parent: Client):
     url = simulator_url("Kolo")
     page = main(parent.get(url))
     text = words(page)
-    for value in ("Balance: 10 Kč", "Goal: 40 Kč", "Interest: 100 % per week"):
+    for value in ("Balance 10 Kč", "Goal 40 Kč", "Interest 100 % per week"):
         assert value in text
     assert re.findall(r'<input[^>]* name="(\w+)"', page) == ["deposit"]
     assert result(page) == ""
@@ -188,7 +188,7 @@ def test_us_2_5_without_a_goal_it_asks_for_the_amount(parent: Client):
     url = simulator_url("Kolo")
     page = main(parent.get(url))
     assert re.findall(r'<input[^>]* name="(\w+)"', page) == ["goal", "deposit"]
-    assert "Goal:" not in words(page)
+    assert "Goal " not in words(page)
     page = ask(parent, url, goal="30", deposit="10")
     assert result(page) == f"You will have it in 2 weeks, with 30 Kč. {ESTIMATE}"
     assert field_errors(ask(parent, url, deposit="10")) == {"goal": "This field is required."}

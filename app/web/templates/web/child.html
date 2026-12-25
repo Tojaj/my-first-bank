@@ -1,28 +1,29 @@
 {% extends "web/base.html" %}
+
 {% load bank i18n parts %}
 {% block title %}{{ child.name }}{% endblock %}
-{% block heading %}{{ child.name }}{% endblock %}
+{% block look %} home{% if child.archived %} archived{% endif %}{% endblock %}
+{% block back %}<a href="{% url 'home' %}" class="back">{% icon "back" %}{% translate "Back to the home page" %}</a>{% endblock %}
+{% block top %}<div class="hero-box"><h1>{{ child.name }}</h1><p class="amount hero {{ child.balance_halers|amount_size }}">{{ child.balance_halers|big_money }}</p><p>{% translate "Total balance" %}</p></div>{% endblock %}
 {% block content %}
-{% if child.archived %}{% message %}{% translate "This child is archived." %}{% endmessage %}{% endif %}
-<p>{% blocktranslate with amount=child.balance_halers|money %}Total balance: {{ amount }}{% endblocktranslate %}</p>
-{% include "web/parts/metrics.html" with metrics=child.metrics %}
-<p class="links"><a href="{% url 'child-history' child.id %}">{% translate "History of all envelopes" %}</a></p>
+{% if child.archived %}{% message "archived" %}{% translate "This child is archived." %}{% endmessage %}{% endif %}
 {% if can_change_bank and not child.archived %}{# Buttons for changes: only if the bank can be changed, otherwise not even disabled. #}
-<ul class="links">
-  <li><a href="{% url 'deposit' child.id %}">{% translate "Enter a deposit" %}</a></li>
-  <li><a href="{% url 'new-envelope' child.id %}">{% translate "Add an envelope" %}</a></li>
-  <li><a href="{% url 'rename-child' child.id %}">{% translate "Change the name" %}</a></li>
-  <li><a href="{% url 'archive-child' child.id %}">{% translate "Archive the child" %}</a></li>
-</ul>
+<div class="acts">
+  <a href="{% url 'deposit' child.id %}" class="act primary"><span class="disc">{% icon "deposit" %}</span>{% translate "Enter a deposit" %}</a>
+  <a href="{% url 'new-envelope' child.id %}" class="act"><span class="disc">{% icon "add" %}</span>{% translate "Add an envelope" %}</a>
+  <a href="{% url 'rename-child' child.id %}" class="act"><span class="disc">{% icon "correction" %}</span>{% translate "Change the name" %}</a>
+  <a href="{% url 'archive-child' child.id %}" class="act"><span class="disc">{% icon "archive" %}</span>{% translate "Archive the child" %}</a>
+</div>
 {% elif can_change_bank %}
-<p class="links"><a href="{% url 'restore-child' child.id %}">{% translate "Restore the child" %}</a></p>
+<a href="{% url 'restore-child' child.id %}" class="btn secondary">{% icon "restore" %}{% translate "Restore the child" %}</a>
 {% endif %}
-<h2>{% translate "Envelopes" %}</h2>
-{% for envelope in child.envelopes %}{% include "web/parts/envelope_card.html" %}{% endfor %}
+<h2 class="sr">{% translate "Envelopes" %}</h2>
+<div class="cards">{% for envelope in child.envelopes %}{% include "web/parts/envelope_card.html" with look=forloop.counter0|look_at %}{% endfor %}</div>
+{% include "web/parts/metrics.html" with metrics=child.metrics with_ring=True %}
+{% translate "History of all envelopes" as text %}{% url 'child-history' child.id as url %}{% include "web/parts/link.html" with name="history" %}
+{% translate "Savings simulator" as text %}{% url 'simulator' as url %}{% include "web/parts/link.html" with name="simulator" %}
 {% if child.archived_envelopes %}
-<h2>{% translate "Archived envelopes" %}</h2>
-{% for envelope in child.archived_envelopes %}{% include "web/parts/envelope_card.html" %}{% endfor %}
+<section class="archive"><h2>{% icon "archive" %}{% translate "Archived envelopes" %}</h2>
+<div class="cards">{% for envelope in child.archived_envelopes %}{% include "web/parts/envelope_card.html" with look="archived" %}{% endfor %}</div></section>
 {% endif %}
-<p class="links"><a href="{% url 'simulator' %}">{% translate "Savings simulator" %}</a></p>
-<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
 {% endblock %}

@@ -10,27 +10,31 @@
   {# A page with a form empties this block: a reload would lose what is typed. #}
   {% block head %}{% if bank_state.condition == "checking" %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}<title>{% if bank_state.is_unverified %}{% translate "Unverified data" %} – {% endif %}{% block title %}{% endblock %} – {% translate "My First Bank" %}</title>
 </head>
-<body>
+<body class="page{% block look %}{% endblock %}">
+  {% include "web/parts/icons.html" %}
   {# The pages for the errors 400 and 500 have no request, so nothing here may need one. #}
-  <header>
-    <p class="links"><a href="{% url 'home' %}">{% translate "My First Bank" %}</a></p>
+  <header class="top">
+    <a href="{% url 'home' %}">{% translate "My First Bank" %}</a>
     {% block header_buttons %}{% if request.user.is_authenticated %}
     {% if write_mode %}
     <form method="post" action="{% url 'lock' %}">
       {% csrf_token %}
-      {% buttons %}<button type="submit">{% translate "Lock" %}</button>{% endbuttons %}
+      <button type="submit" class="btn glass">{% icon "unlock" %}{% translate "Lock" %}</button>
     </form>
     {% else %}
     <form action="{% url 'unlock' %}">
-      {% buttons %}<button type="submit">{% translate "Unlock" %}</button>{% endbuttons %}
+      <button type="submit" class="btn glass">{% icon "lock" %}{% translate "Unlock" %}</button>
     </form>
     {% endif %}
     {% endif %}{% endblock %}
   </header>
+  {% if bank_state or new_interest %}<div class="notices">
   {% if bank_state %}{% include "web/parts/bank_state.html" %}{% endif %}
   {% if new_interest and not bank_state.is_unverified %}{% include "web/parts/new_interest.html" %}{% endif %}
-  <main>
-    <h1>{% block heading %}{% endblock %}</h1>
+  </div>{% endif %}
+  <main{% block main_class %}{% endblock %}>
+    {% block back %}{% endblock %}
+    {% block top %}<h1>{% block heading %}{% endblock %}</h1>{% endblock %}
     {% for message in messages %}{% if message.level_tag == "warning" %}{% warning %}{{ message }}{% endwarning %}{% else %}{% message %}{{ message }}{% endmessage %}{% endif %}{% endfor %}
     {% block content %}{% endblock %}
   </main>

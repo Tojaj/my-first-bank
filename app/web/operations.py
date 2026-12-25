@@ -6,6 +6,7 @@ from itertools import count
 from typing import Any, ClassVar
 from uuid import UUID
 
+from django import forms
 from django.contrib import messages
 from django.http import Http404, HttpRequest, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
@@ -41,7 +42,8 @@ from web.changes import (
     refusal_text,
 )
 from web.decorators import settles_due_interest
-from web.templatetags.bank import local_time, money, signed_money
+from web.looks import look_of
+from web.templatetags.bank import local_time, money, old_and_new, signed_money
 from web.templatetags.ledger import CORRECTION_CATEGORIES, correction_category, item_type
 
 
@@ -109,6 +111,7 @@ class CorrectionForm(ChangeForm):
             (_Direction.ADD.value, _("Add to the balance")),
             (_Direction.TAKE.value, _("Take from the balance")),
         ],
+        widget=forms.RadioSelect(),
     )
     amount = _amount_field()
     category = SelectField(
@@ -139,6 +142,7 @@ def bonus(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         button=gettext("Save the bonus"),
         done=gettext("Bonus saved."),
         back=_url(found),
+        look=look_of(found),
         note=gettext(
             "A bonus is money from the parent. It does not count as a deposit of the child, and "
             "matching adds nothing to it."
@@ -172,6 +176,7 @@ def withdrawal(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         button=gettext("Save the withdrawal"),
         done=gettext("Withdrawal saved."),
         back=_url(found),
+        look=look_of(found),
         note=_available(found),
         ways_out=_ways_out(found, "withdrawal"),
     )
@@ -216,6 +221,7 @@ def transfer(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         button=gettext("Save the transfer"),
         done=gettext("Transfer saved."),
         back=_url(found),
+        look=look_of(found),
         note=_available(found),
         form_options={"targets": targets},
         ways_out=_ways_out(found, "transfer"),
@@ -274,6 +280,7 @@ def correction(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         button=gettext("Save the correction"),
         done=gettext("Correction saved."),
         back=_url(found),
+        look=look_of(found),
         note=" ".join(note),
         ways_out=_ways_out(found, "correction"),
     )
@@ -353,7 +360,7 @@ def _facts(values: dict[str, Any], balance: tuple[str, str]) -> list[tuple[str, 
 
 def _balance(row: EnvelopeRow, change: BalanceChange) -> tuple[str, str]:
     name = gettext("%(name)s: balance") % {"name": row.name}
-    return name, f"{money(change.old_halers)} → {money(change.new_halers)}"
+    return name, old_and_new(money(change.old_halers), money(change.new_halers))
 
 
 def _delta(values: dict[str, Any]) -> int:

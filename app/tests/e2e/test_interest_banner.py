@@ -53,6 +53,11 @@ def interest_since(utc_ms: int, **filters: Any) -> str:
     return words(money(items.aggregate(total=Sum("balance_delta_halers"))["total"]))
 
 
+def test_section_7_3_banner_has_the_icon_of_interest(parent: Client):
+    """Asked for in issue #165."""
+    assert '<use href="#i-interest"/>' in news(parent.get("/"))
+
+
 def test_section_7_3_three_weeks_one_banner(parent: Client, bank: Bank):
     press_ok(parent, parent.get("/"))
     bank.clock.set(LAST + 3 * WEEK + 5)

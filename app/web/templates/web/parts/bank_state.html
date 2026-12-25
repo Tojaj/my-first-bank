@@ -1,28 +1,24 @@
-{% load i18n %}{# At most one, above every page that is not about signing in. The state is in words, not only in color. #}
+{% load i18n parts %}{# At most one, above every page that is not about signing in. The state is in words, not only in color. #}
 {% with condition=bank_state.condition %}
-<div class="bank-state {% if condition == "damaged" %}warning{% else %}message{% endif %}" role="{% if condition == "damaged" %}alert{% else %}status{% endif %}">
+<div class="bank-state banner {% if condition == "damaged" %}error{% elif condition == "checking" %}wait{% else %}warn{% endif %}" role="{% if condition == "damaged" %}alert{% else %}status{% endif %}">
+  {% if condition == "checking" %}{% icon "history" %}{% else %}{% icon "warn" %}{% endif %}
   {% if condition == "checking" %}
-  <p>{% translate "Checking data" %}</p>
-  <p>{% translate "Unverified data: nothing can be changed until the check is done. Wait for its completion." %}</p>
+  <p>{% translate "Checking data" %} <span>{% translate "Unverified data: nothing can be changed until the check is done. Wait for its completion." %}</span></p>
   {% elif condition == "damaged" %}
-  <p>{% translate "Unverified data" %}</p>
-  <p>{% translate "The stored data contradict each other, so the amounts may be wrong. The bank can only be viewed: nothing can be changed or backed up. Whoever runs the server finds the reason in its log." %}</p>
-  <p>{% blocktranslate with count=bank_state.failed_checks|length names=bank_state.failed_checks|join:", " %}Failed checks ({{ count }}): {{ names }}{% endblocktranslate %}</p>
-  <p class="links"><a href="{% url 'import' %}">{% translate "Restore from backup" %}</a></p>
+  <p>{% translate "Unverified data" %} <span>{% translate "The stored data contradict each other, so the amounts may be wrong. The bank can only be viewed: nothing can be changed or backed up. Whoever runs the server finds the reason in its log." %}</span>
+  <span>{% blocktranslate with count=bank_state.failed_checks|length names=bank_state.failed_checks|join:", " %}Failed checks ({{ count }}): {{ names }}{% endblocktranslate %}</span></p>
+  <a href="{% url 'import' %}" class="btn secondary">{% translate "Restore from backup" %}</a>
   {% elif condition == "unfinished" %}
-  <p>{% translate "Unverified data" %}</p>
-  <p>{% translate "The check of the data did not finish, so nothing can be changed or backed up yet. The server tries again every minute. Wait for its completion." %}</p>
+  <p>{% translate "Unverified data" %} <span>{% translate "The check of the data did not finish, so nothing can be changed or backed up yet. The server tries again every minute. Wait for its completion." %}</span></p>
   {% elif condition == "clockBehind" %}
-  <p>{% translate "The clock of the server is behind the last entry in the bank, so new interest waits. Everything else works." %}</p>
-  <p>{% translate "Check the clock of the server." %}</p>
+  <p>{% translate "The clock of the server is behind the last entry in the bank, so new interest waits. Everything else works." %} <span>{% translate "Check the clock of the server." %}</span></p>
   {% elif condition == "interestLimited" %}
-  <p>{% translate "Numerical limit" %}</p>
-  <p>{% translate "The last interest was reduced, because these envelopes reached the largest amount that an envelope can hold. Nothing is blocked." %}</p>
+  <p>{% translate "Numerical limit" %} <span>{% translate "The last interest was reduced, because these envelopes reached the largest amount that an envelope can hold. Nothing is blocked." %}</span></p>
   <ul>
     {% for child, envelope in bank_state.limited %}<li>{{ child }}: {{ envelope }}</li>
     {% endfor %}
   </ul>
-  <p class="links"><a href="{% url 'shared-rate' %}">{% translate "Show rates" %}</a></p>
+  <a href="{% url 'shared-rate' %}" class="btn secondary">{% translate "Show rates" %}</a>
   {% endif %}
 </div>
 {% endwith %}

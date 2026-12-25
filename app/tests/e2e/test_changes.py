@@ -264,7 +264,7 @@ def test_dat_014_bank_that_is_not_ready(parent: Client, lego: str):
         page = main(post(parent, review_url(lego), fields, action))
         assert "Nothing was saved, because the data of the bank have not been verified." in page
         # An error of the whole form.
-        assert '<p class="warning" role="alert">' in page
+        assert '<div class="banner error" role="alert">' in page
         assert inputs(page)["amount"] == "100"
     assert balance(lego) == 100_000
 
@@ -504,6 +504,6 @@ def test_section_7_7_hidden_fields_and_errors_of_the_whole_form(parent: Client, 
     Profile.objects.filter(id=bank.eva.profile_id).update(archived=True)
     response = parent.post(f"/envelopes/{bank.savings}/edit", inputs(page))
     assert (
-        '<p class="warning" role="alert">This child is archived, so it can only be viewed. '
-        "Nothing was saved. Restore the child first.</p>" in main(response)
+        '<div class="banner error" role="alert"><p>This child is archived, so it can only '
+        "be viewed. Nothing was saved. Restore the child first.</p>" in main(response)
     )

@@ -26,6 +26,7 @@ from web.changes import (
     confirmed_form,
     rehearsal,
 )
+from web.looks import look_of
 from web.templatetags.bank import money
 
 
@@ -78,6 +79,8 @@ def archive_envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         kind=FormKind.ARCHIVE_ENVELOPE,
         title=gettext("Archive the envelope %(name)s") % {"name": envelope.name},
         button=gettext("Archive the envelope"),
+        look=look_of(found),
+        icon="archive",
         done=gettext("The envelope was archived."),
         back=url,
         changed=_rules_changed,
@@ -120,6 +123,7 @@ def restore_envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         kind=FormKind.RESTORE_ENVELOPE,
         title=gettext("Restore the envelope %(name)s") % {"name": envelope.name},
         button=gettext("Restore the envelope"),
+        icon="restore",
         done=gettext(
             "The envelope was restored. A rule that ended when it was archived stays ended."
         ),
@@ -158,6 +162,7 @@ def archive_child(request: HttpRequest, profile_id: UUID) -> HttpResponse:
         kind=FormKind.ARCHIVE_PROFILE,
         title=gettext("Archive the child %(name)s") % {"name": child.name},
         button=gettext("Archive the child"),
+        icon="archive",
         done=gettext("The child was archived."),
         back=url,
         changed=_rules_changed,
@@ -190,6 +195,7 @@ def restore_child(request: HttpRequest, profile_id: UUID) -> HttpResponse:
         kind=FormKind.RESTORE_PROFILE,
         title=gettext("Restore the child %(name)s") % {"name": child.name},
         button=gettext("Restore the child"),
+        icon="restore",
         done=gettext(
             "The child was restored. Envelopes that were archived on their own stay archived. "
             "A rule that ended at archiving stays ended."

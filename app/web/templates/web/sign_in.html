@@ -6,9 +6,9 @@
 {% block content %}
 {% if error %}{% warning %}{{ error }}{% endwarning %}{% endif %}
 {# No action: the form goes to the current address, which carries `next`. #}
-<form method="post">
+<form method="post" class="sheet stack">
   {% csrf_token %}
-  {% include "web/parts/fields.html" %}
-  {% buttons %}<button type="submit">{% translate "Sign in" %}</button>{% endbuttons %}
+  {% include "web/parts/fields.html" with bare=True %}
+  <button type="submit" class="btn primary big">{% translate "Sign in" %}</button>
 </form>
 {% endblock %}
