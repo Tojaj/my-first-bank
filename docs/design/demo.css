@@ -1,5 +1,5 @@
 /* Only for these two reference pages. Do not copy into the app. */
-.demo-nav{display:flex;gap:1.25rem;padding:1rem;font:500 1rem/1.5 "Plus Jakarta Sans",system-ui,sans-serif;background:#fff;color:#2b1a3d}
+.demo-nav{display:flex;flex-wrap:wrap;gap:1.25rem;padding:1rem;font:500 1rem/1.5 "Plus Jakarta Sans",system-ui,sans-serif;background:#fff;color:#2b1a3d}
 .demo-row{display:flex;flex-wrap:wrap;gap:2rem;justify-content:center;align-items:flex-start;padding:2rem 0;background:#fff}
 .demo-row>.page{width:100%;max-width:24.375rem}
 @media(min-width:30rem){.demo-row>.page{border-radius:2rem;overflow:hidden;box-shadow:0 0 0 1px #e6dfec}}

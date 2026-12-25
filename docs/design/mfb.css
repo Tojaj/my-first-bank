@@ -97,6 +97,12 @@ a{color:inherit}
 .detail .hero-box{gap:.375rem;padding-top:.25rem}
 .detail .hero-box h1{font-size:1.75rem;font-weight:800;letter-spacing:-.025em}
 
+.title{font-size:min(1.75rem,9vw);font-weight:800;letter-spacing:-.025em;line-height:1.2}
+.inside{display:flex;align-items:center;gap:.375rem;font-weight:600}
+.hero-box .inside{color:var(--interest-ink)}
+.inside .icon{width:1.25rem;height:1.25rem}
+.about{max-width:20rem}.about a{display:inline-block;padding:.25rem 0;color:var(--action);overflow-wrap:anywhere}
+
 /* 8. Progress. A real <progress>, so the width needs no inline style */
 progress{appearance:none;display:block;width:100%;height:.75rem;border:0;border-radius:var(--r-round);background:var(--glass);overflow:hidden}
 progress::-webkit-progress-bar{background:transparent}
@@ -123,6 +129,19 @@ progress::-moz-progress-bar{border-radius:var(--r-round);background:linear-gradi
 a.card:hover{box-shadow:0 .125rem .25rem rgba(70,30,90,.08),0 1rem 2.5rem rgba(70,30,90,.14)}
 a.card:hover .next{transform:translateX(.1875rem)}
 a.card:active{transform:scale(.985)}
+/* A child, a link to another page, and the archive */
+.card.kid,.card.archived,.link{background:var(--white)}
+.card.kid .amount small,.card.archived .amount small{color:var(--quiet)}
+.card.kid .next,.link .next{color:var(--action)}
+.link{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;min-height:3.5rem;padding:.75rem min(1.25rem,5vw);border-radius:var(--r-card);box-shadow:var(--shadow);font-weight:700;text-decoration:none}
+.link>span{flex:1;min-width:min-content}.link>.icon:first-child{color:var(--action)}
+.link:hover{background:var(--action-soft)}.link:hover .next{transform:translateX(.1875rem)}
+.card.archived{box-shadow:none;border:.09375rem dashed #8d7f9d}
+.card.archived h3,.card.archived .amount,.card.archived .next,.card.archived .note{color:var(--quiet)}
+.archive{margin-top:1rem}.archive h2{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
+.rate-line{color:var(--ink)}.rate-line .icon{color:var(--interest-ink)}
+.page.archived{--sky-a:#e3e0ea;--sky-b:#ebe8f1;--sky-c:#f1eef7}
+.banner.plain-note{background:var(--white);padding-right:1rem}.banner.plain-note>.icon{color:var(--quiet);width:1.5rem;height:1.5rem}.banner.plain-note span{flex:1;min-width:min-content;font-weight:700}
 .notes{display:flex;flex-direction:column;gap:.5rem}
 .note{display:flex;gap:.5rem;font-size:.9375rem;font-weight:600;line-height:1.4;color:var(--e-ink)}
 .note .icon{width:1.25rem;height:1.25rem}
@@ -150,8 +169,10 @@ a.card:active{transform:scale(.985)}
 .dot.own{background:var(--own-soft);color:var(--own-ink)}
 .dot.bonus{background:var(--bonus-soft);color:var(--bonus-ink)}
 .dot.interest{background:var(--interest-soft);color:var(--interest-ink)}
-.taken{display:flex;flex-wrap:wrap;align-items:center;gap:.625rem;margin-top:1.25rem;padding:.75rem 1rem;border-radius:1.125rem;background:var(--paper);color:var(--quiet)}
-.taken strong{margin-left:auto;color:var(--ink);font-size:1.0625rem;white-space:nowrap}
+.totals{margin-top:1.25rem;padding:.375rem 1rem;border-radius:1.125rem;background:var(--paper);color:var(--quiet)}
+.totals>div{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .625rem;padding:.5rem 0}
+.totals dt{flex:1 1 6rem;min-width:0;font-size:.9375rem}
+.totals dd{margin-left:auto;color:var(--ink);font-weight:700;white-space:nowrap}
 .chart{display:block;width:100%;height:auto}
 .chart .grid{stroke:var(--line)}
 .chart .area{fill:var(--mid);opacity:.75}
@@ -165,19 +186,42 @@ a.card:active{transform:scale(.985)}
 .history p{flex:1 1 7rem;min-width:0;font-weight:600}
 .history time{display:block;font-size:.9375rem;font-weight:400;color:var(--quiet)}
 .history li>strong{margin-left:auto;font-size:1.0625rem;font-weight:700;white-space:nowrap}
+.history small{display:block;font-size:.9375rem;font-weight:400;color:var(--quiet)}
+.history .btn{margin-left:min(3.5rem,10vw);min-height:3rem}
+.pages{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
+.filter{margin-bottom:1.25rem}
+.filter summary{display:inline-flex;align-items:center;gap:.5625rem;min-height:3rem;padding:.5rem min(1.125rem,4vw);border-radius:var(--r-round);background:var(--action-soft);color:var(--action);font-weight:700;cursor:pointer;list-style:none}
+.filter summary::-webkit-details-marker{display:none}
+.filter summary:hover{background:#e6d6ef}
+.filter[open] form{margin-top:1rem;padding-bottom:1.25rem;border-bottom:.0625rem solid var(--line)}
 .facts{display:flex;flex-direction:column;gap:1rem}
 .facts li{display:flex;align-items:center;gap:.75rem}
 .facts li>span:last-child{min-width:0}.facts strong{display:block}.facts span span{color:var(--quiet);font-size:.9375rem}
 
-/* 11. Form */
+/* 11. Form and simulator */
 .field{display:flex;flex-direction:column;gap:.5rem}
 .field label{font-weight:700}
 .field input,.field select{width:100%;min-height:3.5rem;padding:.5rem 1rem;border:.09375rem solid #8d7f9d;border-radius:var(--r-field);background:var(--white);color:var(--ink);font:inherit;font-size:1.25rem;font-weight:700}
-.field input:focus{border-color:var(--action);outline:.1875rem solid var(--action);outline-offset:.0625rem}
+.field select{appearance:none;padding-right:3rem;background:var(--white) url("icons/select.svg") no-repeat right 1rem center/1.25rem}
+.field input:focus,.field select:focus{border-color:var(--action);outline:.1875rem solid var(--action);outline-offset:.0625rem}
 .field input:disabled{border-style:dashed;background:var(--paper);color:var(--quiet)}
 .field input[aria-invalid=true]{border:.15625rem solid var(--error)}
 .help{color:var(--quiet);font-size:.9375rem}
 .field-error{display:flex;gap:.5rem;color:var(--error);font-weight:600}
+.choices{min-width:0;margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:.5rem}
+.choices legend{padding:0;margin-bottom:.5rem;font-weight:700}
+.choices label{min-width:0;display:flex;align-items:center;gap:.75rem;min-height:3.25rem;padding:.5rem 1rem;border:.09375rem solid #8d7f9d;border-radius:var(--r-field);cursor:pointer}
+.choices label:has(:checked){border-color:var(--action);background:var(--action-soft);font-weight:700}
+.choices label:has(:focus-visible){outline:.1875rem solid var(--ink);outline-offset:.1875rem}
+.choices input{flex:none;width:1.375rem;height:1.375rem;margin:0;accent-color:var(--action);outline:0}
+/* The simulator asks for a goal or for a number of weeks. Without :has() both fields stay visible, which also works */
+form:has([value=goal]:checked) .ask-weeks,form:has([value=weeks]:checked) .ask-goal{display:none}
+.sheet.stack{gap:1.25rem}
+.known{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem}
+.known dt{color:var(--quiet);font-size:.9375rem}.known dd{font-weight:700}
+.answer{padding:1.375rem min(1.25rem,6vw);border-radius:var(--r-card);background:linear-gradient(180deg,var(--top,#e6dcfb),var(--low,#f7f4fd));box-shadow:var(--shadow);font-size:min(1.25rem,7vw);line-height:1.35}
+.answer strong{font-size:min(1.5rem,8vw);font-weight:800;letter-spacing:-.025em;color:var(--e-ink,var(--action))}
+.answer .help{margin-top:.5rem;color:var(--e-quiet,var(--quiet));line-height:1.45}
 .stack{display:flex;flex-direction:column;gap:.75rem}
 
 /* 12. Motion: short, and only when the person allows it */
