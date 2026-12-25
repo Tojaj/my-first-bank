@@ -8,7 +8,7 @@ from django.test import Client
 
 from domain.ledger import CorrectionCategory, ItemType, MatchingReason
 from persistence.models import CompletedCycleRow, Envelope, Item
-from tests.e2e.test_bank_pages import child_url, envelope_url, main, words
+from tests.e2e.test_bank_pages import child_url, envelope_url, main, without_look, words
 from tests.integration.test_overview import post_many
 from tests.integration.test_settlement import MINUTE, SUNDAY, WEEK, Bank
 from web.templatetags.ledger import CORRECTION_CATEGORIES, ITEM_TYPES, MATCHING_REASONS
@@ -30,9 +30,11 @@ def items(page: str) -> list[str]:
 def test_section_7_1_history_of_an_envelope(parent: Client):
     shown = items(main(parent.get(envelope_url("Hrad"))))
     assert len(shown) == Item.objects.filter(envelope__name="Hrad").count()
-    assert "Own deposit +8 Kč July 12, 2026, 5:58 p.m. Envelope: Lego Kapesné" in shown[-1]
+    assert "Own deposit July 12, 2026, 5:58 p.m. Envelope: Lego Kapesné" in shown[-1]
+    assert "+8 Kč" in shown[-1]
     assert "The parent added 5 Kč, which was all that was left to add." in shown[-1]
-    assert "Matching bonus +5 Kč" in shown[-2]
+    assert shown[-2].startswith("Matching bonus ")
+    assert "+5 Kč" in shown[-2]
 
 
 def test_section_7_1_history_of_a_child(parent: Client):
@@ -53,7 +55,10 @@ def test_section_7_1_filter_of_type_and_note(parent: Client):
     url = envelope_url("Hrad")
     page = main(parent.get(f"{url}?type=INTEREST"))
     assert items(page)
-    assert all(item.startswith("Interest +") for item in items(page))
+    assert all(item.startswith("Interest ") and "+" in item for item in items(page))
+    # Someone who filters sees by what; without a filter the form is closed.
+    assert '<details class="filter" open>' in page
+    assert '<details class="filter">' in main(parent.get(url))
     page = main(parent.get(url, {"text": " NÁLEZ "}))
     assert len(items(page)) == 1
     assert 'value=" NÁLEZ "' in page
@@ -188,7 +193,7 @@ def test_opr_008_corrected_item_and_other_envelope(parent: Client):
     assert "+7 Kč" in transfer
     assert "From: " in transfer
     page = main(parent.get(f"{history_url('Eva')}?type=TRANSFER"))
-    assert "-7 Kč" in items(page)[1]
+    assert "\N{MINUS SIGN}7 Kč" in items(page)[1]
     assert "To: Kolo" in items(page)[1]
 
 
@@ -197,7 +202,8 @@ def test_fr_3_6_interest_shows_its_calculation(parent: Client, bank: Bank):
     bank.settle(SUNDAY + 2 * WEEK)
     url = f"/envelopes/{bank.savings}?type=INTEREST"
     shown = items(main(parent.get(url)))[0]
-    assert "Interest +10 Kč July 26, 2026, 6 p.m." in shown
+    assert "Interest July 26, 2026, 6 p.m." in shown
+    assert shown.endswith("+10 Kč")
     assert "1,000 Kč \u00d7 1 % per week" in shown
     assert "planned" not in shown
     assert "reduced" not in shown
@@ -218,14 +224,14 @@ def test_tim_004_late_interest_shows_both_times(
 def test_section_7_1_chart_text(parent: Client, bank: Bank, settings: Any):
     lego = bank.create_envelope("Lego")
     url = f"/envelopes/{lego}"
-    assert "<svg" not in main(parent.get(url))
+    assert "<figure" not in main(parent.get(url))
     post_many(bank, lego, [100_000])
-    assert "<svg" not in main(parent.get(url))
+    assert "<figure" not in main(parent.get(url))
     post_many(bank, lego, [3_000])
     page = main(parent.get(url))
     text = "Chart: growth from 1,000 to 1,030 Kč."
     assert re.search(rf'<svg[^>]* role="img" aria-label="{text}"', page.replace("\xa0", " "))
-    assert f"<figcaption>{text}</figcaption>" in page.replace("\xa0", " ")
+    assert f'<figcaption class="caption">{text}</figcaption>' in page.replace("\xa0", " ")
     settings.LANGUAGE_CODE = "cs"
     assert "Graf: růst z 1 000 na 1 030 Kč." in words(main(parent.get(url)))
     settings.LANGUAGE_CODE = "en"
@@ -238,9 +244,9 @@ def test_section_7_1_chart_text(parent: Client, bank: Bank, settings: Any):
 
 def test_section_7_1_chart_has_no_decimal_comma(parent: Client, czech: None):
     page = main(parent.get(envelope_url("Hrad")))
-    [svg] = re.findall(r"<svg.*?</svg>", page, re.S)
+    [svg] = re.findall(r"<svg[^>]* role=\"img\".*?</svg>", page, re.S)
     for number in re.findall(r' (?:[xy][12]?|d)="([^"]*)"', svg):
-        assert re.fullmatch(r"[MHV\d. -]+", number)
+        assert re.fullmatch(r"[MHVZ\d. -]+", number)
 
 
 def test_nfr_1_1_htmx_replaces_only_the_history(parent: Client):
@@ -257,9 +263,9 @@ def test_nfr_1_1_fragment_and_full_page_have_the_same_items(parent: Client, bank
     post_many(bank, bank.savings, [100] * 60)
     for path in (f"/envelopes/{bank.savings}", history_url("Eva")):
         full = main(parent.get(path + query))
-        fragment = parent.get(path + query, headers=HTMX).content.decode()
+        fragment = without_look(parent.get(path + query, headers=HTMX).text)
         assert "<html" not in fragment
-        assert "<svg" not in fragment
+        assert "<figure" not in fragment
         assert fragment.strip()
         assert fragment.strip() in full
         assert items(fragment) == items(full)

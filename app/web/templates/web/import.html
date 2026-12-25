@@ -3,13 +3,14 @@
 {% block title %}{% translate "Restore the bank from a backup" %}{% endblock %}
 {% block heading %}{% translate "Restore the bank from a backup" %}{% endblock %}
 {% block head %}{% if state.running_job %}<meta http-equiv="refresh" content="2;url={% url 'import' %}">{% endif %}{% endblock %}
+{% block back %}<a href="{% url 'home' %}" class="back">{% icon "back" %}{% translate "Back to the home page" %}</a>{% endblock %}
 {% block content %}
 {% if error %}{% warning %}{{ error }}{% endwarning %}{% endif %}
 {% if problem %}{% warning %}{{ problem }}{% if place %} {% blocktranslate %}Place in the file: {{ place }}{% endblocktranslate %}{% endif %}{% endwarning %}{% endif %}
 {% if is_importing %}
-{% message %}{% translate "Checking data. This page reloads by itself until the import is done." %}{% endmessage %}
+{% message "wait" %}{% translate "Checking data. This page reloads by itself until the import is done." %}{% endmessage %}
 {% elif state.running_job %}
-{% message %}{% translate "The server is busy with other work. This page reloads by itself until it is done." %}{% endmessage %}
+{% message "wait" %}{% translate "The server is busy with other work. This page reloads by itself until it is done." %}{% endmessage %}
 {% else %}
 {% if state.imported == "passed" %}
 {% message %}{% translate "The bank from the backup is now in use. Interest that was due has been added. A copy of the previous data is on the server; whoever runs it can put the copy back." %}{% endmessage %}
@@ -17,62 +18,64 @@
 {% warning %}{% translate "Unverified data: the bank was replaced by the backup, but the check afterwards did not pass, so nothing can be changed in it now. Whoever runs the server finds the reason in its log and can put back the copy of the previous data from the directory “snapshots”." %}{% endwarning %}
 {% endif %}
 {% if state.candidate %}
-<p>{% translate "The file passed the check. Nothing has been replaced yet." %}</p>
+{% message %}{% translate "The file passed the check. Nothing has been replaced yet." %}{% endmessage %}
 {% for bank in banks %}
 {% card bank.title %}
-  {% if bank.unverified %}<p>{% translate "Unverified data" %}</p>{% endif %}
+  {% if bank.unverified %}<p class="field-error">{% icon "warn" %}{% translate "Unverified data" %}</p>{% endif %}
   {% if bank.unreadable %}
   <p>{% translate "The data are damaged and cannot be read." %}</p>
   {% elif not bank.summary %}
   <p>{% translate "No bank yet" %}</p>
   {% else %}
   {% with summary=bank.summary %}
-  <dl>
-    <dt>{% translate "Children" %}</dt>
-    <dd>{% for child in summary.children %}{{ child.name }}{% if child.archived %} {% translate "(archived)" %}{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "None" %}{% endfor %}</dd>
-    <dt>{% translate "Envelopes" %}</dt>
-    <dd>{{ summary.envelope_count }}</dd>
-    <dt>{% translate "Total balance" %}</dt>
-    <dd class="amount">{{ bank.balance }}</dd>
-    <dt>{% translate "Operations" %}</dt>
-    <dd>{{ summary.operation_count }}</dd>
-    <dt>{% translate "Completed weeks" %}</dt>
-    <dd>{{ summary.completed_week_count }}</dd>
-    <dt>{% translate "Last entry" %}</dt>
-    <dd>{% if summary.last_entry_on %}{{ summary.last_entry_on|day }}{% else %}{% translate "None" %}{% endif %}</dd>
+  <dl class="review">
+    <div><dt>{% translate "Children" %}</dt>
+    <dd>{% for child in summary.children %}{{ child.name }}{% if child.archived %} {% translate "(archived)" %}{% endif %}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "None" %}{% endfor %}</dd></div>
+    <div><dt>{% translate "Envelopes" %}</dt>
+    <dd>{{ summary.envelope_count }}</dd></div>
+    <div><dt>{% translate "Total balance" %}</dt>
+    <dd>{{ bank.balance }}</dd></div>
+    <div><dt>{% translate "Operations" %}</dt>
+    <dd>{{ summary.operation_count }}</dd></div>
+    <div><dt>{% translate "Completed weeks" %}</dt>
+    <dd>{{ summary.completed_week_count }}</dd></div>
+    <div><dt>{% translate "Last entry" %}</dt>
+    <dd>{% if summary.last_entry_on %}{{ summary.last_entry_on|day }}{% else %}{% translate "None" %}{% endif %}</dd></div>
   </dl>
   {% endwith %}
   {% endif %}
 {% endcard %}
 {% endfor %}
-{% if can_export %}<p class="links"><a href="{% url 'export' %}">{% translate "Download a backup of the current bank first" %}</a></p>{% endif %}
-{% warning %}{% translate "Do not run this backup concurrently in two server installations — two different histories without merging will arise. Import overwrites the whole target. Merging two divergent banks is not supported." %}{% endwarning %}
-<form method="post" action="{% url 'import' %}">
+{% if can_export %}<a href="{% url 'export' %}" class="btn secondary">{% icon "download" %}{% translate "Download a backup of the current bank first" %}</a>{% endif %}
+{% warning "warn" %}{% translate "Do not run this backup concurrently in two server installations — two different histories without merging will arise. Import overwrites the whole target. Merging two divergent banks is not supported." %}{% endwarning %}
+<section class="sheet stack">
+<form method="post" action="{% url 'import' %}" class="stack">
   {% csrf_token %}
   <input type="hidden" name="action" value="confirm">
   <input type="hidden" name="token" value="{{ token }}">
   <input type="hidden" name="id" value="{{ state.candidate.id }}">
   <input type="hidden" name="seen_sequence" value="{{ state.candidate.current.last_sequence }}">
-  <p class="field"><label><input type="checkbox" name="confirmed" required> {% translate "Replace the whole bank with this backup" %}</label></p>
-  {% buttons %}<button type="submit">{% translate "Replace the bank" %}</button>{% endbuttons %}
+  <label class="check"><input type="checkbox" name="confirmed" required> {% translate "Replace the whole bank with this backup" %}</label>
+  {% buttons %}<button type="submit" class="btn danger big">{% translate "Replace the bank" %}</button>{% endbuttons %}
 </form>
 <form method="post" action="{% url 'import' %}">
   {% csrf_token %}
   <input type="hidden" name="action" value="cancel">
   <input type="hidden" name="id" value="{{ state.candidate.id }}">
-  {% buttons %}<button type="submit">{% translate "Cancel" %}</button>{% endbuttons %}
+  {% buttons %}<button type="submit" class="btn secondary">{% translate "Cancel" %}</button>{% endbuttons %}
 </form>
+</section>
 {% else %}
 <p>{% translate "A backup replaces the whole bank: all children, envelopes and operations. The file is checked first, and nothing changes before you confirm it. Parent accounts stay as they are." %}</p>
-{% if can_export %}<p>{% translate "Download the current bank first, so that you can return to it." %} <a href="{% url 'export' %}">{% translate "Back up the bank" %}</a></p>{% endif %}
-<form method="post" action="{% url 'import' %}" enctype="multipart/form-data">
+{% if can_export %}<section class="sheet stack"><p>{% translate "Download the current bank first, so that you can return to it." %}</p>
+<a href="{% url 'export' %}" class="btn secondary">{% icon "download" %}{% translate "Back up the bank" %}</a></section>{% endif %}
+<form method="post" action="{% url 'import' %}" enctype="multipart/form-data" class="sheet stack">
   {# The file comes last: if it is too large, the fields after it are lost. #}
   {% csrf_token %}
   <input type="hidden" name="action" value="check">
-  <p class="field"><label>{% translate "File with the backup" %} <input type="file" name="file" accept=".zip,application/zip" required></label></p>
-  {% buttons %}<button type="submit">{% translate "Check the file" %}</button>{% endbuttons %}
+  <div class="field"><label for="id_file">{% translate "File with the backup" %}</label><input type="file" name="file" id="id_file" accept=".zip,application/zip" required></div>
+  {% buttons %}<button type="submit" class="btn primary big">{% translate "Check the file" %}</button>{% endbuttons %}
 </form>
 {% endif %}
 {% endif %}
-<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
 {% endblock %}

@@ -1,4 +1,4 @@
-{% load bank i18n parts %}{% card %}
-<h3 class="links"><a href="{% url 'child' child.id %}">{{ child.name }}</a></h3>
-<p>{% blocktranslate with amount=child.balance_halers|money %}Total balance: {{ amount }}{% endblocktranslate %}</p>
-{% endcard %}
+{% load bank i18n parts %}
+<a href="{% url 'child' child.id %}" class="card {% if archived %}archived{% else %}kid{% endif %}">
+  <div class="card-head"><h3>{{ child.name }}</h3><span><span class="sr">{% translate "Total balance" %}: </span><span class="amount card-size">{{ child.balance_halers|big_money }}</span>{% icon "next" %}</span></div>
+</a>

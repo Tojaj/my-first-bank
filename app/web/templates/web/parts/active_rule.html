@@ -1,14 +1,14 @@
 {# The restrictions of the rule that holds now, below its ratio. #}
 {% load bank i18n ledger %}
-<dl>
+<dl class="review">
 {% include "web/parts/matching_terms.html" with terms=rule.terms %}
 {% if with_drawn %}
-  <dt>{% translate "Parent adds at most" %}</dt>
-  <dd>{% if rule.terms.budget_halers is None %}{% translate "no limit" %}{% else %}{{ rule.terms.budget_halers|money }}{% endif %}</dd>
-  <dt>{% translate "Added so far" %}</dt>
-  <dd>{{ rule.drawn_halers|money }}</dd>
+  <div><dt>{% translate "Parent adds at most" %}</dt>
+  <dd>{% if rule.terms.budget_halers is None %}{% translate "no limit" %}{% else %}{{ rule.terms.budget_halers|money }}{% endif %}</dd></div>
+  <div><dt>{% translate "Added so far" %}</dt>
+  <dd>{{ rule.drawn_halers|money }}</dd></div>
 {% endif %}
-  <dt>{% translate "Parent can still add" %}</dt>
-  <dd>{% if rule.remaining_halers is None %}{% translate "no limit" %}{% else %}{{ rule.remaining_halers|money }}{% endif %}</dd>
+  <div><dt>{% translate "Parent can still add" %}</dt>
+  <dd>{% if rule.remaining_halers is None %}{% translate "no limit" %}{% else %}{{ rule.remaining_halers|money }}{% endif %}</dd></div>
 </dl>
-{% if rule|ends_otherwise:bank.schedule.zone_id %}<p>{% blocktranslate with time=rule.expires_at_utc_ms|local_time:bank.schedule.zone_id %}The time zone of the bank has changed since the last day was chosen, so it ends on {{ time }}.{% endblocktranslate %}</p>{% endif %}
+{% if rule|ends_otherwise:bank.schedule.zone_id %}<p class="help">{% blocktranslate with time=rule.expires_at_utc_ms|local_time:bank.schedule.zone_id %}The time zone of the bank has changed since the last day was chosen, so it ends on {{ time }}.{% endblocktranslate %}</p>{% endif %}

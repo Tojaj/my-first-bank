@@ -24,11 +24,28 @@ def main(response: Any) -> str:
     """The HTML of the page without its header, which has buttons of its own."""
     assert response.status_code == 200
     [found] = re.findall(r"<main>.*</main>", response.text, re.S)
+    return without_look(found)
+
+
+def without_look(page: str) -> str:
+    """The HTML without icons and without the classes of links, buttons and headings.
+
+    So that a test says what a page offers and not how it looks.
+    """
+    page = re.sub(r'<svg class="icon[^>]*>.*?</svg>', "", page)
+    page = page.replace('<span class="disc"></span>', "")
+    return re.sub(r'(<(?:a|button|h1|h2)\b[^>]*) class="[^"]*"', r"\1", page)
+
+
+def card_of(page: str, url: str) -> str:
+    """The card of a list that leads to the address."""
+    [found] = re.findall(rf'<a href="{url}"[^>]*>.*?</a>', page, re.S)
     return found
 
 
 def words(page: str) -> str:
     """The text that a person reads, with single ordinary spaces."""
+    page = re.sub(r"</?strong[^>]*>", "", page)
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", page)).split())
 
 
@@ -50,10 +67,9 @@ def set_goal(name: str, halers: int) -> None:
 def test_section_7_1_home_page(parent: Client):
     page = main(parent.get("/"))
     active, archive = page.split("<h2>Archive</h2>")
-    assert f'<a href="{child_url("Eva")}">Eva</a>' in active
-    assert "Total balance: 934.12 Kč" in words(active)
+    assert words(card_of(active, child_url("Eva"))) == "Eva Total balance: 934.12 Kč"
     assert "Jan" not in active
-    assert f'<a href="{child_url("Jan")}">Jan</a>' in archive
+    assert words(card_of(archive, child_url("Jan"))) == "Jan Total balance: 0 Kč"
     assert "Interest for the whole bank: 1 % per week" in words(page)
     assert 'href="/settings"' in page
 
@@ -95,22 +111,21 @@ def test_fr_7_2_child_page(parent: Client):
     page = main(parent.get(child_url("Eva")))
     assert "<h1>Eva</h1>" in page
     text = words(page)
-    assert "Total balance: 934.12 Kč" in text
+    assert "Eva 934.12 Kč Total balance" in text
     for metric in (
         "Own deposits 10.91 Kč",
         "Bonuses 1,005 Kč",
         "Interest earned 18.19 Kč",
-        "Withdrawals 100.01 Kč",
+        "Withdrawals \N{MINUS SIGN}100.01 Kč",
         "Unclassified corrections (total) +0.03 Kč",
     ):
         assert metric in text
     active, archive = page.split("<h2>Archived envelopes</h2>")
-    for name in ("Hrad", "Kolo"):
-        assert f'<a href="{envelope_url(name)}">{name}</a>' in active
     assert "Staré" not in active
-    assert f'<a href="{envelope_url("Staré")}">Staré</a>' in archive
+    assert words(card_of(archive, envelope_url("Staré"))) == "Staré Balance: 0 Kč"
 
-    _, castle, bike = re.findall(r'<section class="card">.*?</section>', active, re.S)
+    castle, bike = (card_of(active, envelope_url(name)) for name in ("Hrad", "Kolo"))
+    assert words(castle).startswith("Hrad ")
     assert "Balance: 13.18 Kč" in words(castle)
     assert "Interest: 1 % per week (same as the whole bank)" in words(castle)
     assert "Parent adds 1 Kč for every 1 Kč of the child" in words(castle)
@@ -118,8 +133,19 @@ def test_fr_7_2_child_page(parent: Client):
     assert "Balance: 10 Kč" in words(bike)
     assert "Interest: 0 % per week (only this envelope)" in words(bike)
     assert "Parent adds" not in bike
-    assert "Goal: 10 Kč / 40 Kč (25 %)" in words(bike)
-    assert re.search(r'<progress max="100" value="25"', bike)
+    assert "25 % Goal: 40 Kč" in words(bike)
+    assert '<progress max="100" value="25" aria-label="Kolo: 10 Kč / 40 Kč, 25 %">' in (
+        bike.replace("\xa0", " ")
+    )
+
+
+def test_section_7_1_matching_has_the_icon_of_a_present(parent: Client):
+    """Asked for in issue #165; `main` leaves icons out."""
+    page = parent.get(child_url("Eva")).text
+    castle, bike = (card_of(page, envelope_url(name)) for name in ("Hrad", "Kolo"))
+    present = r'<use href="#i-bonus"/></svg>\s*<span>Parent adds'
+    assert re.search(present, castle)
+    assert "#i-bonus" not in bike
 
 
 def test_section_7_1_envelope_page(parent: Client):
@@ -130,8 +156,8 @@ def test_section_7_1_envelope_page(parent: Client):
     text = words(page)
     for value in (
         "Velký hrad",
-        "Balance: 13.18 Kč. Of that, interest: 0.25 Kč.",
-        "Interest: 1.25 % per week (only this envelope)",
+        "Balance: 13.18 Kč Of that, interest: 0.25 Kč",
+        "Interest: 1.25 % per week Only this envelope",
         "Own deposits 7.90 Kč",
         "Bonuses 5 Kč",
         "Interest earned 0.25 Kč",
@@ -147,10 +173,23 @@ def test_section_7_1_envelope_page(parent: Client):
     assert "time zone" not in text
 
 
+def test_section_7_1_envelope_keeps_its_color_on_its_page(parent: Client, bank: Bank):
+    urls = [f"/envelopes/{bank.savings}", envelope_url("Hrad"), envelope_url("Kolo")]
+    # The first envelope of the child, then by name.
+    child = parent.get(child_url("Eva")).text
+    for url, look in zip(urls, ("env-1", "env-2", "env-3"), strict=True):
+        assert f'<a href="{url}" class="card {look}">' in child
+        for path in ("", "/edit", "/simulator"):
+            assert re.search(rf'<body class="page[^"]* {look}"', parent.get(url + path).text), path
+    archived = envelope_url("Staré")
+    assert f'<a href="{archived}" class="card archived">' in child
+    assert re.search(r'<body class="page[^"]* archived"', parent.get(archived).text)
+
+
 def test_section_7_1_signs_of_transfers(parent: Client, bank: Bank):
     assert "Internal transfers +7 Kč" in words(main(parent.get(envelope_url("Kolo"))))
     page = main(parent.get(f"/envelopes/{bank.savings}"))
-    assert "Internal transfers -7 Kč" in words(page)
+    assert "Internal transfers \N{MINUS SIGN}7 Kč" in words(page)
     assert "The parent adds nothing to deposits now." in words(page)
 
 
@@ -213,16 +252,25 @@ def test_opr_023_goal_reached(parent: Client, goal: int, percent: int, bar: int,
     set_goal("Hrad", goal)
     for url in (child_url("Eva"), envelope_url("Hrad")):
         page = main(parent.get(url))
-        assert f"({percent} %)" in words(page)
+        assert f"{percent} %" in words(page)
         assert f'<progress max="100" value="{bar}"' in page
         assert ("The goal is reached." in page) == reached
+
+
+def test_fr_2_1_missing_amount(parent: Client):
+    # The balance is 13.18 Kč.
+    set_goal("Hrad", 4_000)
+    assert "Missing 26.82 Kč Goal: 40 Kč" in words(main(parent.get(envelope_url("Hrad"))))
+    set_goal("Hrad", 1_318)
+    assert "Missing" not in main(parent.get(envelope_url("Hrad")))
 
 
 def test_opr_023_almost_reached_goal_is_not_100_percent(parent: Client, bank: Bank):
     # 910.94 Kč of 911.03 Kč is 99.99 %.
     Envelope.objects.filter(id=bank.savings).update(target_amount_halers=91_103)
     page = words(main(parent.get(f"/envelopes/{bank.savings}")))
-    assert "(99 %)" in page
+    assert "99 %" in page
+    assert "100 %" not in page
     assert "reached" not in page
 
 
@@ -252,8 +300,9 @@ def test_section_6_5_child_view_shows_everything_and_no_buttons(parent: Client):
     for url, texts in pages.items():
         page = main(parent.get(url))
         assert all(text in page for text in texts), url
-        # The filter of the history changes nothing.
-        page = re.sub(r'<form class="filter" [^>]*>.*?</form>', "", page, flags=re.S)
+        # The filter of the history and the explanation of the totals change nothing.
+        page = re.sub(r'<details class="filter">.*?</details>', "", page, flags=re.S)
+        page = re.sub(r'<button [^>]*popovertarget="sources_help"[^>]*>', "", page)
         assert not re.findall(r"<button|<form|<input|disabled", page), url
 
 
@@ -297,7 +346,7 @@ def test_loc_003_pages_in_czech(parent: Client, czech: None):
     assert "(jako celá banka)" in child
     assert "(jen tato obálka)" in child
     envelope = words(main(parent.get(envelope_url("Hrad"))))
-    assert "Zůstatek: 13,18 Kč. Z toho úroky: 0,25 Kč." in envelope
+    assert "Zůstatek: 13,18 Kč Z toho úroky: 0,25 Kč" in envelope
     assert "Rodič přidá 1 Kč za každou 1 Kč dítěte" in envelope
     assert "Nezařazené korekce (součet) +0,03 Kč" in envelope
     assert "Poslední den 11. července 2027" in envelope

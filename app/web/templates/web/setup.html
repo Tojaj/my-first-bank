@@ -8,8 +8,10 @@
 {% if form.errors or code_form.errors %}{% warning %}{% translate "Nothing was saved. Correct the marked fields and enter the passwords again." %}{% endwarning %}{% endif %}
 <form method="post">
   {% csrf_token %}
-  {% if code_form %}{% include "web/parts/fields.html" with form=code_form %}{% endif %}
-  {% include "web/parts/fields.html" %}
-  {% buttons %}<button type="submit">{% translate "Create the account" %}</button>{% endbuttons %}
+  <section class="sheet stack">
+  {% if code_form %}{% include "web/parts/fields.html" with form=code_form bare=True %}{% endif %}
+  {% include "web/parts/fields.html" with bare=True %}
+  </section>
+  {% buttons %}<button type="submit" class="btn primary big">{% translate "Create the account" %}</button>{% endbuttons %}
 </form>
 {% endblock %}

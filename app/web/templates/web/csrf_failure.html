@@ -1,8 +1,10 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load i18n parts %}
 {% block title %}{% translate "Page expired" %}{% endblock %}
 {% block heading %}{% translate "This page has expired" %}{% endblock %}
+{% block main_class %} class="oops"{% endblock %}
+{% block back %}<span class="dot big">{% icon "warn" %}</span>{% endblock %}
 {% block content %}
 <p>{% translate "Nothing was saved. Open the page again and repeat the step." %}</p>
-<p class="links"><a href="{{ page }}">{% translate "Open the page again" %}</a></p>
+<a href="{{ page }}" class="btn primary big">{% translate "Open the page again" %}</a>
 {% endblock %}

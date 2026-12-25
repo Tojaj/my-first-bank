@@ -1,26 +1,35 @@
 {% extends "web/base.html" %}
+
 {% load i18n parts %}
 {% block title %}{% translate "Settings" %}{% endblock %}
 {% block heading %}{% translate "Settings" %}{% endblock %}
+{% block back %}<a href="{% url 'home' %}" class="back">{% icon "back" %}{% translate "Back to the home page" %}</a>{% endblock %}
 {% block content %}
-<p>{% blocktranslate with name=request.user.display_name %}Signed in as {{ name }}.{% endblocktranslate %}</p>
+<section class="sheet stack">
+<p class="setting">{% icon "user" %}<span>{% blocktranslate with name=request.user.display_name %}Signed in as {{ name }}.{% endblocktranslate %}</span></p>
 {% if write_mode %}
-<p>{% blocktranslate count minutes=write_mode_minutes %}Changes are allowed for {{ minutes }} more minute.{% plural %}Changes are allowed for {{ minutes }} more minutes.{% endblocktranslate %}</p>
+<p class="setting">{% icon "unlock" %}<span>{% blocktranslate count minutes=write_mode_minutes %}Changes are allowed for {{ minutes }} more minute.{% plural %}Changes are allowed for {{ minutes }} more minutes.{% endblocktranslate %}</span></p>
 {% else %}
-<p>{% translate "Child view: the bank can only be viewed." %}</p>
+<p class="setting">{% icon "lock" %}<span>{% translate "Child view: the bank can only be viewed." %}</span></p>
 {% endif %}
-<ul class="links">
-  {% if bank and not bank_state.is_unverified %}<li><a href="{% url 'shared-rate' %}">{% translate "Change the interest of the whole bank" %}</a></li>
-  <li><a href="{% url 'change-schedule' %}">{% translate "Change when the interest is added" %}</a></li>{% endif %}
-  <li><a href="{% url 'new-account' %}">{% translate "Add another parent" %}</a></li>
-  {% if not bank_state.is_unverified %}<li><a href="{% url 'export' %}">{% translate "Back up the bank" %}</a></li>{% endif %}
-  <li><a href="{% url 'import' %}">{% translate "Restore the bank from a backup" %}</a></li>
-  <li><a href="{% url 'change-password' %}">{% translate "Change my password" %}</a></li>
-  {% if not bank_state.is_unverified %}<li><a href="{% url 'delete-bank' %}">{% translate "Delete the entire bank" %}</a></li>{% endif %}
-</ul>
+</section>
+{% if bank and not bank_state.is_unverified %}<section class="sheet flush"><ul class="menu-list">
+    <li><a href="{% url 'shared-rate' %}">{% icon "interest" %}<span>{% translate "Change the interest of the whole bank" %}</span></a></li>
+    <li><a href="{% url 'change-schedule' %}">{% icon "history" %}<span>{% translate "Change when the interest is added" %}</span></a></li>
+</ul></section>{% endif %}
+<section class="sheet flush"><ul class="menu-list">
+    {% if not bank_state.is_unverified %}<li><a href="{% url 'export' %}">{% icon "download" %}<span>{% translate "Back up the bank" %}</span></a></li>{% endif %}
+    <li><a href="{% url 'import' %}">{% icon "upload" %}<span>{% translate "Restore the bank from a backup" %}</span></a></li>
+</ul></section>
+<section class="sheet flush"><ul class="menu-list">
+    <li><a href="{% url 'new-account' %}">{% icon "add" %}<span>{% translate "Add another parent" %}</span></a></li>
+    <li><a href="{% url 'change-password' %}">{% icon "key" %}<span>{% translate "Change my password" %}</span></a></li>
+</ul></section>
 <form method="post" action="{% url 'sign-out' %}">
   {% csrf_token %}
-  {% buttons %}<button type="submit">{% translate "Sign out" %}</button>{% endbuttons %}
+  <button type="submit" class="btn secondary">{% icon "signout" %}{% translate "Sign out" %}</button>
 </form>
-<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+{% if not bank_state.is_unverified %}<section class="sheet flush"><ul class="menu-list">
+    <li><a href="{% url 'delete-bank' %}" class="danger">{% icon "delete" %}<span>{% translate "Delete the entire bank" %}</span></a></li>
+</ul></section>{% endif %}
 {% endblock %}

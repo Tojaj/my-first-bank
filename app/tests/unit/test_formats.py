@@ -62,7 +62,8 @@ def test_loc_006_day() -> None:
 
 
 @pytest.mark.parametrize(
-    ("halers", "text"), [(300, "+3 Kč"), (0, "0 Kč"), (-300, "-3 Kč"), (100_001, "+1 000,01 Kč")]
+    ("halers", "text"),
+    [(300, "+3 Kč"), (0, "0 Kč"), (-300, "\N{MINUS SIGN}3 Kč"), (100_001, "+1 000,01 Kč")],
 )
 def test_fr_7_4_signed_money(halers: int, text: str) -> None:
     assert signed_money(halers) == text.replace(" ", NB)

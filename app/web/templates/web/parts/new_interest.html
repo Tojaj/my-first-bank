@@ -1,15 +1,14 @@
 {% load i18n l10n bank parts %}{# One for all weeks since the last OK. Only OK closes it, for everyone; opening a page does not. #}
-<div class="new-interest message" role="status">
-  <p>{% blocktranslate count weeks=new_interest.weeks with amount=new_interest.halers|money %}New interest: {{ amount }} for {{ weeks }} week{% plural %}New interest: {{ amount }} for {{ weeks }} weeks{% endblocktranslate %}</p>
-  {% if new_interest.limited %}<p>{% translate "Some of the interest was reduced, because an envelope reached the largest amount that an envelope can hold." %}</p>{% endif %}
-  <ul class="links">
-    {% for id, name in new_interest.children %}<li><a href="{% url 'child-history' id %}?type=INTEREST">{% blocktranslate %}History: {{ name }}{% endblocktranslate %}</a></li>
-    {% endfor %}
-  </ul>
+<div class="new-interest banner" role="status">
+  {% icon "interest" %}
+  <p>{% blocktranslate count weeks=new_interest.weeks with amount=new_interest.halers|money %}New interest: <strong>{{ amount }}</strong> for {{ weeks }} week{% plural %}New interest: <strong>{{ amount }}</strong> for {{ weeks }} weeks{% endblocktranslate %}
+  {% if new_interest.limited %}<span>{% translate "Some of the interest was reduced, because an envelope reached the largest amount that an envelope can hold." %}</span>{% endif %}</p>
   <form method="post" action="{% url 'interest-seen' %}">
     {% csrf_token %}
     <input type="hidden" name="cycle" value="{{ new_interest.last_cycle_utc_ms|unlocalize }}">
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    {% buttons %}<button type="submit">{% translate "OK" %}</button>{% endbuttons %}
+    <button type="submit" class="btn primary">{% translate "OK" %}</button>
   </form>
+  <p class="more">{% for id, name in new_interest.children %}<a href="{% url 'child-history' id %}?type=INTEREST">{% blocktranslate %}History: {{ name }}{% endblocktranslate %}</a>
+  {% endfor %}</p>
 </div>

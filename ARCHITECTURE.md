@@ -91,8 +91,14 @@ flowchart LR
   the guard keeps the typed values in the session (one form, 10 kB, no token) until the form is opened
   again. Nothing is then sent by itself.
 - The common parts of a page are in `web/templates/web/parts/`, used through the tags of
-  `web/templatetags/parts.py` and `parts/fields.html` for a form. `app.css` holds only layout. The
-  pages for 400 and 500 render without a request, so `base.html` may not depend on one.
+  `web/templatetags/parts.py` and `parts/fields.html` for a form. The pages for 400 and 500 render
+  without a request, so `base.html` may not depend on one.
+- The look is `app.css`, with the classes of `docs/design/`; there is no build step. The tag `icon`
+  shows a drawing of `parts/icons.html`, always hidden from screen readers. The fonts are in
+  `static/web/fonts/` with their license. `web/looks.py` gives an envelope its color by its place in
+  the list of the child, so nothing is stored and a color can change when the list does.
+  `web/charts.py` computes the drawings. The menu "More" and the explanation are `popover` elements, so
+  they need no script.
 - Warnings and errors go to the standard error output, so to the log of the container. `mfb/logs.py`
   writes tracebacks with the text of only those errors that cannot quote data of the bank (DAT-014).
 - `persistence/sessions.py` stores only a hash of each session key. `persistence/auth_backend.py` finds

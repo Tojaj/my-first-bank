@@ -1,20 +1,21 @@
 {% load bank i18n ledger parts %}
-<form class="filter" action="{{ request.path }}">
+<details class="filter"{% if is_filtered %} open{% endif %}><summary>{% icon "search" %}{% translate "Filter and search" %}</summary>
+<form class="stack" action="{{ request.path }}">
   {% for field in history_form.visible_fields %}{% include "web/parts/field.html" %}{% endfor %}
-  {% buttons %}<button type="submit" id="history_show">{% translate "Show" %}</button>{% endbuttons %}
-</form>
+  <button type="submit" id="history_show" class="btn secondary">{% translate "Show" %}</button>
+</form></details>
 {% if history.items %}
 <ul class="history">
 {% for item in history.items %}{% include "web/parts/history_item.html" %}{% endfor %}
 </ul>
 {% elif is_filtered %}
-<p>{% blocktranslate with url=request.path %}There is nothing in this filter — <a href="{{ url }}">clear the filter</a>.{% endblocktranslate %}</p>
+<p class="empty">{% blocktranslate with url=request.path %}There is nothing in this filter — <a href="{{ url }}">clear the filter</a>.{% endblocktranslate %}</p>
 {% else %}
-<p>{% translate "No movements yet" %}</p>
+<p class="empty">{% translate "No movements yet" %}</p>
 {% endif %}
 {% if has_newer or history.has_older %}
-<p class="links">
-  {% if has_newer %}<a href="{% querystring page=newer_page %}">{% translate "Newer" %}</a>{% endif %}
-  {% if history.has_older %}<a href="{% querystring page=older_page %}">{% translate "Older" %}</a>{% endif %}
+<p class="pages">
+  {% if has_newer %}<a href="{% querystring page=newer_page %}" class="btn secondary">{% translate "Newer" %}</a>{% endif %}
+  {% if history.has_older %}<a href="{% querystring page=older_page %}" class="btn secondary">{% translate "Older" %}</a>{% endif %}
 </p>
 {% endif %}

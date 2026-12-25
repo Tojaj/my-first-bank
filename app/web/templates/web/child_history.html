@@ -1,8 +1,8 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load i18n parts %}
 {% block title %}{% blocktranslate with name=child.name %}History: {{ name }}{% endblocktranslate %}{% endblock %}
 {% block heading %}{% blocktranslate with name=child.name %}History: {{ name }}{% endblocktranslate %}{% endblock %}
+{% block back %}<a href="{% url 'child' child.id %}" class="back">{% icon "back" %}{% blocktranslate with name=child.name %}All envelopes: {{ name }}{% endblocktranslate %}</a>{% endblock %}
 {% block content %}
 {% include "web/parts/history_section.html" %}
-<p class="links"><a href="{% url 'child' child.id %}">{% blocktranslate with name=child.name %}All envelopes: {{ name }}{% endblocktranslate %}</a></p>
 {% endblock %}

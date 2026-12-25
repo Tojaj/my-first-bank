@@ -1,7 +1,18 @@
-{# Django itself links the input to these two ids with aria-describedby. #}
+{# Django itself links the input to the ids of the help and the error with aria-describedby. #}
+{% load parts %}
+{% if field.field.look %}<div class="part-row {{ field.field.look }}">{% endif %}
+{% if field.field.widget.input_type == "radio" %}
+<div class="field">
+  <fieldset class="choices"{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}><legend>{{ field.label }}</legend>
+    {% for choice in field %}<label>{{ choice.tag }} {{ choice.choice_label }}</label>
+    {% endfor %}
+  </fieldset>
+{% else %}
 <div class="field">
   {{ field.label_tag }}
   {{ field }}
+{% endif %}
   {% if field.help_text %}<p class="help" id="{{ field.auto_id }}_helptext" aria-live="polite">{{ field.help_text }}</p>{% endif %}
-  {{ field.errors }}
+  {% if field.errors %}<div class="field-error">{% icon "warn" %}{{ field.errors }}</div>{% endif %}
 </div>
+{% if field.field.look %}</div>{% endif %}

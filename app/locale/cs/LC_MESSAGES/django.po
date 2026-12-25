@@ -1,8 +1,9 @@
+#
 msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 15:50+0000\n"
+"POT-Creation-Date: 2026-12-25 19:24+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -374,6 +375,9 @@ msgstr "Obálka %(name)s: část v Kč"
 msgid "This envelope also gets whatever is left of the deposit."
 msgstr "Do této obálky půjde i zbytek vkladu."
 
+msgid "Note"
+msgstr "Poznámka"
+
 #, python-format
 msgid "Enter a deposit (child: %(name)s)"
 msgstr "Zadat vklad (dítě: %(name)s)"
@@ -391,34 +395,13 @@ msgstr ""
 "Vklad nelze zadat zpětně. Pokud jste na nějaký zapomněli, zadejte ho dnes a "
 "vysvětlete to v poznámce."
 
-msgid "Whole deposit"
-msgstr "Celý vklad"
-
-msgid "Note"
-msgstr "Poznámka"
-
 #, python-format
-msgid "Envelope %(name)s"
-msgstr "Obálka %(name)s"
-
-msgid "Automatic rest to the default envelope"
-msgstr "Automatický zbytek do výchozí obálky"
-
-#, python-format
-msgid "%(name)s: matching"
-msgstr "%(name)s: přidá rodič"
+msgid "Automatic rest to the default envelope: %(amount)s"
+msgstr "Automatický zbytek do výchozí obálky: %(amount)s"
 
 #, python-format
 msgid "Parent adds %(amount)s for every 1 Kč of the child"
 msgstr "Rodič přidá %(amount)s za každou 1 Kč dítěte"
-
-#, python-format
-msgid "%(name)s: rule"
-msgstr "%(name)s: pravidlo"
-
-#, python-format
-msgid "%(name)s: balance"
-msgstr "%(name)s: zůstatek"
 
 #, python-format
 msgid "Envelope %(name)s: before %(old)s, now %(new)s."
@@ -738,6 +721,10 @@ msgid "Select the envelope %(name)s"
 msgstr "Vybrat obálku %(name)s"
 
 #, python-format
+msgid "%(name)s: balance"
+msgstr "%(name)s: zůstatek"
+
+#, python-format
 msgid "The balance will go up by %(amount)s."
 msgstr "Zůstatek se zvýší o %(amount)s."
 
@@ -955,27 +942,34 @@ msgstr "Zadejte částku od 0 do %(maximum)s."
 msgid "You already have enough."
 msgstr "Naspořeno už je dost."
 
-#, python-format
-msgid "You will have it in %(weeks)s week, with %(amount)s."
-msgid_plural "You will have it in %(weeks)s weeks, with %(amount)s."
-msgstr[0] "Naspořeno bude za %(weeks)s týden: %(amount)s."
-msgstr[1] "Naspořeno bude za %(weeks)s týdny: %(amount)s."
-msgstr[2] "Naspořeno bude za %(weeks)s týdne: %(amount)s."
-msgstr[3] "Naspořeno bude za %(weeks)s týdnů: %(amount)s."
-
-#, python-format
-msgid ""
-"You will have it in %(weeks)s week (about %(years)s years), with %(amount)s."
+#, python-brace-format
+msgid "You will have it <strong>in {weeks} week</strong>, with {amount}."
 msgid_plural ""
-"You will have it in %(weeks)s weeks (about %(years)s years), with %(amount)s."
+"You will have it <strong>in {weeks} weeks</strong>, with {amount}."
+msgstr[0] "Naspořeno bude <strong>za {weeks} týden</strong>: {amount}."
+msgstr[1] "Naspořeno bude <strong>za {weeks} týdny</strong>: {amount}."
+msgstr[2] "Naspořeno bude <strong>za {weeks} týdne</strong>: {amount}."
+msgstr[3] "Naspořeno bude <strong>za {weeks} týdnů</strong>: {amount}."
+
+#, python-brace-format
+msgid ""
+"You will have it <strong>in {weeks} week</strong> (about {years} years), "
+"with {amount}."
+msgid_plural ""
+"You will have it <strong>in {weeks} weeks</strong> (about {years} years), "
+"with {amount}."
 msgstr[0] ""
-"Naspořeno bude za %(weeks)s týden (asi za %(years)s roku): %(amount)s."
+"Naspořeno bude <strong>za {weeks} týden</strong> (asi za {years} roku): "
+"{amount}."
 msgstr[1] ""
-"Naspořeno bude za %(weeks)s týdny (asi za %(years)s roku): %(amount)s."
+"Naspořeno bude <strong>za {weeks} týdny</strong> (asi za {years} roku): "
+"{amount}."
 msgstr[2] ""
-"Naspořeno bude za %(weeks)s týdne (asi za %(years)s roku): %(amount)s."
+"Naspořeno bude <strong>za {weeks} týdne</strong> (asi za {years} roku): "
+"{amount}."
 msgstr[3] ""
-"Naspořeno bude za %(weeks)s týdnů (asi za %(years)s roku): %(amount)s."
+"Naspořeno bude <strong>za {weeks} týdnů</strong> (asi za {years} roku): "
+"{amount}."
 
 msgid ""
 "Without deposits and interest the money will not grow, so this amount cannot "
@@ -983,28 +977,29 @@ msgid ""
 msgstr ""
 "Bez vkladů a úroků peníze neporostou, takže této částky nelze dosáhnout."
 
-#, python-format
+#, python-brace-format
 msgid ""
-"Not even in %(weeks)s weeks (100 years). By then you would have %(amount)s."
+"Not even in {weeks} weeks (100 years). By then you would have "
+"<strong>{amount}</strong>."
 msgstr ""
-"Ani za %(weeks)s týdnů (100 let) to nebude. Do té doby by bylo naspořeno "
-"%(amount)s."
+"Ani za {weeks} týdnů (100 let) to nebude. Do té doby by bylo naspořeno "
+"<strong>{amount}</strong>."
 
-#, python-format
+#, python-brace-format
 msgid ""
-"In week %(week)s the amount would be higher than the app can count "
-"(%(maximum)s). A week before you would have %(amount)s."
+"In week {week} the amount would be higher than the app can count "
+"({maximum}). A week before you would have <strong>{amount}</strong>."
 msgstr ""
-"V týdnu %(week)s by částka byla vyšší, než aplikace umí spočítat "
-"(%(maximum)s). O týden dříve by bylo naspořeno %(amount)s."
+"V týdnu {week} by částka byla vyšší, než aplikace umí spočítat ({maximum}). "
+"O týden dříve by bylo naspořeno <strong>{amount}</strong>."
 
-#, python-format
-msgid "After %(weeks)s week you will have %(amount)s."
-msgid_plural "After %(weeks)s weeks you will have %(amount)s."
-msgstr[0] "Po %(weeks)s týdnu bude naspořeno %(amount)s."
-msgstr[1] "Po %(weeks)s týdnech bude naspořeno %(amount)s."
-msgstr[2] "Po %(weeks)s týdne bude naspořeno %(amount)s."
-msgstr[3] "Po %(weeks)s týdnech bude naspořeno %(amount)s."
+#, python-brace-format
+msgid "After {weeks} week you will have <strong>{amount}</strong>."
+msgid_plural "After {weeks} weeks you will have <strong>{amount}</strong>."
+msgstr[0] "Po {weeks} týdnu bude naspořeno <strong>{amount}</strong>."
+msgstr[1] "Po {weeks} týdnech bude naspořeno <strong>{amount}</strong>."
+msgstr[2] "Po {weeks} týdne bude naspořeno <strong>{amount}</strong>."
+msgstr[3] "Po {weeks} týdnech bude naspořeno <strong>{amount}</strong>."
 
 msgid "Request not understood"
 msgstr "Nesrozumitelný požadavek"
@@ -1063,9 +1058,6 @@ msgid "The app only counts the money. You keep the real money and pay it out."
 msgstr ""
 "Aplikace peníze jen počítá. Skutečné peníze máte u sebe a vyplácíte je vy."
 
-msgid "Restore the bank from a backup"
-msgstr "Obnovit banku ze zálohy"
-
 msgid "How do you want to state the interest rate?"
 msgstr "Jak chcete úrokovou sazbu uvádět?"
 
@@ -1088,6 +1080,9 @@ msgstr "Úrok jsou peníze, které dítěti vyplatíte vy."
 msgid "Continue"
 msgstr "Pokračovat"
 
+msgid "Restore the bank from a backup"
+msgstr "Obnovit banku ze zálohy"
+
 msgid "Unverified data"
 msgstr "Neověřená data"
 
@@ -1100,11 +1095,11 @@ msgstr "Zamknout"
 msgid "Unlock"
 msgstr "Odemknout"
 
-msgid "Correct the marked fields."
-msgstr "Opravte označená pole."
-
 msgid "Back without saving"
 msgstr "Zpět bez uložení"
+
+msgid "Correct the marked fields."
+msgstr "Opravte označená pole."
 
 msgid "Change my password"
 msgstr "Změna hesla"
@@ -1126,18 +1121,20 @@ msgstr "Změnit heslo"
 msgid "Nothing is saved yet. Check the summary."
 msgstr "Zatím se nic neuložilo. Zkontrolujte shrnutí."
 
+msgid "Whole deposit"
+msgstr "Celý vklad"
+
+msgid "Balance"
+msgstr "Zůstatek"
+
 msgid "Go back and edit"
 msgstr "Vrátit se a upravit"
 
+msgid "Total balance"
+msgstr "Celkový zůstatek"
+
 msgid "This child is archived."
 msgstr "Toto dítě je archivované."
-
-#, python-format
-msgid "Total balance: %(amount)s"
-msgstr "Celkový zůstatek: %(amount)s"
-
-msgid "History of all envelopes"
-msgstr "Historie všech obálek"
 
 msgid "Enter a deposit"
 msgstr "Zadat vklad"
@@ -1151,11 +1148,14 @@ msgstr "Změnit jméno"
 msgid "Envelopes"
 msgstr "Obálky"
 
-msgid "Archived envelopes"
-msgstr "Archivované obálky"
+msgid "History of all envelopes"
+msgstr "Historie všech obálek"
 
 msgid "Savings simulator"
 msgstr "Simulátor budoucnosti"
+
+msgid "Archived envelopes"
+msgstr "Archivované obálky"
 
 #, python-format
 msgid "History: %(name)s"
@@ -1253,15 +1253,12 @@ msgstr "Rozumím, že bez zálohy data nenávratně ztratím"
 msgid "Delete the entire bank without a backup"
 msgstr "Smazat celou banku bez zálohy"
 
+#, python-format
+msgid "Of that, interest: %(interest)s"
+msgstr "Z toho úroky: %(interest)s"
+
 msgid "This envelope is archived."
 msgstr "Tato obálka je archivovaná."
-
-#, python-format
-msgid "Balance: %(balance)s. Of that, interest: %(interest)s."
-msgstr "Zůstatek: %(balance)s. Z toho úroky: %(interest)s."
-
-msgid "The parent adds nothing to deposits now."
-msgstr "Rodič teď ke vkladům nic nepřidává."
 
 msgid "Withdraw money"
 msgstr "Vybrat peníze"
@@ -1287,14 +1284,11 @@ msgstr "Upravit obálku"
 msgid "Change the interest"
 msgstr "Změnit úrok"
 
-msgid "Where the money came from"
-msgstr "Odkud peníze jsou"
+msgid "Close"
+msgstr "Zavřít"
 
 msgid "In how many weeks will I reach my goal?"
 msgstr "Za kolik týdnů bude cíl splněn?"
-
-msgid "History"
-msgstr "Historie"
 
 msgid "Checking data. This page reloads by itself until the backup is ready."
 msgstr ""
@@ -1351,11 +1345,11 @@ msgstr "Nová záloha nahradí tu výše."
 msgid "Home"
 msgstr "Domů"
 
-msgid "The bank is not set up yet."
-msgstr "Banka ještě není nastavená."
-
 msgid "Children"
 msgstr "Děti"
+
+msgid "The bank is not set up yet."
+msgstr "Banka ještě není nastavená."
 
 msgid "All children are archived."
 msgstr "Všechny děti jsou archivované."
@@ -1370,11 +1364,11 @@ msgstr "Přidat dítě"
 msgid "Interest for the whole bank: %(rate)s"
 msgstr "Úrok pro celou banku: %(rate)s"
 
-msgid "Archive"
-msgstr "Archiv"
-
 msgid "Settings"
 msgstr "Nastavení"
+
+msgid "Archive"
+msgstr "Archiv"
 
 #, python-format
 msgid "Place in the file: %(place)s"
@@ -1415,9 +1409,6 @@ msgstr "(archivovaný profil)"
 
 msgid "None"
 msgstr "–"
-
-msgid "Total balance"
-msgstr "Celkový zůstatek"
 
 msgid "Operations"
 msgstr "Operace"
@@ -1467,11 +1458,11 @@ msgstr "Soubor se zálohou"
 msgid "Check the file"
 msgstr "Zkontrolovat soubor"
 
-msgid "Change the rule"
-msgstr "Změnit pravidlo"
-
 msgid "Back to the envelope"
 msgstr "Zpět na obálku"
+
+msgid "Change the rule"
+msgstr "Změnit pravidlo"
 
 msgid "Add another parent"
 msgstr "Přidat dalšího rodiče"
@@ -1558,23 +1549,39 @@ msgstr "Rodič přidával %(amount)s za každou 1 Kč dítěte"
 msgid "Added in total"
 msgstr "Celkem přidáno"
 
-#, python-format
-msgid "Balance: %(amount)s"
-msgstr "Zůstatek: %(amount)s"
-
-#, python-format
-msgid "Goal: %(balance)s / %(goal)s (%(percent)s %%)"
-msgstr "Cíl: %(balance)s / %(goal)s (%(percent)s %%)"
-
 msgid "The goal is reached."
 msgstr "Cíl je splněný."
 
-msgid "Progress to the goal"
-msgstr "Cesta k cíli"
+#, python-format
+msgid "Goal: %(goal)s"
+msgstr "Cíl: %(goal)s"
 
 #, python-format
 msgid "Interest: %(rate)s"
 msgstr "Úrok: %(rate)s"
+
+msgid "What helps the envelope"
+msgstr "Co obálce pomáhá"
+
+msgid "Same as the whole bank"
+msgstr "Jako celá banka"
+
+msgid "Bonus from the parent"
+msgstr "Bonus od rodiče"
+
+msgid "The parent adds nothing to deposits now."
+msgstr "Rodič teď ke vkladům nic nepřidává."
+
+#, python-format
+msgid "Missing <strong>%(amount)s</strong>"
+msgstr "Chybí <strong>%(amount)s</strong>"
+
+#, python-format
+msgid "%(name)s: %(balance)s / %(goal)s, %(percent)s %%"
+msgstr "%(name)s: %(balance)s / %(goal)s, %(percent)s %%"
+
+msgid "Filter and search"
+msgstr "Filtrovat a hledat"
 
 msgid "Show"
 msgstr "Zobrazit"
@@ -1622,8 +1629,25 @@ msgstr "Bylo to naplánováno na %(time)s."
 msgid "Correct"
 msgstr "Opravit"
 
+msgid "History"
+msgstr "Historie"
+
 msgid "Last day"
 msgstr "Poslední den"
+
+msgid "Where the money came from"
+msgstr "Odkud peníze jsou"
+
+msgid "Explain"
+msgstr "Vysvětlit"
+
+msgid ""
+"The bank adds interest every week because you save. The parent adds bonuses."
+msgstr ""
+"Úroky přidává banka každý týden za to, že spoříš. Bonusy přidává rodič."
+
+msgid "came in"
+msgstr "přibylo"
 
 msgid "Own deposits"
 msgstr "Vlastní vklady"
@@ -1644,12 +1668,12 @@ msgid "Unclassified corrections (total)"
 msgstr "Nezařazené korekce (součet)"
 
 #, python-format
-msgid "New interest: %(amount)s for %(weeks)s week"
-msgid_plural "New interest: %(amount)s for %(weeks)s weeks"
-msgstr[0] "Nový úrok: %(amount)s za %(weeks)s týden"
-msgstr[1] "Nový úrok: %(amount)s za %(weeks)s týdny"
-msgstr[2] "Nový úrok: %(amount)s za %(weeks)s týdne"
-msgstr[3] "Nový úrok: %(amount)s za %(weeks)s týdnů"
+msgid "New interest: <strong>%(amount)s</strong> for %(weeks)s week"
+msgid_plural "New interest: <strong>%(amount)s</strong> for %(weeks)s weeks"
+msgstr[0] "Nový úrok: <strong>%(amount)s</strong> za %(weeks)s týden"
+msgstr[1] "Nový úrok: <strong>%(amount)s</strong> za %(weeks)s týdny"
+msgstr[2] "Nový úrok: <strong>%(amount)s</strong> za %(weeks)s týdne"
+msgstr[3] "Nový úrok: <strong>%(amount)s</strong> za %(weeks)s týdnů"
 
 msgid ""
 "Some of the interest was reduced, because an envelope reached the largest "
@@ -1692,19 +1716,18 @@ msgstr ""
 msgid "Sign in"
 msgstr "Přihlásit se"
 
+#, python-format
+msgid "Back to the envelope %(name)s"
+msgstr "Zpět na obálku %(name)s"
+
 msgid "This child is archived, so there is nothing to simulate."
 msgstr "Toto dítě je archivované, takže tu není co počítat."
 
 msgid "This envelope is archived, so there is nothing to simulate."
 msgstr "Tato obálka je archivovaná, takže tu není co počítat."
 
-#, python-format
-msgid "Balance: %(balance)s"
-msgstr "Zůstatek: %(balance)s"
-
-#, python-format
-msgid "Goal: %(goal)s"
-msgstr "Cíl: %(goal)s"
+msgid "Goal"
+msgstr "Cíl"
 
 msgid "Calculate"
 msgstr "Spočítat"
@@ -1712,10 +1735,6 @@ msgstr "Spočítat"
 msgid ""
 "This is an estimate. It does not count what the parent adds to deposits."
 msgstr "Je to jen odhad. Nepočítá s tím, co k vkladům přidá rodič."
-
-#, python-format
-msgid "Back to the envelope %(name)s"
-msgstr "Zpět na obálku %(name)s"
 
 msgid "Unlock changes"
 msgstr "Odemknutí změn"
@@ -1756,9 +1775,6 @@ msgstr "%(rate)s ročně"
 
 msgid "Own deposit"
 msgstr "Vlastní vklad"
-
-msgid "Bonus from the parent"
-msgstr "Bonus od rodiče"
 
 msgid "Matching bonus"
 msgstr "Příspěvek rodiče ke vkladu"

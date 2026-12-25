@@ -83,7 +83,7 @@ def rules(envelope_id: str) -> list[Any]:
 
 
 def facts(page: str) -> str:
-    return words(page.split("<dl>")[1].split("</dl>")[0])
+    return words(page.split('<dl class="review">')[1].split("</dl>")[0])
 
 
 @pytest.fixture

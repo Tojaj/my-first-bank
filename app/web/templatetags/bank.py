@@ -9,6 +9,8 @@ from zoneinfo import ZoneInfo
 
 from django import template
 from django.utils.formats import date_format, number_format
+from django.utils.html import format_html
+from django.utils.safestring import SafeString
 from django.utils.translation import gettext
 
 from domain.clock import utc_ms_to_datetime
@@ -18,6 +20,8 @@ register = template.Library()
 
 # No-break space, so that a value and its unit stay on one line.
 _NB = "\u00a0"
+# The real sign, which screen readers say, unlike a hyphen.
+_MINUS = "\u2212"
 
 
 def _number(hundredths: int, places: int) -> str:
@@ -44,8 +48,43 @@ def money(halers: int) -> str:
 
 @register.filter
 def signed_money(halers: int) -> str:
-    """An amount that can go either way: `+3 Kč`, `-3 Kč`, `0 Kč`."""
-    return f"{'+' if halers > 0 else ''}{money(halers)}"
+    """An amount that can go either way: `+3 Kč`, `0 Kč`, or a real minus sign."""
+    sign = "+" if halers > 0 else _MINUS if halers < 0 else ""
+    return f"{sign}{money(abs(halers))}"
+
+
+@register.filter
+def opposite(halers: int) -> int:
+    """For money that left, whose total is stored without a sign."""
+    return -halers
+
+
+@register.filter
+def big_money(halers: int) -> SafeString:
+    """An amount for large print, where the currency is smaller than the number."""
+    return _big(crowns(halers))
+
+
+@register.filter
+def big_signed_money(halers: int) -> SafeString:
+    return _big(signed_money(halers).removesuffix(f"{_NB}Kč"))
+
+
+@register.filter
+def amount_size(halers: int) -> str:
+    """The class of a large amount: a long one needs smaller print to fit on a phone."""
+    if halers < 10_000_00:
+        return ""
+    return "long" if halers < 1_000_000_00 else "longer"
+
+
+def _big(number: str) -> SafeString:
+    return format_html("{}<small>{}Kč</small>", number, _NB)
+
+
+def old_and_new(old: str, new: str) -> SafeString:
+    """What a change replaces, for a summary; the new value is the one that matters."""
+    return format_html("{} → <strong>{}</strong>", old, new)
 
 
 @register.filter
@@ -72,6 +111,18 @@ def rate_per(units: int, period: RatePeriod) -> str:
 def percent_of(part: int, whole: int) -> int:
     """Rounded down, so that 99.9 % never looks like a reached goal."""
     return part * 100 // whole
+
+
+@register.filter
+def minus(value: int, other: int) -> int:
+    return value - other
+
+
+@register.filter
+def between(value: int, limits: str) -> int:
+    """The value, or the nearest of the limits such as `"0 100"` if it is outside."""
+    lowest, highest = map(int, limits.split())
+    return min(max(value, lowest), highest)
 
 
 def _local(utc_ms: int, zone_id: str):

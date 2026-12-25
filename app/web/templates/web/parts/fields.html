@@ -1,3 +1,6 @@
 {% load parts %}{% for error in form.non_field_errors %}{% warning %}{{ error }}{% endwarning %}{% endfor %}
 {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{# `bare`: the page itself puts the fields into a sheet. #}
+{% if form.visible_fields %}{% if not bare %}<section class="sheet stack">{% endif %}
 {% for field in form.visible_fields %}{% include "web/parts/field.html" %}{% endfor %}
+{% if not bare %}</section>{% endif %}{% endif %}

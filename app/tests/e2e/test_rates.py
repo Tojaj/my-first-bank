@@ -145,7 +145,7 @@ def test_fr_4_3_envelope_gets_its_own_rate_and_loses_it(parent: Client):
     assert confirm(parent, url, summary)["Location"] == envelope_url("Hrad")
     text = words(main(parent.get(envelope_url("Hrad"))))
     assert "The rate was saved." in text
-    assert "Interest: 2 % per week (only this envelope)" in text
+    assert "Interest: 2 % per week Only this envelope" in text
     assert own_rate() == 200
 
     page = main(parent.get(url))
@@ -170,13 +170,13 @@ def test_tim_022_own_zero_is_not_inherited(parent: Client):
     assert "With this rate 1,000 Kč becomes 1,000 Kč in one year. You add 0 Kč." in text
     assert confirm(parent, url, summary).status_code == 302
     text = words(main(parent.get(envelope_url("Hrad"))))
-    assert "Interest: 0 % per week (only this envelope)" in text
+    assert "Interest: 0 % per week Only this envelope" in text
     assert own_rate() == 0
     change(parent, SHARED, {"rate": "3"})
     assert own_rate() == 0
     page = main(parent.get(url))
     assert 'name="rate" value="0"' in page
-    assert "Interest: 3 % per week (same as the whole bank)" in change(parent, url, SAME)
+    assert "Interest: 3 % per week Same as the whole bank" in change(parent, url, SAME)
     assert own_rate() is None
 
 

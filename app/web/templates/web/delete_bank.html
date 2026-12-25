@@ -3,21 +3,23 @@
 {% block title %}{% translate "Delete the entire bank" %}{% endblock %}
 {% block heading %}{% translate "Delete the entire bank" %}{% endblock %}
 {% block head %}{% if state.running_job %}<meta http-equiv="refresh" content="2;url={% url 'delete-bank' %}">{% endif %}{% endblock %}
+{% block back %}<a href="{% url 'home' %}" class="back">{% icon "back" %}{% translate "Back to the home page" %}</a>{% endblock %}
 {% block content %}
 {% if error %}{% warning %}{{ error }}{% endwarning %}{% endif %}
 {% if state.deleted %}{% message %}{% translate "The bank was deleted. The accounts of the parents stay. Backups that you downloaded earlier are still where you saved them." %}{% endmessage %}{% endif %}
 {% if problem %}{% warning %}{{ problem }}{% endwarning %}{% endif %}
-{% if state.problem == "notReady" %}<p class="links"><a href="{% url 'import' %}">{% translate "Restore the bank from a backup" %}</a></p>{% endif %}
+{% if state.problem == "notReady" %}<a href="{% url 'import' %}" class="btn secondary">{% icon "upload" %}{% translate "Restore the bank from a backup" %}</a>{% endif %}
 {% if is_deleting %}
-{% message %}{% translate "Deleting the bank. This page reloads by itself until it is done." %}{% endmessage %}
+{% message "wait" %}{% translate "Deleting the bank. This page reloads by itself until it is done." %}{% endmessage %}
 {% elif state.running_job %}
-{% message %}{% translate "The server is busy with other work. This page reloads by itself until it is done." %}{% endmessage %}
+{% message "wait" %}{% translate "The server is busy with other work. This page reloads by itself until it is done." %}{% endmessage %}
 {% elif state.form %}
 {% with form=state.form %}
-<p>{% translate "This deletes all children, envelopes, amounts and the whole history, also the copies on the server. It is final: only a backup can bring the bank back." %}</p>
+{% warning %}{% translate "This deletes all children, envelopes, amounts and the whole history, also the copies on the server. It is final: only a backup can bring the bank back." %}{% endwarning %}
+<section class="sheet stack">
 {% if form.children %}
 <p>{% translate "Children in the bank:" %}</p>
-<ul>
+<ul class="plain">
   {% for name in form.children %}<li>{{ name }}</li>
   {% endfor %}
 </ul>
@@ -25,32 +27,35 @@
 <p>{% translate "There is no child yet." %}</p>
 {% endif %}
 <p>{% blocktranslate with count=form.operations %}Operations in the history: {{ count }}.{% endblocktranslate %}</p>
-<p>{% translate "The accounts of the parents stay. Backups downloaded earlier stay where you saved them; delete them yourself if you do not want them." %}</p>
-<p>{% translate "One child, one envelope or a part of the history cannot be deleted, because the rest would no longer add up. An envelope or a child without money can be archived instead." %}</p>
-<h2>{% translate "With a backup" %}</h2>
+<p class="help">{% translate "The accounts of the parents stay. Backups downloaded earlier stay where you saved them; delete them yourself if you do not want them." %}</p>
+<p class="help">{% translate "One child, one envelope or a part of the history cannot be deleted, because the rest would no longer add up. An envelope or a child without money can be archived instead." %}</p>
+</section>
+<section class="sheet stack"><h2>{% translate "With a backup" %}</h2>
 {% if form.backup %}
 <p>{% blocktranslate with time=form.backup.captured_at_utc_ms|local_time:form.backup.zone_id %}Backup of {{ time }}, which you confirmed as saved on your device.{% endblocktranslate %}</p>
-<form method="post" action="{% url 'delete-bank' %}">
+<form class="stack" method="post" action="{% url 'delete-bank' %}">
   {% csrf_token %}
   <input type="hidden" name="action" value="with-backup">
   <input type="hidden" name="token" value="{{ form.token }}">
   <input type="hidden" name="seen_sequence" value="{{ form.last_sequence|stringformat:"d" }}">
   <input type="hidden" name="id" value="{{ form.backup.id }}">
-  {% buttons %}<button type="submit">{% translate "I have the backup, delete the entire bank" %}</button>{% endbuttons %}
+  {% buttons %}<button type="submit" class="btn danger big">{% icon "delete" %}{% translate "I have the backup, delete the entire bank" %}</button>{% endbuttons %}
 </form>
 {% else %}
-<p>{% translate "There is no saved backup of the bank as it is now." %} <a href="{% url 'export' %}">{% translate "Back up the bank" %}</a></p>
+<p>{% translate "There is no saved backup of the bank as it is now." %}</p>
+<a href="{% url 'export' %}" class="btn secondary">{% icon "download" %}{% translate "Back up the bank" %}</a>
 {% endif %}
-<h2>{% translate "Without a backup" %}</h2>
-<form method="post" action="{% url 'delete-bank' %}">
+</section>
+<section class="sheet stack"><h2>{% translate "Without a backup" %}</h2>
+<form class="stack" method="post" action="{% url 'delete-bank' %}">
   {% csrf_token %}
   <input type="hidden" name="action" value="without-backup">
   <input type="hidden" name="token" value="{{ form.token }}">
   <input type="hidden" name="seen_sequence" value="{{ form.last_sequence|stringformat:"d" }}">
-  <p class="field"><label><input type="checkbox" name="understood" required> {% translate "I understand that without a backup I will irreversibly lose the data" %}</label></p>
-  {% buttons %}<button type="submit">{% translate "Delete the entire bank without a backup" %}</button>{% endbuttons %}
+  <label class="check"><input type="checkbox" name="understood" required> {% translate "I understand that without a backup I will irreversibly lose the data" %}</label>
+  {% buttons %}<button type="submit" class="btn danger-line">{% translate "Delete the entire bank without a backup" %}</button>{% endbuttons %}
 </form>
+</section>
 {% endwith %}
 {% endif %}
-<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
 {% endblock %}

@@ -30,8 +30,9 @@ from web.changes import (
     confirmed_form,
 )
 from web.forms import prepare_rate_field
+from web.looks import look_of
 from web.rates import full_first_interest, rate_warnings, year_text
-from web.templatetags.bank import local_time, rate_per
+from web.templatetags.bank import local_time, old_and_new, rate_per
 
 # The rate of the whole bank, or one that only the envelope has.
 _SHARED = "shared"
@@ -109,7 +110,7 @@ def shared_rate(request: HttpRequest) -> HttpResponse:
             now_utc_ms,
             change=(
                 gettext("Interest for the whole bank"),
-                f"{rate_per(old, period)} → {rate_per(new, period)}",
+                old_and_new(rate_per(old, period), rate_per(new, period)),
             ),
             old_units=old,
             new_units=new,
@@ -174,7 +175,7 @@ def envelope_rate(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         return _review(
             stored,
             now_utc_ms,
-            change=(gettext("Interest"), f"{old_text} → {new_text}"),
+            change=(gettext("Interest"), old_and_new(old_text, new_text)),
             # What the envelope really gets, so that the warnings compare the same thing.
             old_units=shared_units if old is None else old,
             new_units=shared_units if new is None else new,
@@ -220,6 +221,7 @@ def envelope_rate(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         button=gettext("Save the rate"),
         done=gettext("The rate was saved."),
         back=url,
+        look=look_of(found),
         note=gettext(
             "An own rate of %(rate)s means no interest, whatever the rate of the whole bank is."
         )

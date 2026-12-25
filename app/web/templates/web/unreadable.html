@@ -1,11 +1,13 @@
 {% extends "web/base.html" %}
-{% load i18n %}
+{% load i18n parts %}
 {# Instead of any page that could not read the bank, see web/middleware.py. #}
 {% block title %}{% translate "The data cannot be shown" %}{% endblock %}
 {% block heading %}{% translate "The data cannot be shown" %}{% endblock %}
+{% block main_class %} class="oops"{% endblock %}
+{% block back %}<span class="dot big">{% icon "warn" %}</span>{% endblock %}
 {% block content %}
 <p>{% translate "The stored data cannot be read, so no amounts are shown here. Open the page again in a while. If it does not help, whoever runs the server finds the reason in its log." %}</p>
 <p>{% translate "There are two ways to restore the bank: a parent can upload a backup, or whoever runs the server can put back a copy of the database, such as one from the directory “snapshots”." %}</p>
-<p class="links"><a href="{% url 'import' %}">{% translate "Restore from backup" %}</a></p>
-<p class="links"><a href="{% url 'home' %}">{% translate "Back to the home page" %}</a></p>
+<a href="{% url 'import' %}" class="btn primary big">{% translate "Restore from backup" %}</a>
+<a href="{% url 'home' %}" class="btn secondary">{% translate "Back to the home page" %}</a>
 {% endblock %}

@@ -1,15 +1,17 @@
-{# The size of the drawing is in web/charts.py. #}
-{% load bank i18n %}
-<h2>{% translate "How the balance changed" %}</h2>
-<figure class="chart">
-  <svg viewBox="0 0 360 200" role="img" aria-label="{{ chart.text }}">
-    {% for tick in chart.drawing.ticks %}
-    <line class="grid" x1="4" x2="270" y1="{{ tick.y }}" y2="{{ tick.y }}"/>
-    <text x="276" y="{{ tick.y }}" dominant-baseline="middle">{{ tick.halers|money }}</text>
+{# The size of the drawing is in web/charts.py. The sentence below has the same facts. #}
+{% load bank i18n l10n %}{% with drawing=chart.drawing %}
+<section class="sheet"><h2>{% translate "How the balance changed" %}</h2>
+<figure>
+  <svg class="chart" viewBox="0 0 318 198" role="img" aria-label="{{ chart.text }}">
+    {% for tick in drawing.ticks %}<path class="grid" d="M{{ drawing.left }} {{ tick.y }}H302"/><text x="{{ drawing.label_x }}" y="{{ tick.y }}" dy="5" text-anchor="end">{{ tick.halers|crowns }}</text>
     {% endfor %}
-    <path d="{{ chart.drawing.line }}"/>
-    <text x="4" y="194">{{ chart.first_utc_ms|local_date:bank.schedule.zone_id }}</text>
-    <text x="270" y="194" text-anchor="end">{{ chart.last_utc_ms|local_date:bank.schedule.zone_id }}</text>
+    <path class="area" d="{{ drawing.area }}"/>
+    <path class="now" d="M302 {{ drawing.last_y }}V168"/>
+    <path class="step" d="{{ drawing.line }}"/>
+    <circle cx="302" cy="{{ drawing.last_y }}" r="7"/>
+    <text x="4" y="192">{{ chart.first_utc_ms|local_date:bank.schedule.zone_id }}</text>
+    <text class="last" x="314" y="192" text-anchor="end">{{ chart.last_utc_ms|local_date:bank.schedule.zone_id }}</text>
   </svg>
-  <figcaption>{{ chart.text }}</figcaption>
-</figure>
+  <figcaption class="caption">{{ chart.text }}</figcaption>
+</figure></section>
+{% endwith %}

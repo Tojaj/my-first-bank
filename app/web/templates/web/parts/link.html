@@ -1,0 +1,2 @@
+{# A row that leads to another page: `url`, `name` of the icon, `text`. #}
+{% load parts %}<a href="{{ url }}" class="link">{% icon name %}<span>{{ text }}</span>{% icon "next" %}</a>

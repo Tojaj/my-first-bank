@@ -1,10 +1,17 @@
 {# Lifetime totals (FR7.4). Transfers cancel out over all envelopes of a child, so only an envelope has them. #}
-{% load bank i18n %}
-<dl>
-  <dt>{% translate "Own deposits" %}</dt><dd>{{ metrics.own_deposits|money }}</dd>
-  <dt>{% translate "Bonuses" %}</dt><dd>{{ metrics.bonuses|money }}</dd>
-  <dt>{% translate "Interest earned" %}</dt><dd>{{ metrics.interest|money }}</dd>
-  <dt>{% translate "Withdrawals" %}</dt><dd>{{ metrics.withdrawals|money }}</dd>
-  {% if with_transfers %}<dt>{% translate "Internal transfers" %}</dt><dd>{{ metrics.net_transfers|signed_money }}</dd>{% endif %}
-  <dt>{% translate "Unclassified corrections (total)" %}</dt><dd>{{ metrics.unclassified_corrections|signed_money }}</dd>
+{% load bank i18n parts %}
+<section class="sheet"><div class="sheet-head"><h2>{% translate "Where the money came from" %}</h2><button class="info" type="button" popovertarget="sources_help" aria-label="{% translate "Explain" %}">{% icon "info" %}</button></div>
+<p class="tip" id="sources_help" popover>{% translate "The bank adds interest every week because you save. The parent adds bonuses." %}</p>
+{% if with_ring %}{% with ring=metrics|ring %}{% if ring %}
+<div class="half"><svg viewBox="0 0 260 132" aria-hidden="true">{% for part in ring.parts %}<path class="{{ part.look }}" d="M17 130a113 113 0 0 1 226 0" pathLength="100" stroke-dasharray="{{ part.dash }}" stroke-dashoffset="{{ part.offset }}"/>{% endfor %}</svg><p><span class="amount {{ ring.total_halers|amount_size }}">{{ ring.total_halers|big_money }}</span> {% translate "came in" %}</p></div>
+{% endif %}{% endwith %}{% endif %}
+<dl class="sources">
+  <div><dt>{% translate "Own deposits" %}</dt><dd><span class="dot own">{% icon "deposit" %}</span>{{ metrics.own_deposits|money }}</dd></div>
+  <div><dt>{% translate "Bonuses" %}</dt><dd><span class="dot bonus">{% icon "bonus" %}</span>{{ metrics.bonuses|money }}</dd></div>
+  <div><dt>{% translate "Interest earned" %}</dt><dd><span class="dot interest">{% icon "interest" %}</span>{{ metrics.interest|money }}</dd></div>
 </dl>
+<dl class="totals">
+  <div><dt>{% icon "withdraw" %}{% translate "Withdrawals" %}</dt><dd>{{ metrics.withdrawals|opposite|signed_money }}</dd></div>
+  {% if with_transfers %}<div><dt>{% icon "transfer" %}{% translate "Internal transfers" %}</dt><dd>{{ metrics.net_transfers|signed_money }}</dd></div>{% endif %}
+  <div><dt>{% icon "correction" %}{% translate "Unclassified corrections (total)" %}</dt><dd>{{ metrics.unclassified_corrections|signed_money }}</dd></div>
+</dl></section>
