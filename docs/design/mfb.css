@@ -1,0 +1,187 @@
+/* My First Bank: "Ranní obloha". Plain CSS, no build step. Sizes are in rem so enlarged text works. */
+@font-face{font-family:"Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2") format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:"Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212}
+
+/* 1. Tokens */
+:root{
+  --ink:#2b1a3d; --quiet:#66577a; --white:#fff; --paper:#f7f4fd; --line:#eee6f2; --track:#eee9f3;
+  --action:#6a2c91; --action-hover:#5a237d; --action-press:#491a67; --action-line:#a07fb8; --action-soft:#f3ebf8;
+  --error:#a3182f; --error-soft:#fff0f1; --warn:#6b4700; --warn-soft:#fff0d6; --ok:#0a5f4e; --ok-soft:#ddf5ec;
+  --own:#8a4fd0; --own-soft:#efe5fb; --own-ink:#6a2c91;
+  --bonus:#f0647e; --bonus-soft:#ffe5e9; --bonus-ink:#a82342;
+  --interest:#f7a93b; --interest-soft:#fff0d6; --interest-ink:#7a4c00;
+  --glass:rgba(255,255,255,.75);
+  --shadow:0 .0625rem .125rem rgba(70,30,90,.05),0 .75rem 2rem rgba(70,30,90,.07);
+  --r-card:1.75rem; --r-field:1rem; --r-round:62.5rem;
+}
+/* Envelope colours. The class follows the envelope's fixed order: env-1 to env-6, then again from 1. */
+.env-1{--top:#ffcfae;--mid:#ffdcd8;--low:#fff3f3;--bar-a:#d83a5e;--bar-b:#ff9d5c;--e-ink:#8f1f3c;--e-quiet:#79405a;--sky-a:#ffd9c4;--sky-b:#fbd3e2;--sky-c:#e6dcfb}
+.env-2{--top:#b9dffb;--mid:#d8e6ff;--low:#f1f5ff;--bar-a:#3560d8;--bar-b:#62b6f2;--e-ink:#2546a6;--e-quiet:#43547f;--sky-a:#c9e8fc;--sky-b:#d0dcff;--sky-c:#e6dcfb}
+.env-3{--top:#bfecd0;--mid:#d8f4ea;--low:#f1fbf8;--bar-a:#0c8068;--bar-b:#5cc9a7;--e-ink:#0a5f4e;--e-quiet:#33615a;--sky-a:#d3f2cf;--sky-b:#c9f0e6;--sky-c:#dceafa}
+.env-4{--top:#d9c8f7;--mid:#e9def9;--low:#f7f3fd;--bar-a:#6f3fc0;--bar-b:#b78ae8;--e-ink:#5a2f9c;--e-quiet:#5c4a7d;--sky-a:#e0d2fa;--sky-b:#e6dafb;--sky-c:#e9e3fc}
+.env-5{--top:#ffe09a;--mid:#ffeec6;--low:#fff9ea;--bar-a:#b56a00;--bar-b:#f2b632;--e-ink:#6f4700;--e-quiet:#6a5430;--sky-a:#ffe3a8;--sky-b:#ffe6c9;--sky-c:#f3def0}
+.env-6{--top:#c9d3e0;--mid:#dfe5ee;--low:#f4f6fa;--bar-a:#43556f;--bar-b:#8fa3be;--e-ink:#33435a;--e-quiet:#4a5769;--sky-a:#d0d9e6;--sky-b:#dbe0f0;--sky-c:#e6dcfb}
+
+/* 2. Base */
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper)}
+.page{--sky-a:#ffd9c4;--sky-b:#fbd3e2;--sky-c:#e6dcfb;min-height:100%;color:var(--ink);font:400 1rem/1.45 "Plus Jakarta Sans",system-ui,sans-serif;background:var(--paper) linear-gradient(180deg,var(--sky-a) 0,var(--sky-b) 13.75rem,var(--sky-c) 30rem,var(--paper) 51.25rem) no-repeat;overflow-wrap:break-word}
+.page.home{background-image:linear-gradient(180deg,var(--sky-a) 0,var(--sky-b) 10.625rem,#f4effb 23rem,#faf8fd 37.5rem)}
+.page.env-2{--sky-a:#c9e8fc;--sky-b:#d0dcff;--sky-c:#e6dcfb}
+.page.env-3{--sky-a:#d3f2cf;--sky-b:#c9f0e6;--sky-c:#dceafa}
+.page.env-4{--sky-a:#e0d2fa;--sky-b:#e6dafb;--sky-c:#e9e3fc}
+.page.env-5{--sky-a:#ffe3a8;--sky-b:#ffe6c9;--sky-c:#f3def0}
+.page.env-6{--sky-a:#d0d9e6;--sky-b:#dbe0f0;--sky-c:#e6dcfb}
+.page>main,.page>header{width:100%;max-width:32rem;margin-inline:auto}
+main{display:flex;flex-direction:column;gap:1.25rem;padding:.75rem min(1rem,5vw) 3rem}
+h1,h2,h3,p,dl,dd,ul{margin:0}ul{padding:0;list-style:none}
+h2{font-size:1.1875rem;font-weight:700;line-height:1.25}
+a{color:inherit}
+.icon{width:1.375rem;height:1.375rem;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:.1875rem solid var(--ink);outline-offset:.1875rem}
+
+/* 3. Amounts: the number leads, the currency is quieter */
+.amount{font-weight:800;letter-spacing:-.025em;line-height:1.05;white-space:nowrap}
+.amount small{font-size:.58em;font-weight:600;letter-spacing:0}
+.amount.hero{font-size:min(4.25rem,19vw);display:block}
+.amount.card-size{font-size:min(1.875rem,9vw);font-weight:700}
+
+/* 4. Header */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem min(1rem,4vw) .75rem min(1.25rem,5vw);font-size:.9375rem;font-weight:700;line-height:1.3}
+.top>span{flex:1 1 7rem;min-width:0}.top .btn{flex:none}
+.back{align-self:flex-start;display:inline-flex;align-items:center;gap:.5rem;min-height:3rem;padding-inline:.25rem;font-weight:700;text-decoration:none}
+.back:hover{text-decoration:underline}
+
+/* 5. Buttons */
+.btn{appearance:none;max-width:100%;display:inline-flex;align-items:center;justify-content:center;gap:.5625rem;min-height:3.25rem;padding:.5rem min(1.125rem,4vw);border:.09375rem solid transparent;border-radius:var(--r-round);font:inherit;font-weight:700;line-height:1.25;text-align:center;text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--action);color:var(--white)}
+.btn.primary:hover{background:var(--action-hover)}
+.btn.primary:active{background:var(--action-press)}
+.btn.secondary{background:var(--white);border-color:var(--action-line);color:var(--action)}
+.btn.secondary:hover{background:var(--action-soft)}
+.btn.secondary:active{background:#e6d6ef}
+.btn.glass{background:var(--glass);color:var(--ink);font-size:1rem;min-height:3rem}
+.btn.glass:hover,.btn.glass:active{background:var(--white)}
+.btn.big{min-height:3.625rem;font-size:1.125rem}
+.btn:disabled,.act:disabled .disc{background:var(--white);border:.09375rem dashed #8d7f9d;color:var(--quiet);cursor:not-allowed}
+/* HTMX adds .htmx-request while the request runs */
+.btn .busy{display:none}
+.btn.htmx-request{background:var(--action-soft);color:var(--action);border-color:var(--action-line);pointer-events:none}
+.btn.htmx-request .busy{display:inline}.btn.htmx-request .ready{display:none}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(4rem,1fr));gap:.375rem}
+.act{appearance:none;border:0;padding:0;background:none;color:var(--ink);font:inherit;font-size:.9375rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:.5rem;text-decoration:none;cursor:pointer}
+.disc{width:3.75rem;height:3.75rem;border-radius:50%;border:.09375rem solid var(--action-line);background:var(--white);color:var(--action);display:flex;align-items:center;justify-content:center}
+.act.primary .disc{background:var(--action);border-color:var(--action);color:var(--white)}
+.act:hover .disc{background:var(--action-soft)}.act.primary:hover .disc{background:var(--action-hover)}
+.act:active .disc{background:#e6d6ef}.act.primary:active .disc{background:var(--action-press)}
+.act:disabled{color:var(--quiet);cursor:not-allowed}
+.act .icon{width:1.5625rem;height:1.5625rem}
+
+/* 6. Banner */
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;padding:.625rem .625rem .625rem 1rem;border-radius:1.5rem;background:var(--glass);font-size:.9375rem;font-weight:500;line-height:1.35}
+/* The credited amount leads the sentence */
+.banner p strong{font-size:1.0625rem;font-weight:800;color:var(--interest-ink);white-space:nowrap}
+.banner>p{flex:1 1 8rem;min-width:0}
+.banner>.icon{width:1.75rem;height:1.75rem;color:var(--interest-ink)}
+.banner .btn{min-height:3rem}
+.banner.warn{background:var(--warn-soft);border:.125rem solid #a87414;color:var(--warn);font-weight:700}
+.banner.error{background:var(--error-soft);border:.125rem solid var(--error);color:var(--error);font-weight:700}
+.banner.warn>.icon,.banner.error>.icon{color:inherit}
+.banner span{display:block;font-weight:500}
+
+/* 7. Big number at the top of a page */
+.hero-box{display:flex;flex-direction:column;align-items:center;gap:.5rem;padding:1.5rem 0 1.25rem;text-align:center}
+.hero-box h1{font-size:1.3125rem;font-weight:700;line-height:1.2}
+.hero-box p{color:var(--quiet)}
+.detail .hero-box{gap:.375rem;padding-top:.25rem}
+.detail .hero-box h1{font-size:1.75rem;font-weight:800;letter-spacing:-.025em}
+
+/* 8. Progress. A real <progress>, so the width needs no inline style */
+progress{appearance:none;display:block;width:100%;height:.75rem;border:0;border-radius:var(--r-round);background:var(--glass);overflow:hidden}
+progress::-webkit-progress-bar{background:transparent}
+progress::-webkit-progress-value{border-radius:var(--r-round);background:linear-gradient(90deg,var(--bar-a),var(--bar-b))}
+progress::-moz-progress-bar{border-radius:var(--r-round);background:linear-gradient(90deg,var(--bar-a),var(--bar-b))}
+.goal{width:100%;max-width:20rem;margin-top:1.125rem;font-size:1.0625rem}
+.goal progress{height:1rem;background:rgba(255,255,255,.8)}
+.goal .bubble{display:block;width:100%;height:2.625rem;overflow:visible;font-size:1rem}
+.bubble rect,.bubble path{fill:var(--white)}
+.bubble text{fill:var(--ink);font-weight:800;text-anchor:middle}
+.ends{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem .75rem;margin-top:.6875rem;color:var(--e-quiet)}
+.ends strong{color:var(--ink);font-weight:700}
+.done{display:inline-flex;align-items:center;gap:.375rem}
+
+/* 9. Envelope card */
+.cards{display:flex;flex-direction:column;gap:1rem}
+.card{display:flex;flex-direction:column;gap:.875rem;padding:min(1.25rem,6vw);border-radius:var(--r-card);background:linear-gradient(180deg,var(--top) 0%,var(--mid) 55%,var(--low) 100%);box-shadow:var(--shadow);color:inherit;text-decoration:none}
+.card-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.125rem .75rem}
+.card h3{flex:1 0 auto;max-width:100%;font-size:min(1.75rem,10vw);font-weight:800;letter-spacing:-.025em;line-height:1.2}
+.card-head>span{display:flex;align-items:center;gap:.5rem}
+.card .amount small{color:var(--e-quiet)}
+.card .next{color:var(--e-ink);margin-right:-.375rem}
+.card .ends{margin-top:.5625rem}
+a.card:hover{box-shadow:0 .125rem .25rem rgba(70,30,90,.08),0 1rem 2.5rem rgba(70,30,90,.14)}
+a.card:hover .next{transform:translateX(.1875rem)}
+a.card:active{transform:scale(.985)}
+.notes{display:flex;flex-direction:column;gap:.5rem}
+.note{display:flex;gap:.5rem;font-size:.9375rem;font-weight:600;line-height:1.4;color:var(--e-ink)}
+.note .icon{width:1.25rem;height:1.25rem}
+.note.rate{font-size:1rem;font-weight:700}
+.change{color:var(--e-quiet)}.change strong{color:var(--ink);font-size:1.0625rem}
+
+/* 10. White sheet, sources, chart, history */
+.sheet{padding:1.375rem min(1.25rem,6vw);border-radius:var(--r-card);background:var(--white);box-shadow:var(--shadow)}
+.sheet h2{margin-bottom:1rem}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem}.sheet-head h2{margin:0}
+.info{appearance:none;display:flex;align-items:center;justify-content:center;width:3rem;height:3rem;margin:-.5rem -.75rem -.5rem 0;border:0;border-radius:50%;background:none;color:var(--action);cursor:pointer}
+.info:hover{background:var(--action-soft)}
+.tip{max-width:18rem;padding:.875rem 1rem;border:0;border-radius:1rem;background:var(--ink);color:var(--white);font:500 1rem/1.45 "Plus Jakarta Sans",system-ui,sans-serif}
+.half{position:relative;max-width:16.25rem;margin-inline:auto}
+.half svg{display:block;width:100%;height:auto}
+.half path{fill:none;stroke-width:34}
+.own path,path.own{stroke:var(--own)}path.bonus{stroke:var(--bonus)}path.interest{stroke:var(--interest)}
+.half div{position:absolute;inset:auto 0 .125rem;text-align:center;font-size:.9375rem;color:var(--quiet)}
+.half .amount{display:block;font-size:min(2rem,9vw);color:var(--ink)}
+.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(5rem,1fr));gap:.75rem .5rem;margin-top:1.25rem;text-align:center}
+.sources>div{display:flex;flex-direction:column;align-items:center;gap:.25rem}
+.sources dt{order:3;font-size:.875rem;line-height:1.3;color:var(--quiet)}
+.sources dd{font-size:1.125rem;font-weight:700}
+.dot{display:flex;align-items:center;justify-content:center;flex:none;width:2.75rem;height:2.75rem;border-radius:50%;background:var(--track);color:var(--quiet)}
+.dot.own{background:var(--own-soft);color:var(--own-ink)}
+.dot.bonus{background:var(--bonus-soft);color:var(--bonus-ink)}
+.dot.interest{background:var(--interest-soft);color:var(--interest-ink)}
+.taken{display:flex;flex-wrap:wrap;align-items:center;gap:.625rem;margin-top:1.25rem;padding:.75rem 1rem;border-radius:1.125rem;background:var(--paper);color:var(--quiet)}
+.taken strong{margin-left:auto;color:var(--ink);font-size:1.0625rem;white-space:nowrap}
+.chart{display:block;width:100%;height:auto}
+.chart .grid{stroke:var(--line)}
+.chart .area{fill:var(--mid);opacity:.75}
+.chart .step{fill:none;stroke:var(--bar-a);stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
+.chart .now{stroke:var(--bar-a);stroke-width:1.5;stroke-dasharray:3 4}
+.chart circle{fill:var(--bar-a);stroke:var(--white);stroke-width:3}
+.chart text{fill:var(--quiet);font-size:14px}.chart .last{fill:var(--ink);font-weight:700}
+.caption,.empty{margin-top:.5rem;color:var(--quiet);font-size:.9375rem}
+.history{display:flex;flex-direction:column;gap:1.25rem}
+.history li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem}
+.history p{flex:1 1 7rem;min-width:0;font-weight:600}
+.history time{display:block;font-size:.9375rem;font-weight:400;color:var(--quiet)}
+.history li>strong{margin-left:auto;font-size:1.0625rem;font-weight:700;white-space:nowrap}
+.facts{display:flex;flex-direction:column;gap:1rem}
+.facts li{display:flex;align-items:center;gap:.75rem}
+.facts li>span:last-child{min-width:0}.facts strong{display:block}.facts span span{color:var(--quiet);font-size:.9375rem}
+
+/* 11. Form */
+.field{display:flex;flex-direction:column;gap:.5rem}
+.field label{font-weight:700}
+.field input,.field select{width:100%;min-height:3.5rem;padding:.5rem 1rem;border:.09375rem solid #8d7f9d;border-radius:var(--r-field);background:var(--white);color:var(--ink);font:inherit;font-size:1.25rem;font-weight:700}
+.field input:focus{border-color:var(--action);outline:.1875rem solid var(--action);outline-offset:.0625rem}
+.field input:disabled{border-style:dashed;background:var(--paper);color:var(--quiet)}
+.field input[aria-invalid=true]{border:.15625rem solid var(--error)}
+.help{color:var(--quiet);font-size:.9375rem}
+.field-error{display:flex;gap:.5rem;color:var(--error);font-weight:600}
+.stack{display:flex;flex-direction:column;gap:.75rem}
+
+/* 12. Motion: short, and only when the person allows it */
+@media (prefers-reduced-motion:no-preference){
+  .btn,.disc,.card,.next{transition:background-color .15s,box-shadow .2s,transform .15s}
+  .btn:active,.act:active .disc{transform:scale(.97)}
+}
