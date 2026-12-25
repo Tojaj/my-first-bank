@@ -65,6 +65,8 @@ a{color:inherit}
 .btn.glass:hover,.btn.glass:active{background:var(--white)}
 .btn.big{min-height:3.625rem;font-size:1.125rem}
 .btn:disabled,.act:disabled .disc{background:var(--white);border:.09375rem dashed #8d7f9d;color:var(--quiet);cursor:not-allowed}
+.btn.danger{background:var(--error);color:var(--white)}.btn.danger:hover{background:#86132a}.btn.danger:active{background:#6c0e21}
+.btn.danger-line{background:var(--white);border-color:var(--error);color:var(--error)}.btn.danger-line:hover{background:var(--error-soft)}.btn.danger-line:active{background:#fbd9dd}
 /* HTMX adds .htmx-request while the request runs */
 .btn .busy{display:none}
 .btn.htmx-request{background:var(--action-soft);color:var(--action);border-color:var(--action-line);pointer-events:none}
@@ -76,6 +78,7 @@ a{color:inherit}
 .act:hover .disc{background:var(--action-soft)}.act.primary:hover .disc{background:var(--action-hover)}
 .act:active .disc{background:#e6d6ef}.act.primary:active .disc{background:var(--action-press)}
 .act:disabled{color:var(--quiet);cursor:not-allowed}
+.acts.wide .act{text-align:center;line-height:1.25}
 .act .icon{width:1.5625rem;height:1.5625rem}
 
 /* 6. Banner */
@@ -88,6 +91,9 @@ a{color:inherit}
 .banner.warn{background:var(--warn-soft);border:.125rem solid #a87414;color:var(--warn);font-weight:700}
 .banner.error{background:var(--error-soft);border:.125rem solid var(--error);color:var(--error);font-weight:700}
 .banner.warn>.icon,.banner.error>.icon{color:inherit}
+.banner.ok{background:var(--ok-soft);color:var(--ok);font-weight:700}.banner.ok>.icon{color:inherit}
+.banner.wait{background:var(--white)}.banner.wait>.icon{color:var(--action)}
+.banner .more{flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 1.25rem}.banner .more a{display:inline-flex;align-items:center;min-height:3rem;color:var(--action);font-weight:700}
 .banner span{display:block;font-weight:500}
 
 /* 7. Big number at the top of a page */
@@ -96,6 +102,12 @@ a{color:inherit}
 .hero-box p{color:var(--quiet)}
 .detail .hero-box{gap:.375rem;padding-top:.25rem}
 .detail .hero-box h1{font-size:1.75rem;font-weight:800;letter-spacing:-.025em}
+
+.title{font-size:min(1.75rem,9vw);font-weight:800;letter-spacing:-.025em;line-height:1.2}
+.inside{display:flex;align-items:center;gap:.375rem;font-weight:600}
+.hero-box .inside{color:var(--interest-ink)}
+.inside .icon{width:1.25rem;height:1.25rem}
+.about{max-width:20rem}.about a{display:inline-block;padding:.25rem 0;color:var(--action);overflow-wrap:anywhere}
 
 /* 8. Progress. A real <progress>, so the width needs no inline style */
 progress{appearance:none;display:block;width:100%;height:.75rem;border:0;border-radius:var(--r-round);background:var(--glass);overflow:hidden}
@@ -123,6 +135,19 @@ progress::-moz-progress-bar{border-radius:var(--r-round);background:linear-gradi
 a.card:hover{box-shadow:0 .125rem .25rem rgba(70,30,90,.08),0 1rem 2.5rem rgba(70,30,90,.14)}
 a.card:hover .next{transform:translateX(.1875rem)}
 a.card:active{transform:scale(.985)}
+/* A child, a link to another page, and the archive */
+.card.kid,.card.archived,.link{background:var(--white)}
+.card.kid .amount small,.card.archived .amount small{color:var(--quiet)}
+.card.kid .next,.link .next{color:var(--action)}
+.link{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;min-height:3.5rem;padding:.75rem min(1.25rem,5vw);border-radius:var(--r-card);box-shadow:var(--shadow);font-weight:700;text-decoration:none}
+.link>span{flex:1;min-width:min-content}.link>.icon:first-child{color:var(--action)}
+.link:hover{background:var(--action-soft)}.link:hover .next{transform:translateX(.1875rem)}
+.card.archived{box-shadow:none;border:.09375rem dashed #8d7f9d}
+.card.archived h3,.card.archived .amount,.card.archived .next,.card.archived .note{color:var(--quiet)}
+.archive{margin-top:1rem}.archive h2{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem}
+.rate-line{color:var(--ink)}.rate-line .icon{color:var(--interest-ink)}
+.page.archived{--sky-a:#e3e0ea;--sky-b:#ebe8f1;--sky-c:#f1eef7}
+.banner.plain-note{background:var(--white);padding-right:1rem}.banner.plain-note>.icon{color:var(--quiet);width:1.5rem;height:1.5rem}.banner.plain-note span{flex:1;min-width:min-content;font-weight:700}
 .notes{display:flex;flex-direction:column;gap:.5rem}
 .note{display:flex;gap:.5rem;font-size:.9375rem;font-weight:600;line-height:1.4;color:var(--e-ink)}
 .note .icon{width:1.25rem;height:1.25rem}
@@ -150,8 +175,10 @@ a.card:active{transform:scale(.985)}
 .dot.own{background:var(--own-soft);color:var(--own-ink)}
 .dot.bonus{background:var(--bonus-soft);color:var(--bonus-ink)}
 .dot.interest{background:var(--interest-soft);color:var(--interest-ink)}
-.taken{display:flex;flex-wrap:wrap;align-items:center;gap:.625rem;margin-top:1.25rem;padding:.75rem 1rem;border-radius:1.125rem;background:var(--paper);color:var(--quiet)}
-.taken strong{margin-left:auto;color:var(--ink);font-size:1.0625rem;white-space:nowrap}
+.totals{margin-top:1.25rem;padding:.375rem 1rem;border-radius:1.125rem;background:var(--paper);color:var(--quiet)}
+.totals>div{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .625rem;padding:.5rem 0}
+.totals dt{flex:1 1 6rem;min-width:0;font-size:.9375rem}
+.totals dd{margin-left:auto;color:var(--ink);font-weight:700;white-space:nowrap}
 .chart{display:block;width:100%;height:auto}
 .chart .grid{stroke:var(--line)}
 .chart .area{fill:var(--mid);opacity:.75}
@@ -165,22 +192,76 @@ a.card:active{transform:scale(.985)}
 .history p{flex:1 1 7rem;min-width:0;font-weight:600}
 .history time{display:block;font-size:.9375rem;font-weight:400;color:var(--quiet)}
 .history li>strong{margin-left:auto;font-size:1.0625rem;font-weight:700;white-space:nowrap}
+.history small{display:block;font-size:.9375rem;font-weight:400;color:var(--quiet)}
+.history .btn{margin-left:min(3.5rem,10vw);min-height:3rem}
+.pages{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
+.filter{margin-bottom:1.25rem}
+.filter summary{display:inline-flex;align-items:center;gap:.5625rem;min-height:3rem;padding:.5rem min(1.125rem,4vw);border-radius:var(--r-round);background:var(--action-soft);color:var(--action);font-weight:700;cursor:pointer;list-style:none}
+.filter summary::-webkit-details-marker{display:none}
+.filter summary:hover{background:#e6d6ef}
+.filter[open] form{margin-top:1rem;padding-bottom:1.25rem;border-bottom:.0625rem solid var(--line)}
 .facts{display:flex;flex-direction:column;gap:1rem}
 .facts li{display:flex;align-items:center;gap:.75rem}
 .facts li>span:last-child{min-width:0}.facts strong{display:block}.facts span span{color:var(--quiet);font-size:.9375rem}
 
-/* 11. Form */
+/* 11. Form and simulator */
 .field{display:flex;flex-direction:column;gap:.5rem}
 .field label{font-weight:700}
 .field input,.field select{width:100%;min-height:3.5rem;padding:.5rem 1rem;border:.09375rem solid #8d7f9d;border-radius:var(--r-field);background:var(--white);color:var(--ink);font:inherit;font-size:1.25rem;font-weight:700}
-.field input:focus{border-color:var(--action);outline:.1875rem solid var(--action);outline-offset:.0625rem}
+.field select{appearance:none;padding-right:3rem;background:var(--white) url("icons/select.svg") no-repeat right 1rem center/1.25rem}
+.field input:focus,.field select:focus{border-color:var(--action);outline:.1875rem solid var(--action);outline-offset:.0625rem}
 .field input:disabled{border-style:dashed;background:var(--paper);color:var(--quiet)}
 .field input[aria-invalid=true]{border:.15625rem solid var(--error)}
 .help{color:var(--quiet);font-size:.9375rem}
 .field-error{display:flex;gap:.5rem;color:var(--error);font-weight:600}
+.choices{min-width:0;margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:.5rem}
+.choices legend{padding:0;margin-bottom:.5rem;font-weight:700}
+.choices label{min-width:0;display:flex;align-items:center;gap:.75rem;min-height:3.25rem;padding:.5rem 1rem;border:.09375rem solid #8d7f9d;border-radius:var(--r-field);cursor:pointer}
+.choices label:has(:checked){border-color:var(--action);background:var(--action-soft);font-weight:700}
+.choices label:has(:focus-visible){outline:.1875rem solid var(--ink);outline-offset:.1875rem}
+.choices input{flex:none;width:1.375rem;height:1.375rem;margin:0;accent-color:var(--action);outline:0}
+/* The simulator asks for a goal or for a number of weeks. Without :has() both fields stay visible, which also works */
+form:has([value=goal]:checked) .ask-weeks,form:has([value=weeks]:checked) .ask-goal{display:none}
+.sheet.stack{gap:1.25rem}.sheet.stack h2{margin:0}
+.known{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem}
+.known dt{color:var(--quiet);font-size:.9375rem}.known dd{font-weight:700}
+.answer{padding:1.375rem min(1.25rem,6vw);border-radius:var(--r-card);background:linear-gradient(180deg,var(--top,#e6dcfb),var(--low,#f7f4fd));box-shadow:var(--shadow);font-size:min(1.25rem,7vw);line-height:1.35}
+.answer strong{font-size:min(1.5rem,8vw);font-weight:800;letter-spacing:-.025em;color:var(--e-ink,var(--action))}
+.answer .help{margin-top:.5rem;color:var(--e-quiet,var(--quiet));line-height:1.45}
 .stack{display:flex;flex-direction:column;gap:.75rem}
 
-/* 12. Motion: short, and only when the person allows it */
+.check{display:flex;align-items:center;gap:.75rem;min-height:3rem;font-weight:600;cursor:pointer}
+.check input{flex:none;width:1.5rem;height:1.5rem;margin:0;accent-color:var(--action)}
+.field input[type=file]{padding:.5rem;font-size:1rem;font-weight:500}
+.field input::file-selector-button{min-height:2.5rem;margin-right:.75rem;padding:.25rem 1rem;border:0;border-radius:.75rem;background:var(--action-soft);color:var(--action);font:inherit;font-weight:700}
+/* A part of a deposit wears the colour of its envelope */
+.part-row{padding:.875rem min(1rem,4vw) 1rem;border-radius:1.25rem;background:linear-gradient(180deg,var(--top),var(--mid))}
+.part-row .help{color:var(--e-quiet)}
+.review{display:flex;flex-direction:column}
+.review>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.125rem 1rem;padding:.75rem 0;border-bottom:.0625rem solid var(--line)}
+.review>div:first-child{padding-top:0}.review>div:last-child{padding-bottom:0;border:0}
+.review dt{color:var(--quiet)}.review dd{min-width:0;font-weight:600}.review strong{font-weight:800}
+.table{overflow-x:auto;margin-inline:-.25rem}
+.table table{width:100%;border-collapse:collapse;font-size:.9375rem}
+.table caption{margin-bottom:.75rem;text-align:left;font-size:1rem;font-weight:700}
+.table th,.table td{padding:.625rem .25rem;border-top:.0625rem solid var(--line);text-align:right;white-space:nowrap}
+.table th:first-child{text-align:left}.table thead th{border:0;color:var(--quiet);font-weight:600}
+.setting{display:flex;gap:.625rem;font-weight:600}.setting .icon{color:var(--action)}.setting.ok{color:var(--ok)}.setting.ok .icon{color:inherit}
+.plain li{font-weight:700}
+.oops{align-items:center;padding-top:3rem;text-align:center}
+.dot.big{width:5rem;height:5rem;background:var(--glass);color:var(--action)}.dot.big .icon{width:2.25rem;height:2.25rem}
+
+/* 12. Menu. "Další" opens it with the popover attribute, without a script */
+.sheet.flush{padding:.5rem}
+.menu-list a{display:flex;align-items:center;gap:.875rem;min-height:3.5rem;padding:.5rem min(.875rem,4vw);border-radius:1.25rem;font-weight:700;text-decoration:none}
+.menu-list a:hover{background:var(--action-soft)}.menu-list a:active{background:#e6d6ef}
+.menu-list .icon{color:var(--action)}.menu-list span{min-width:0}
+.menu-list .danger,.menu-list .danger .icon{color:var(--error)}.menu-list .danger:hover{background:var(--error-soft)}
+.menu{inset:auto 0 0;width:100%;max-width:32rem;max-height:90%;margin:0 auto;padding:.75rem;border:0;border-radius:var(--r-card) var(--r-card) 0 0;background:var(--white);color:var(--ink);overflow:auto}
+.menu:popover-open{display:flex}.menu:popover-open,.demo-menu{flex-direction:column;gap:.5rem}
+.menu::backdrop{background:rgba(43,26,61,.45)}
+
+/* 13. Motion: short, and only when the person allows it */
 @media (prefers-reduced-motion:no-preference){
   .btn,.disc,.card,.next{transition:background-color .15s,box-shadow .2s,transform .15s}
   .btn:active,.act:active .disc{transform:scale(.97)}
