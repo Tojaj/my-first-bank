@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor check test fix messages messages-check spec rule new-adr container-smoke \
+.PHONY: help setup doctor check test browser-test fix messages messages-check spec rule new-adr container-smoke \
 	mutation ci
 
 UV_RUN := cd app && uv run
@@ -53,13 +53,16 @@ messages-check: ## Fail if the Czech catalog is incomplete or out of date
 check: $(MO) messages-check ## Inner loop: format, lint, types, import contracts, unit tests
 	$(UV_RUN) ruff format --check . ../tools
 	$(UV_RUN) ruff check . ../tools
-	$(UV_RUN) pyright
+	$(UV_RUN) --group browser pyright
 	$(UV_RUN) lint-imports
 	$(UV_RUN) pytest tests/unit -q
 
 test: $(MO) ## Full test suite with coverage (ARGS passed to pytest)
 	$(UV_RUN) pytest $(ARGS) --cov
 	$(if $(strip $(ARGS)),,$(UV_RUN) coverage report --include="domain/*" --fail-under=95)
+
+browser-test: $(MO) ## Check the pages in Chromium (once before: see CONTRIBUTING.md)
+	$(UV_RUN) --group browser pytest tests/browser
 
 fix: ## Apply ruff format and safe lint fixes
 	$(UV_RUN) ruff format . ../tools
@@ -86,5 +89,5 @@ mutation: ## Mutation tests of domain/ with its unit tests; survivors are listed
 container-smoke: ## Run compose.yaml with Podman or Docker (CONTAINER=), check /healthz and UID
 	CONTAINER="$(CONTAINER)" COMPOSE="$(COMPOSE)" tools/container_smoke.sh
 
-ci: check test spec container-smoke ## Everything CI runs
+ci: check test browser-test spec container-smoke ## Everything CI runs
 	pre-commit run --all-files

@@ -23,6 +23,11 @@ dev = [
     "django-stubs>=6.1.3,<6.2",
     "mutmut==3.10.0",
 ]
+# Checks of the pages in Chromium (make browser-test). A group of its own, so that the other
+# tests and the image need no browser.
+browser = [
+    "playwright>=1.63,<2",
+]
 
 [tool.uv]
 package = false
@@ -30,6 +35,8 @@ package = false
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "mfb.settings"
 testpaths = ["tests"]
+# tests/browser needs Playwright and its Chromium; `make browser-test` names it.
+norecursedirs = ["browser", ".*", "*.egg", "build", "dist", "node_modules", "venv", "{arch}"]
 addopts = "--strict-markers -p tests.dev_env"
 pythonpath = ["."]
 

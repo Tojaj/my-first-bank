@@ -18,6 +18,21 @@ make ci       # everything CI runs; before opening a PR
 
 `make help` lists all targets. `make mutation` mutation-tests `domain/`; CI runs it nightly.
 
+## Checks in a browser
+
+`make browser-test` opens every page in Chromium on a narrow phone, in Czech, and checks what
+only a browser can tell: that nothing is wider than the screen, also with large text, that
+buttons are large enough, named and readable, and that the content security policy blocks
+nothing. `make test` leaves these tests out. Install the browser once:
+
+```bash
+cd app && uv run --group browser playwright install --with-deps --only-shell chromium
+```
+
+To use a Chromium that is already installed, set `MFB_CHROMIUM` to its path. A new page is
+covered by its address; add to `tests/browser/tour.py` what an address alone does not show,
+such as a summary or a banner.
+
 ## Czech texts
 
 The code holds English source strings; `app/locale/cs/LC_MESSAGES/django.po` holds the Czech
