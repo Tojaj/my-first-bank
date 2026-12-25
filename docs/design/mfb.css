@@ -65,6 +65,8 @@ a{color:inherit}
 .btn.glass:hover,.btn.glass:active{background:var(--white)}
 .btn.big{min-height:3.625rem;font-size:1.125rem}
 .btn:disabled,.act:disabled .disc{background:var(--white);border:.09375rem dashed #8d7f9d;color:var(--quiet);cursor:not-allowed}
+.btn.danger{background:var(--error);color:var(--white)}.btn.danger:hover{background:#86132a}.btn.danger:active{background:#6c0e21}
+.btn.danger-line{background:var(--white);border-color:var(--error);color:var(--error)}.btn.danger-line:hover{background:var(--error-soft)}.btn.danger-line:active{background:#fbd9dd}
 /* HTMX adds .htmx-request while the request runs */
 .btn .busy{display:none}
 .btn.htmx-request{background:var(--action-soft);color:var(--action);border-color:var(--action-line);pointer-events:none}
@@ -76,6 +78,7 @@ a{color:inherit}
 .act:hover .disc{background:var(--action-soft)}.act.primary:hover .disc{background:var(--action-hover)}
 .act:active .disc{background:#e6d6ef}.act.primary:active .disc{background:var(--action-press)}
 .act:disabled{color:var(--quiet);cursor:not-allowed}
+.acts.wide .act{text-align:center;line-height:1.25}
 .act .icon{width:1.5625rem;height:1.5625rem}
 
 /* 6. Banner */
@@ -88,6 +91,9 @@ a{color:inherit}
 .banner.warn{background:var(--warn-soft);border:.125rem solid #a87414;color:var(--warn);font-weight:700}
 .banner.error{background:var(--error-soft);border:.125rem solid var(--error);color:var(--error);font-weight:700}
 .banner.warn>.icon,.banner.error>.icon{color:inherit}
+.banner.ok{background:var(--ok-soft);color:var(--ok);font-weight:700}.banner.ok>.icon{color:inherit}
+.banner.wait{background:var(--white)}.banner.wait>.icon{color:var(--action)}
+.banner .more{flex-basis:100%;display:flex;flex-wrap:wrap;gap:0 1.25rem}.banner .more a{display:inline-flex;align-items:center;min-height:3rem;color:var(--action);font-weight:700}
 .banner span{display:block;font-weight:500}
 
 /* 7. Big number at the top of a page */
@@ -216,7 +222,7 @@ a.card:active{transform:scale(.985)}
 .choices input{flex:none;width:1.375rem;height:1.375rem;margin:0;accent-color:var(--action);outline:0}
 /* The simulator asks for a goal or for a number of weeks. Without :has() both fields stay visible, which also works */
 form:has([value=goal]:checked) .ask-weeks,form:has([value=weeks]:checked) .ask-goal{display:none}
-.sheet.stack{gap:1.25rem}
+.sheet.stack{gap:1.25rem}.sheet.stack h2{margin:0}
 .known{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem}
 .known dt{color:var(--quiet);font-size:.9375rem}.known dd{font-weight:700}
 .answer{padding:1.375rem min(1.25rem,6vw);border-radius:var(--r-card);background:linear-gradient(180deg,var(--top,#e6dcfb),var(--low,#f7f4fd));box-shadow:var(--shadow);font-size:min(1.25rem,7vw);line-height:1.35}
@@ -224,7 +230,38 @@ form:has([value=goal]:checked) .ask-weeks,form:has([value=weeks]:checked) .ask-g
 .answer .help{margin-top:.5rem;color:var(--e-quiet,var(--quiet));line-height:1.45}
 .stack{display:flex;flex-direction:column;gap:.75rem}
 
-/* 12. Motion: short, and only when the person allows it */
+.check{display:flex;align-items:center;gap:.75rem;min-height:3rem;font-weight:600;cursor:pointer}
+.check input{flex:none;width:1.5rem;height:1.5rem;margin:0;accent-color:var(--action)}
+.field input[type=file]{padding:.5rem;font-size:1rem;font-weight:500}
+.field input::file-selector-button{min-height:2.5rem;margin-right:.75rem;padding:.25rem 1rem;border:0;border-radius:.75rem;background:var(--action-soft);color:var(--action);font:inherit;font-weight:700}
+/* A part of a deposit wears the colour of its envelope */
+.part-row{padding:.875rem min(1rem,4vw) 1rem;border-radius:1.25rem;background:linear-gradient(180deg,var(--top),var(--mid))}
+.part-row .help{color:var(--e-quiet)}
+.review{display:flex;flex-direction:column}
+.review>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.125rem 1rem;padding:.75rem 0;border-bottom:.0625rem solid var(--line)}
+.review>div:first-child{padding-top:0}.review>div:last-child{padding-bottom:0;border:0}
+.review dt{color:var(--quiet)}.review dd{min-width:0;font-weight:600}.review strong{font-weight:800}
+.table{overflow-x:auto;margin-inline:-.25rem}
+.table table{width:100%;border-collapse:collapse;font-size:.9375rem}
+.table caption{margin-bottom:.75rem;text-align:left;font-size:1rem;font-weight:700}
+.table th,.table td{padding:.625rem .25rem;border-top:.0625rem solid var(--line);text-align:right;white-space:nowrap}
+.table th:first-child{text-align:left}.table thead th{border:0;color:var(--quiet);font-weight:600}
+.setting{display:flex;gap:.625rem;font-weight:600}.setting .icon{color:var(--action)}.setting.ok{color:var(--ok)}.setting.ok .icon{color:inherit}
+.plain li{font-weight:700}
+.oops{align-items:center;padding-top:3rem;text-align:center}
+.dot.big{width:5rem;height:5rem;background:var(--glass);color:var(--action)}.dot.big .icon{width:2.25rem;height:2.25rem}
+
+/* 12. Menu. "Další" opens it with the popover attribute, without a script */
+.sheet.flush{padding:.5rem}
+.menu-list a{display:flex;align-items:center;gap:.875rem;min-height:3.5rem;padding:.5rem min(.875rem,4vw);border-radius:1.25rem;font-weight:700;text-decoration:none}
+.menu-list a:hover{background:var(--action-soft)}.menu-list a:active{background:#e6d6ef}
+.menu-list .icon{color:var(--action)}.menu-list span{min-width:0}
+.menu-list .danger,.menu-list .danger .icon{color:var(--error)}.menu-list .danger:hover{background:var(--error-soft)}
+.menu{inset:auto 0 0;width:100%;max-width:32rem;max-height:90%;margin:0 auto;padding:.75rem;border:0;border-radius:var(--r-card) var(--r-card) 0 0;background:var(--white);color:var(--ink);overflow:auto}
+.menu:popover-open{display:flex}.menu:popover-open,.demo-menu{flex-direction:column;gap:.5rem}
+.menu::backdrop{background:rgba(43,26,61,.45)}
+
+/* 13. Motion: short, and only when the person allows it */
 @media (prefers-reduced-motion:no-preference){
   .btn,.disc,.card,.next{transition:background-color .15s,box-shadow .2s,transform .15s}
   .btn:active,.act:active .disc{transform:scale(.97)}

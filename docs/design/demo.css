@@ -9,6 +9,8 @@
 .plain .top{border-radius:1.5rem;background:#ffd9c4}.page.plain.tint{background:#f3e6f3}.plain main{padding:1rem}
 .plain .banner:not(.warn,.error){background:#fff}
 .case>span:first-child{display:block;margin-bottom:.375rem;font-size:.875rem;color:#66577a}
+.demo-open{position:relative;overflow:hidden;min-height:46rem}.demo-open::after{content:"";position:absolute;inset:0;background:rgba(43,26,61,.45)}
+.menu.demo-menu{display:flex;position:absolute;z-index:1}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:1rem}
 .is-focus{outline:.1875rem solid #2b1a3d;outline-offset:.1875rem}.is-focus-field{border-color:#6a2c91!important;outline:.1875rem solid #6a2c91;outline-offset:.0625rem}
 .btn.primary.is-hover{background:var(--action-hover)}.btn.primary.is-active{background:var(--action-press);transform:scale(.97)}
