@@ -47,7 +47,7 @@ jobs:
           enable-cache: true
       - name: Install locked dependencies
         working-directory: app
-        run: uv sync --locked
+        run: uv sync --locked --group browser
       - name: pyright
         working-directory: app
         run: uv run pyright
@@ -79,6 +79,36 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y gettext
       - name: Test suite with coverage
         run: make test
+
+  browser:
+    name: browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install locked dependencies
+        working-directory: app
+        run: uv sync --locked --group browser
+      - name: Install GNU gettext
+        run: sudo apt-get update && sudo apt-get install -y gettext
+      - name: Cache Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          # The version of Playwright in the lock file decides which Chromium it needs.
+          key: playwright-${{ runner.os }}-${{ hashFiles('app/uv.lock') }}
+      - name: Install Chromium
+        working-directory: app
+        run: uv run --group browser playwright install --only-shell chromium
+      - name: Check the pages in Chromium
+        run: make browser-test
 
   dependency-review:
     name: dependency-review
@@ -188,7 +218,7 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [lint, type-check, tests, spec, container-smoke, dependency-review, commit-messages, pr-title]
+    needs: [lint, type-check, tests, browser, spec, container-smoke, dependency-review, commit-messages, pr-title]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -196,6 +226,7 @@ jobs:
       LINT: ${{ needs.lint.result }}
       TYPE_CHECK: ${{ needs.type-check.result }}
       TESTS: ${{ needs.tests.result }}
+      BROWSER: ${{ needs.browser.result }}
       SPEC: ${{ needs.spec.result }}
       CONTAINER_SMOKE: ${{ needs.container-smoke.result }}
       DEPENDENCY_REVIEW: ${{ needs.dependency-review.result }}
@@ -205,11 +236,11 @@ jobs:
       - name: Fail unless every job succeeded or was skipped
         run: |
           status=0
-          for result in "$LINT" "$TYPE_CHECK" "$TESTS" "$SPEC" "$CONTAINER_SMOKE" "$DEPENDENCY_REVIEW" "$COMMIT_MESSAGES" "$PR_TITLE"; do
+          for result in "$LINT" "$TYPE_CHECK" "$TESTS" "$BROWSER" "$SPEC" "$CONTAINER_SMOKE" "$DEPENDENCY_REVIEW" "$COMMIT_MESSAGES" "$PR_TITLE"; do
             case "$result" in
               success|skipped) ;;
               *) status=1 ;;
             esac
           done
-          echo "lint=$LINT type-check=$TYPE_CHECK tests=$TESTS spec=$SPEC container-smoke=$CONTAINER_SMOKE dependency-review=$DEPENDENCY_REVIEW commit-messages=$COMMIT_MESSAGES pr-title=$PR_TITLE"
+          echo "lint=$LINT type-check=$TYPE_CHECK tests=$TESTS browser=$BROWSER spec=$SPEC container-smoke=$CONTAINER_SMOKE dependency-review=$DEPENDENCY_REVIEW commit-messages=$COMMIT_MESSAGES pr-title=$PR_TITLE"
           exit $status

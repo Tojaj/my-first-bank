@@ -4,6 +4,9 @@ A self-hosted web app that teaches children saving and compound interest, run by
 a parent on a home server (Raspberry Pi 5, Python/Django, SQLite).
 
 Status: early implementation (project skeleton).
+
+<img src="docs/images/child-page.png" width="390" alt="The page of a child in Czech: the total balance and two envelopes, one with a goal.">
+
 The original Android specification is archived in
 [Tojaj/my-first-bank-specs](https://github.com/Tojaj/my-first-bank-specs).
 

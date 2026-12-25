@@ -254,6 +254,14 @@ form:has([value=goal]:checked) .ask-weeks,form:has([value=weeks]:checked) .ask-g
 .table caption{margin-bottom:.75rem;text-align:left;font-size:1rem;font-weight:700}
 .table th,.table td{padding:.625rem .25rem;border-top:.0625rem solid var(--line);text-align:right;white-space:nowrap}
 .table th:first-child{text-align:left}.table thead th{border:0;color:var(--quiet);font-weight:600}
+/* The four columns of the rates need about 24 rem. In em, so that larger text counts too */
+@media (max-width:28em){
+  .years table,.years tbody,.years tr,.years tbody th,.years caption{display:block}
+  /* Each amount then carries its period */
+  .years thead{display:none}
+  .years tbody td{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .75rem;padding-block:.25rem;border:0}
+  .years tbody td::before{content:attr(data-label);color:var(--quiet)}
+}
 .setting{display:flex;gap:.625rem;font-weight:600}.setting .icon{color:var(--action)}.setting.ok{color:var(--ok)}.setting.ok .icon{color:inherit}
 .plain li{font-weight:700}
 main.oops{align-items:center;padding-top:3rem;text-align:center}

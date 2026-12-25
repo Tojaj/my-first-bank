@@ -15,14 +15,16 @@
     {% endfor %}
   </fieldset>
   <p class="help">{% translate "This cannot be changed later. Interest is added every week, whatever you choose." %}</p></section>
-  <section class="sheet stack"><div class="table" tabindex="0" role="region" aria-labelledby="year_table">
+  {# On a narrow screen each amount stands on a line of its own, with its period beside it. #}
+  {% translate "per week" as week %}{% translate "per month" as month %}{% translate "per year" as year %}
+  <section class="sheet stack"><div class="table years" tabindex="0" role="region" aria-labelledby="year_table">
     <table>
       <caption id="year_table">{% blocktranslate with start=example|money %}What {{ start }} becomes after one year, without further deposits{% endblocktranslate %}</caption>
       <thead>
         <tr><th scope="col">{% translate "Rate" %}</th>{% for value, label in periods %}<th scope="col">{{ label }}</th>{% endfor %}</tr>
       </thead>
       <tbody>
-        {% for units, balances in rows %}<tr><th scope="row">{{ units|rate }}</th>{% for balance in balances %}<td>{{ balance|money }}</td>{% endfor %}</tr>
+        {% for units, balances in rows %}<tr><th scope="row">{{ units|rate }}</th><td data-label="{{ week }}">{{ balances.0|money }}</td><td data-label="{{ month }}">{{ balances.1|money }}</td><td data-label="{{ year }}">{{ balances.2|money }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
