@@ -86,6 +86,8 @@ wait_healthy "after the first start"
 logs=$(run_compose logs 2>&1)
 [[ "$logs" =~ "My First Bank "[0-9.]+" ("[^\)]+") starts" ]] ||
   fail "the log does not name the version"
+# An error in the log of a healthy server would mislead whoever reads it.
+[[ "$logs" != *"[ERROR]"* ]] || fail "the server logs an error at its start"
 
 body=$(curl -fsS -H 'Host: localhost' "http://127.0.0.1:$MFB_PORT/healthz")
 [ "$body" = ok ] || fail "/healthz returned '$body', expected 'ok'"

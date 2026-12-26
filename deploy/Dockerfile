@@ -64,4 +64,6 @@ ENTRYPOINT ["/srv/entrypoint.sh"]
 # One worker, because the lock of the write path, the tick and the jobs belong to one process
 # (TIM-021). Several threads, because with one a slow download blocks everyone else, and after
 # 30 seconds gunicorn cuts it off and kills the worker.
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", "mfb.wsgi:application"]
+# No control socket: gunicorn would put it in the home directory, which this user does not have,
+# and log an error at every start. Nothing here uses it.
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", "--no-control-socket", "mfb.wsgi:application"]

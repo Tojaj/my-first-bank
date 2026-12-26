@@ -84,6 +84,13 @@ def test_tim_021_one_worker_with_four_threads():
     assert argv[-1] == "mfb.wsgi:application"
 
 
+def test_gunicorn_opens_no_control_socket():
+    # Its default path is in the home directory, which the user of the image does not have, so
+    # every start would log an error (#209).
+    cmd = next(line for line in _dockerfile().splitlines() if line.startswith("CMD ["))
+    assert '"--no-control-socket"' in cmd
+
+
 def test_entrypoint_migrates_before_the_server_starts():
     assert re.search(r'^ENTRYPOINT \["/srv/entrypoint\.sh"\]$', _dockerfile(), flags=re.MULTILINE)
     script = _read(DEPLOY / "entrypoint.sh")
