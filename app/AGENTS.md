@@ -30,3 +30,9 @@ The zone database (`zoneinfo`) may be read there: it is constant data, not the c
 - Run one: `make test ARGS="tests/unit/test_clock.py::test_name -x -q"`. Paths in `ARGS` are
   relative to `app/`; `make` already runs inside `app/` through `uv`.
 - Write the failing test first and paste its output in the PR.
+
+## Migrations
+
+- `tests/fixtures/databases/` holds databases as older versions left them; never edit them. A PR
+  with a migration must pass on all of them (`tests/integration/test_stored_databases.py`).
+- The PR after a release that changed the tables adds a directory: `tests/store_databases.py`.
