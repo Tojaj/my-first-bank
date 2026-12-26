@@ -5,7 +5,9 @@
 #   podman compose up -d
 # Docker works too. Optional, to start the app again after a reboot:
 #   systemctl --user enable podman-restart.service
-# Building the image yourself and moving an older volume: see README.md.
+# The runbook has all tasks of the operator, among them install, update and restore:
+# https://github.com/Tojaj/my-first-bank/blob/main/docs/runbook.md
+# Building the image yourself: see README.md.
 name: mfb
 
 services:
