@@ -13,6 +13,7 @@ docs
 app/var
 app/staticfiles
 app/mutants
+app/tests
 **/.env
 deploy/.env
 **/*.sqlite3
