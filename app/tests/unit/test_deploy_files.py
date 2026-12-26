@@ -170,3 +170,26 @@ def test_podman_restart_service_is_documented_as_optional():
     lines = _read(DEPLOY / "compose.yaml").split("services:")[0].splitlines()
     index = next(i for i, line in enumerate(lines) if "podman-restart.service" in line)
     assert "Optional" in " ".join(lines[max(index - 2, 0) : index + 1])
+
+
+def test_dependabot_renews_the_base_image_digest_weekly():
+    # Python and Debian security fixes reach the Pi only if Dependabot opens a PR (#197).
+    text = _read(REPO_ROOT / ".github" / "dependabot.yaml")
+    entries = text.split("  - package-ecosystem:")[1:]
+    docker = [entry for entry in entries if entry.split("\n", 1)[0].strip() == "docker"]
+    assert len(docker) == 1, "dependabot.yaml needs one docker ecosystem entry"
+    entry = docker[0]
+    assert re.search(r"^\s+directory: /deploy\s*$", entry, flags=re.MULTILINE)
+    assert re.search(r"^\s+interval: weekly\s*$", entry, flags=re.MULTILINE)
+    assert re.search(r"^\s+default-days: 7\s*$", entry, flags=re.MULTILINE)
+    assert "dependency-name: python" in entry
+    assert "version-update:semver-major" in entry
+    assert "version-update:semver-minor" in entry
+
+
+def test_both_from_lines_pin_the_same_digest():
+    # Dependabot changes the digest in both FROM lines at once; they must match.
+    digests = {
+        image.split("@", 1)[1] for image in re.findall(r"^FROM\s+(\S+)", _dockerfile(), re.M)
+    }
+    assert len(digests) == 1, "both FROM lines must pin the same digest"

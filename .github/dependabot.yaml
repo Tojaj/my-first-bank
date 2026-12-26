@@ -19,3 +19,17 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: ci
+
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build
+    ignore:
+      # A new Python version is a decision of its own; pyproject.toml allows only 3.13.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
