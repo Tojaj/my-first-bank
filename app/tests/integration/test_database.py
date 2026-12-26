@@ -1,6 +1,7 @@
 """SQLite connection settings and migrations (issues #33 and #106)."""
 
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -22,6 +23,12 @@ def _pragma(name: str) -> object:
     with connection.cursor() as cursor:
         cursor.execute(f"PRAGMA {name}")
         return cursor.fetchone()[0]
+
+
+def test_each_test_run_has_its_own_database(tmp_path_factory: pytest.TempPathFactory):
+    # Two runs with one file replace each other's tables (issue #180).
+    (_, _, file), *_ = connection.cursor().execute("PRAGMA database_list").fetchall()
+    assert Path(file).is_relative_to(tmp_path_factory.getbasetemp().resolve())
 
 
 def test_dat_016_foreign_keys_and_wal():
