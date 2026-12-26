@@ -22,6 +22,47 @@ make check
 
 Needs `uv`, `python3.13` and `pre-commit`; `make doctor` says how to install anything missing.
 
+## Run it on a server
+
+The server needs two files, [`deploy/compose.yaml`](deploy/compose.yaml) and `.env`, a filled-in
+copy of [`deploy/env.example`](deploy/env.example). `MFB_IMAGE` in `.env` names the image to run.
+From their directory:
+
+```bash
+podman compose up -d
+```
+
+The bank is in the volume `mfb-data`, wherever the two files are. With Docker, use `docker compose`.
+
+No image is published yet, so build it from a clone: set `MFB_IMAGE=mfb:local` in `deploy/.env`
+and run this in `deploy/`:
+
+```bash
+podman compose -f compose.yaml -f compose.build.yaml up -d --build
+```
+
+### Move the bank of an older installation
+
+Older versions of `compose.yaml` kept the bank in a volume named after the directory, usually
+`deploy_mfb-data` (`podman volume ls` shows it). The current file starts with an empty volume until
+you move the data, once. These commands are for Podman:
+
+1. Before you update the clone, stop the app in `deploy/`: `podman compose down` (never with `-v`,
+   which deletes the bank).
+2. Update the clone and set `MFB_IMAGE=mfb:local` in `deploy/.env`.
+3. Copy the volume. Run this before the first start of the new file, after checking the old name
+   with `podman volume ls` (a wrong name leaves an empty `mfb-data` behind):
+
+   ```bash
+   podman volume create mfb-data &&
+     podman volume export deploy_mfb-data | podman volume import mfb-data -
+   ```
+
+   If the first command says that the volume exists, nothing is copied: the new file has run already.
+
+4. Start the app with the build command above and look at the bank.
+5. Only when everything is there, remove the old copy: `podman volume rm deploy_mfb-data`.
+
 ## First parent account
 
 Open the address of the server right after the installation. While there is no parent account, the

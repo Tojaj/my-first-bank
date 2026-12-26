@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Start deploy/compose.yaml under Podman or Docker and check /healthz, the UID, the
-# healthcheck, the migrated database and a restart on the same volume.
+# healthcheck, the migrated database, and a restart and a new container on the same volume.
+# It builds the image; with MFB_SMOKE_IMAGE set it runs that image and builds nothing.
 # Usage: make container-smoke [CONTAINER=podman|docker] [COMPOSE="podman-compose"]
 set -euo pipefail
 
@@ -11,10 +12,24 @@ project=mfb-smoke
 cd "$(dirname "$0")/.."
 env_file=$(mktemp)
 printf 'MFB_SECRET_KEY=smoke-only-throwaway\nMFB_ALLOWED_HOSTS=localhost\n' >"$env_file"
-export MFB_ENV_FILE=$env_file MFB_IMAGE=mfb:smoke MFB_PORT=18000 MFB_BIND=127.0.0.1
+# A volume of its own: "down -v" below must never delete the real bank.
+export MFB_ENV_FILE=$env_file MFB_VOLUME=mfb-smoke-data MFB_PORT=18000 MFB_BIND=127.0.0.1
+
+files=(-f compose.yaml)
+build=()
+if [ -n "${MFB_SMOKE_IMAGE:-}" ]; then
+  export MFB_IMAGE=$MFB_SMOKE_IMAGE
+else
+  export MFB_IMAGE=mfb:smoke
+  files+=(-f compose.build.yaml)
+  build=(--build)
+fi
 
 # Run from deploy/, as documented: podman-compose 1.3.0 fails with a relative -f path.
-run_compose() { (cd deploy && "${compose[@]}" -p "$project" "$@"); }
+# --env-file keeps deploy/.env out: podman-compose 1.0.6 lets it override the environment.
+run_compose() {
+  (cd deploy && "${compose[@]}" -p "$project" --env-file "$env_file" "${files[@]}" "$@")
+}
 
 cleanup() {
   run_compose down -v >/dev/null 2>&1 || true
@@ -28,9 +43,14 @@ fail() {
   exit 1
 }
 
-run_compose up -d --build
-container=$("$engine" ps -aq --filter "label=com.docker.compose.project=$project")
-[ -n "$container" ] || fail "no container was started"
+start() {
+  run_compose up -d "$@"
+  container=$("$engine" ps -aq --filter "label=com.docker.compose.project=$project")
+  [ -n "$container" ] || fail "no container was started"
+}
+
+# The guarded form of "${build[@]}" also works when it is empty in bash before 4.4.
+start ${build[@]+"${build[@]}"}
 
 # Podman schedules healthchecks with systemd timers, which CI and some hosts lack,
 # so run the check directly there.
@@ -83,6 +103,13 @@ has_app_state || fail "/data/db.sqlite3 has no app_state table"
 "$engine" restart "$container" >/dev/null
 wait_healthy "after a restart"
 has_app_state || fail "app_state is gone after a restart"
-"$engine" exec "$container" python -c "import sqlite3; sqlite3.connect('/data/db.sqlite3').execute('SELECT * FROM smoke_mark')" ||
-  fail "the restart did not keep the database"
+has_mark() {
+  "$engine" exec "$container" python -c "import sqlite3; sqlite3.connect('file:/data/db.sqlite3?mode=rw', uri=True).execute('SELECT * FROM smoke_mark')"
+}
+has_mark || fail "the restart did not keep the database"
+# An update removes the container and makes a new one; the volume must stay.
+run_compose down
+start
+wait_healthy "after down and up"
+has_mark || fail "down and up did not keep the database"
 echo "container-smoke ($engine): ok (uid $uid)"
