@@ -59,7 +59,7 @@ from domain.schedule import (
     first_cycle_after,
     next_cycle_after_change,
 )
-from mfb import services
+from mfb import services, version
 from mfb.deletion import DELETION_JOB, DeletionProblem
 from mfb.exports import EXPORT_JOB, ExportNotSent, ExportProblem, UnknownExport
 from mfb.imports import IMPORT_JOB, ImportProblem, UnknownCandidate
@@ -471,7 +471,11 @@ def edit_envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
 
 
 def settings_page(request: HttpRequest) -> HttpResponse:
-    return render(request, "web/settings.html", {"bank": services.overview.settings()})
+    context = {
+        "bank": services.overview.settings(),
+        "version": version.version_text(gettext("local build")),
+    }
+    return render(request, "web/settings.html", context)
 
 
 @change_form(ScheduleForm)
