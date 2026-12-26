@@ -10,6 +10,8 @@ Status: early implementation (project skeleton).
 The original Android specification is archived in
 [Tojaj/my-first-bank-specs](https://github.com/Tojaj/my-first-bank-specs).
 
+For parents who use the bank: [a short guide in Czech](docs/pruvodce.md).
+
 ## Quick start
 
 ```bash
