@@ -13,6 +13,33 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A pull request that changes only documentation skips the slow jobs. This is a job and not a
+  # `paths` filter of the workflow, because the required check `CI` must always report.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      # Empty on a push to main, which runs everything.
+      docs_only: ${{ steps.compare.outputs.docs_only }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find out if only documentation changed
+        id: compare
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          docs_only=$(tools/docs_only.sh "$BASE_SHA" "$HEAD_SHA")
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
+
   lint:
     name: lint
     runs-on: ubuntu-latest
@@ -34,6 +61,8 @@ jobs:
 
   type-check:
     name: type-check
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -61,6 +90,7 @@ jobs:
 
   tests:
     name: tests
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -78,10 +108,16 @@ jobs:
       - name: Install GNU gettext
         run: sudo apt-get update && sudo apt-get install -y gettext
       - name: Test suite with coverage
+        if: needs.changes.outputs.docs_only != 'true'
         run: make test
+      - name: Tests that read documentation
+        if: needs.changes.outputs.docs_only == 'true'
+        run: make docs-test
 
   browser:
     name: browser
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -124,6 +160,8 @@ jobs:
 
   spec:
     name: spec
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -143,6 +181,8 @@ jobs:
 
   container-smoke:
     name: container-smoke (${{ matrix.engine }}, ${{ matrix.runner }})
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -222,11 +262,12 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [lint, type-check, tests, browser, spec, container-smoke, dependency-review, commit-messages, pr-title]
+    needs: [changes, lint, type-check, tests, browser, spec, container-smoke, dependency-review, commit-messages, pr-title]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     env:
+      CHANGES: ${{ needs.changes.result }}
       LINT: ${{ needs.lint.result }}
       TYPE_CHECK: ${{ needs.type-check.result }}
       TESTS: ${{ needs.tests.result }}
@@ -240,11 +281,13 @@ jobs:
       - name: Fail unless every job succeeded or was skipped
         run: |
           status=0
+          # When `changes` fails, the jobs that need it are skipped, which must not pass.
+          [ "$CHANGES" = success ] || status=1
           for result in "$LINT" "$TYPE_CHECK" "$TESTS" "$BROWSER" "$SPEC" "$CONTAINER_SMOKE" "$DEPENDENCY_REVIEW" "$COMMIT_MESSAGES" "$PR_TITLE"; do
             case "$result" in
               success|skipped) ;;
               *) status=1 ;;
             esac
           done
-          echo "lint=$LINT type-check=$TYPE_CHECK tests=$TESTS browser=$BROWSER spec=$SPEC container-smoke=$CONTAINER_SMOKE dependency-review=$DEPENDENCY_REVIEW commit-messages=$COMMIT_MESSAGES pr-title=$PR_TITLE"
+          echo "changes=$CHANGES lint=$LINT type-check=$TYPE_CHECK tests=$TESTS browser=$BROWSER spec=$SPEC container-smoke=$CONTAINER_SMOKE dependency-review=$DEPENDENCY_REVIEW commit-messages=$COMMIT_MESSAGES pr-title=$PR_TITLE"
           exit $status

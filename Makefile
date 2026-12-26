@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor check test browser-test fix messages messages-check spec rule new-adr container-smoke \
+.PHONY: help setup doctor check test docs-test browser-test fix messages messages-check spec rule new-adr container-smoke \
 	mutation ci
 
 UV_RUN := cd app && uv run
@@ -60,6 +60,9 @@ check: $(MO) messages-check ## Inner loop: format, lint, types, import contracts
 test: $(MO) ## Full test suite with coverage (ARGS passed to pytest)
 	$(UV_RUN) pytest $(ARGS) --cov
 	$(if $(strip $(ARGS)),,$(UV_RUN) coverage report --include="domain/*" --fail-under=95)
+
+docs-test: $(MO) ## Only the tests that read documentation (all CI runs when only *.md changed)
+	$(UV_RUN) pytest -m docs -q
 
 browser-test: $(MO) ## Check the pages in Chromium (once before: see CONTRIBUTING.md)
 	$(UV_RUN) --group browser pytest tests/browser

@@ -2,6 +2,7 @@
 
 import datetime
 import json
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -17,6 +18,28 @@ FIXTURES = next(
     for parent in Path(__file__).resolve().parents
     if (spec := parent / "web-spec").is_dir()
 )
+REPO_ROOT = FIXTURES.parents[2]
+
+_opened_docs: set[str] = set()
+
+
+def _note_opened_docs(event: str, args: tuple[object, ...]) -> None:
+    if event == "open" and isinstance(args[0], str) and args[0].endswith(".md"):
+        path = Path(args[0]).resolve()
+        if path.is_relative_to(REPO_ROOT) and not path.is_relative_to(REPO_ROOT / "web-spec"):
+            _opened_docs.add(str(path.relative_to(REPO_ROOT)))
+
+
+sys.addaudithook(_note_opened_docs)
+
+
+@pytest.fixture(autouse=True)
+def tests_of_docs_are_marked(request: pytest.FixtureRequest) -> Iterator[None]:
+    """CI runs only the tests marked `docs` when only documentation changed (issue #123)."""
+    _opened_docs.clear()
+    yield
+    if _opened_docs and request.node.get_closest_marker("docs") is None:
+        pytest.fail(f"add @pytest.mark.docs, the test reads {sorted(_opened_docs)}", pytrace=False)
 
 
 @pytest.fixture(scope="session")

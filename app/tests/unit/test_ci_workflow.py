@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CI = REPO_ROOT / ".github" / "workflows" / "ci.yaml"
 BLUEPRINT = REPO_ROOT / "docs" / "repository-blueprint.md"
@@ -47,6 +49,7 @@ def test_aggregate_ci_job_requires_dependency_review():
     assert '"$DEPENDENCY_REVIEW"' in ci_job
 
 
+@pytest.mark.docs
 def test_blueprint_places_dependency_review_in_ci_and_codeql_in_default_setup():
     text = BLUEPRINT.read_text(encoding="utf-8")
     assert "`dependency-review.yaml`" not in text, "dependency review is a job in ci.yaml"

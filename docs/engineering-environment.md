@@ -22,6 +22,7 @@ environments and the lockfile are managed with `uv`. CI runs exactly the same ta
 | `make doctor` | Verify tool versions, hooks installed, env file present; says how to fix | seconds |
 | `make check` | **Inner loop.** Format check, lint, types, unit tests of changed code | under 30 s |
 | `make test` | Full test suite with coverage | minutes |
+| `make docs-test` | Only the tests that read documentation; all CI runs of the suite when only `*.md` changed | seconds |
 | `make fix` | Apply auto-fixes (ruff format and safe lint fixes) | seconds |
 | `make spec` | Both spec validators plus rule-ID/test traceability report | seconds |
 | `make ci` | Everything CI runs: `check`, `test`, `spec`, architecture, container smoke (Podman or Docker) | minutes |

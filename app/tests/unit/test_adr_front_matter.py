@@ -85,6 +85,7 @@ def test_superseded_by_missing_adr_is_reported(tmp_path):
     assert _errors(tmp_path, text, other_adrs=("0002-newer.md",)) != []
 
 
+@pytest.mark.docs
 def test_every_real_adr_has_valid_front_matter():
     paths = sorted(REAL_ADR_DIR.glob("[0-9][0-9][0-9][0-9]-*.md"))
     assert paths, "expected ADRs in docs/adr/"
