@@ -138,7 +138,7 @@ def test_every_action_is_pinned_by_sha_with_a_version_comment():
 
 
 def test_every_job_has_a_timeout():
-    for job in ("build", "publish"):
+    for job in ("build", "publish", "release"):
         assert re.search(r"^    timeout-minutes: \d+$", _job(job), flags=re.MULTILINE)
 
 

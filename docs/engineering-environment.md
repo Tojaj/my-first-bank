@@ -81,8 +81,9 @@ Lint rules are adopted by changing config in a PR, never by an agent adding
 - `Assisted-by: AGENT: MODEL VERSION` trailer stays as in `AGENTS.md`; a hook
   validates its format when present, it is never invented by a script.
 - One issue per PR, linked with `Closes #n`; PR template stays.
-- Releases and changelog are generated from Conventional Commits later
-  (release-please or similar); not needed before M6.
+- A release is a small PR that changes the version in `app/pyproject.toml`; the image workflow
+  does the rest (`CONTRIBUTING.md`, "Releases"). The releases on GitHub are the list of changes;
+  no release-please and no `CHANGELOG.md`.
 
 ## 5. Agent-agnostic setup
 

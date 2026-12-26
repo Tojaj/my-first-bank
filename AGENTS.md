@@ -68,6 +68,6 @@ replace or conflict with `Assisted-by`.
 - Mental model and invariants: `ARCHITECTURE.md`; threats: `THREAT_MODEL.md`.
 - Rules for `app/`: `app/AGENTS.md`; for the spec: `web-spec/AGENTS.md`.
 - Playbooks: `.agents/skills/` (`tdd-slice` for each change, `add-ui-string` for user-visible text,
-  `open-pr` before a PR).
+  `open-pr` before a PR, `release` when the owner asks for a release).
 - Strategy and quality gates: `docs/development-strategy.md`, `docs/engineering-environment.md`.
 - Questions: `SPEC-QUESTION` on the issue, or `@claude` on a PR.
