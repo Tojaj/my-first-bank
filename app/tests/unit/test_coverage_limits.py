@@ -6,6 +6,8 @@ import subprocess
 import tomllib
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PYPROJECT = REPO_ROOT / "app" / "pyproject.toml"
 DOMAIN_CHECK = 'coverage report --include="domain/*" --fail-under=95'
@@ -60,5 +62,6 @@ def test_ci_tests_job_uses_make_test():
     assert "run: make test\n" in workflow
 
 
+@pytest.mark.docs
 def test_agents_md_states_the_domain_core_limit():
     assert "95%" in (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")

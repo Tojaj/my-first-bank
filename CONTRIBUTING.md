@@ -18,6 +18,13 @@ make ci       # everything CI runs; before opening a PR
 
 `make help` lists all targets. `make mutation` mutation-tests `domain/`; CI runs it nightly.
 
+## Changes of documentation only
+
+When every file changed by a PR is `*.md` and none is under `web-spec/`, CI skips the slow jobs
+(types, browser, containers, specification) and runs only the tests that read documentation,
+`make docs-test`. Mark a new test of this kind with `@pytest.mark.docs`; the suite fails if the
+mark is missing. A push to `main` always runs everything.
+
 ## Checks in a browser
 
 `make browser-test` opens every page in Chromium on a narrow phone, in Czech, and checks what

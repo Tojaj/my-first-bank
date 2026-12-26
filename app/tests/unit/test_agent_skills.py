@@ -7,6 +7,10 @@ import os
 import re
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.docs
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
 CLAUDE_SKILLS_LINK = REPO_ROOT / ".claude" / "skills"

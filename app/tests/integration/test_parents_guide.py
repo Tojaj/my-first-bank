@@ -14,6 +14,8 @@ from domain.matching import MatchingRule, MatchingTerms, assess_deposit
 from domain.simulator import BalanceAfter, balance_after
 from web.templatetags.bank import money
 
+pytestmark = pytest.mark.docs
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 GUIDE = REPO_ROOT / "docs" / "pruvodce.md"
 CATALOG = REPO_ROOT / "app/locale/cs/LC_MESSAGES/django.po"

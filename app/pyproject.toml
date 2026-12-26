@@ -38,6 +38,7 @@ testpaths = ["tests"]
 # tests/browser needs Playwright and its Chromium; `make browser-test` names it.
 norecursedirs = ["browser", ".*", "*.egg", "build", "dist", "node_modules", "venv", "{arch}"]
 addopts = "--strict-markers -p tests.dev_env"
+markers = ["docs: reads documentation (*.md outside web-spec/); see make docs-test"]
 pythonpath = ["."]
 
 [tool.coverage.run]

@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.docs
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 APP = REPO_ROOT / "app"
 DEPLOY = REPO_ROOT / "deploy"
