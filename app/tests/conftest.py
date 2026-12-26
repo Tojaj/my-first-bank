@@ -19,6 +19,19 @@ FIXTURES = next(
 )
 
 
+@pytest.fixture(scope="session")
+def django_db_modify_db_settings(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Give each test run its own database file.
+
+    Django deletes an old test database at the start of a run. With one shared file, `make check`
+    of the pre-push hook would replace the tables of a `make test` that is still running.
+    """
+    from django.db import connection
+
+    file = tmp_path_factory.mktemp("database") / "test_db.sqlite3"
+    connection.settings_dict["TEST"]["NAME"] = str(file)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def work_files(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     """Keep working files and snapshots of the tests away from those of the developer."""
