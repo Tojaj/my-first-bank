@@ -142,12 +142,16 @@ jobs:
         run: make spec
 
   container-smoke:
-    name: container-smoke (${{ matrix.engine }})
+    name: container-smoke (${{ matrix.engine }}, ${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
         engine: [podman, docker]
-    runs-on: ubuntu-latest
+        runner: [ubuntu-latest]
+        include:
+          - engine: podman
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -158,7 +162,7 @@ jobs:
       - name: Install podman-compose
         if: matrix.engine == 'podman'
         run: sudo apt-get update && sudo apt-get install -y podman-compose
-      - name: Build, run and smoke-check the image (amd64; arm64 is verified on the Pi)
+      - name: Build, run and smoke-check the image
         env:
           ENGINE: ${{ matrix.engine }}
         run: make container-smoke CONTAINER="$ENGINE"

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# One image for the Raspberry Pi 5 (linux/arm64). The base image is pinned by the
+# One image for the Raspberry Pi 5 (linux/arm64) and PCs (linux/amd64). The base image is pinned by the
 # multi-arch index digest. Dependabot renews the digest; both FROM lines must have the same one.
 # Secrets are never built in: MFB_SECRET_KEY comes from the runtime environment only.
 
@@ -38,6 +38,10 @@ RUN groupadd --system --gid 10001 mfb \
     && useradd --system --uid 10001 --gid mfb --no-create-home --shell /usr/sbin/nologin mfb \
     && mkdir /data \
     && chown mfb:mfb /data
+
+LABEL org.opencontainers.image.source="https://github.com/Tojaj/my-first-bank" \
+    org.opencontainers.image.description="My First Bank: teaches kids saving and compound interest" \
+    org.opencontainers.image.licenses="GPL-3.0"
 
 COPY --from=builder /srv/app /srv/app
 COPY deploy/entrypoint.sh /srv/entrypoint.sh

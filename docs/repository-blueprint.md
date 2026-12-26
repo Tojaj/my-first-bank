@@ -55,10 +55,10 @@ Workflows (actions pinned by commit SHA with version comment, `permissions: {}` 
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `ci.yaml` | PR, push to `main` | Separate parallel jobs so a failure names its cause: `lint` (pre-commit hooks: ruff, actionlint, zizmor, shellcheck, gitleaks), `type-check`, `tests` (coverage floor), `spec` (both validators and rule coverage), `commit-messages` (every commit follows Conventional Commits, skipped on push), `pr-title` (title format, protected-path check), `container-smoke` (Podman and Docker), `dependency-review` (pull requests only, blocks new dependencies with moderate or higher severity); plus one aggregate job `CI` that fails unless all succeed. Only `CI` is the required status check |
+| `ci.yaml` | PR, push to `main` | Separate parallel jobs so a failure names its cause: `lint` (pre-commit hooks: ruff, actionlint, zizmor, shellcheck, gitleaks), `type-check`, `tests` (coverage floor), `spec` (both validators and rule coverage), `commit-messages` (every commit follows Conventional Commits, skipped on push), `pr-title` (title format, protected-path check), `container-smoke` (Podman and Docker, and Podman on ARM64), `dependency-review` (pull requests only, blocks new dependencies with moderate or higher severity); plus one aggregate job `CI` that fails unless all succeed. Only `CI` is the required status check |
 | CodeQL | repository setting | CodeQL for Python through GitHub default setup; no workflow file |
 | `nightly.yaml` | cron | Mutation tests on `domain/`, rule coverage report |
-| `image.yaml` | PR (paths), push to `main` (M6) | Build, run tests inside the image, push to GHCR only from `main` and only after tests pass, tags `main` and `sha-<12>`; multi-arch (ARM64, AMD64); add SBOM and provenance |
+| `image.yaml` | push to `main` | Build ARM64 and AMD64 on native runners, push each to GHCR by digest, pull it and run `make container-smoke` on it; only when both passed, join them as `sha-<12>`, with SBOM and signed provenance. No tag `latest` or `main`, no build cache |
 | `docs.yaml` | docs paths (M6) | Strict build on PRs with preview artifact; deploy to Pages from `main` |
 | `release.yaml` | `main` (M6) | Release PR and changelog from Conventional Commits (release-please or similar) |
 
