@@ -193,3 +193,61 @@ def test_both_from_lines_pin_the_same_digest():
         image.split("@", 1)[1] for image in re.findall(r"^FROM\s+(\S+)", _dockerfile(), re.M)
     }
     assert len(digests) == 1, "both FROM lines must pin the same digest"
+
+
+def _settings(path: Path) -> str:
+    """The file without its comment lines."""
+    return "\n".join(line for line in _read(path).splitlines() if not line.lstrip().startswith("#"))
+
+
+def test_nfr_2_1_compose_runs_a_ready_image_and_builds_nothing():
+    # With build: and a missing image, "up" would quietly build instead of download.
+    text = _settings(DEPLOY / "compose.yaml")
+    assert not re.search(r"^\s+build:", text, flags=re.MULTILINE)
+    assert re.search(r"^\s+image: \$\{MFB_IMAGE:\?[^}]*env\.example[^}]*\}$", text, re.MULTILINE), (
+        "the image must be required, with a message that points to env.example"
+    )
+
+
+def test_nfr_2_1_project_and_volume_names_do_not_depend_on_the_directory():
+    # Otherwise the same file in another directory gets a new, empty volume.
+    text = _settings(DEPLOY / "compose.yaml")
+    assert re.search(r"^name: mfb$", text, flags=re.MULTILINE)
+    assert re.search(
+        r"^volumes:\n  mfb-data:\n    name: \$\{MFB_VOLUME:-mfb-data\}$", text, re.MULTILINE
+    )
+
+
+def test_compose_build_file_holds_only_the_build():
+    assert _settings(DEPLOY / "compose.build.yaml").split() == [
+        "services:",
+        "web:",
+        "build:",
+        "context:",
+        "..",
+        "dockerfile:",
+        "deploy/Dockerfile",
+    ]
+
+
+def test_env_example_has_an_empty_image_and_shows_its_form():
+    text = _read(DEPLOY / "env.example")
+    assert re.search(r"^MFB_IMAGE=$", text, flags=re.MULTILINE)
+    assert "ghcr.io/tojaj/my-first-bank:1.2.3@sha256:" in text
+
+
+def test_nfr_2_1_container_smoke_cannot_reach_the_real_bank():
+    # The script ends with "down -v", which deletes the volume.
+    script = _settings(REPO_ROOT / "tools" / "container_smoke.sh")
+    assert re.search(r"\bMFB_VOLUME=mfb-smoke-data\b", script)
+    assert re.search(r"^project=mfb-smoke$", script, flags=re.MULTILINE)
+    # podman-compose 1.0.6 lets deploy/.env override the environment, unless another env file
+    # is named.
+    assert '--env-file "$env_file"' in script
+
+
+def test_container_smoke_builds_unless_an_image_is_given():
+    script = _settings(REPO_ROOT / "tools" / "container_smoke.sh")
+    assert "MFB_SMOKE_IMAGE" in script
+    assert "-f compose.build.yaml" in script
+    assert "--build" in script
