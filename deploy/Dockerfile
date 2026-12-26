@@ -1,8 +1,7 @@
 # syntax=docker/dockerfile:1
 #
 # One image for the Raspberry Pi 5 (linux/arm64). The base image is pinned by the
-# multi-arch index digest; refresh it deliberately with
-# `skopeo inspect --raw docker://docker.io/library/python:3.13-slim | sha256sum`.
+# multi-arch index digest. Dependabot renews the digest; both FROM lines must have the same one.
 # Secrets are never built in: MFB_SECRET_KEY comes from the runtime environment only.
 
 FROM python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534 AS builder
