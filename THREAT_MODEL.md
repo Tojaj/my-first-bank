@@ -52,6 +52,7 @@ private infrastructure details appear here.
 | Deletion of the bank | Only with a password at most 5 minutes old, also for the page; needs a saved backup equal to the current bank or the explicit refusal; copies on the server go first, then the bank in one transaction, then its remains in the database file; all earlier tokens become invalid | SPR-032 |
 | Secrets | Environment only, not in repo, image or backup | SPR-011, section 6 pt. 2 |
 | Registry to Pi | The Pi runs an image pinned by its digest, so a moved or replaced tag changes nothing; only `image.yaml` on `main` publishes, with the token of the run, after the smoke test of both platforms; SBOM and signed provenance are stored beside the image | NFR2.1 |
+| Release | Only a commit on `main` that changes the version; one job with the token of the run, which may write tags, releases and packages; it waits for `CI` of that commit, verifies the provenance of the image (this repository, `image.yaml`, this commit) and tags that digest without building; it never moves an existing version to another image | NFR2.1 |
 | Build and dependencies | Lockfile, SHA-pinned actions, least-privilege workflows, gitleaks, zizmor, Dependabot with cooldown, non-root image | `docs/repository-blueprint.md` |
 
 ## Threats and residual risks
@@ -73,7 +74,7 @@ private infrastructure details appear here.
 | Double posting by repeat or crash | Tokens, one transaction per range | Operational failure leaves state unverified, not wrong (DAT-014) |
 | Forgotten password | Operator resets via Django CLI | No self-service recovery by design (section 6 pt. 8) |
 | Compromised dependency or action | Pinning, review, Dependabot cooldown | Zero-day in a pinned version |
-| Compromised registry, publishing workflow or build tool | The Pi pins the digest; provenance says which commit and run made it (`gh attestation verify`) | The provenance is not checked automatically, so a bad image pinned at an update would run; BuildKit and the SBOM scanner come from Docker by moving tags |
+| Compromised registry, publishing workflow or build tool | The Pi pins the digest; provenance says which commit and run made it (`gh attestation verify`) | The provenance is checked when a release is made, not on the Pi, so a bad image pinned at an update would run; BuildKit and the SBOM scanner come from Docker by moving tags |
 
 ## Keeping this current
 

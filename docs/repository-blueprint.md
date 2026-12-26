@@ -19,7 +19,6 @@ here are made on their merits, not copied.
 | `ARCHITECTURE.md`, `THREAT_MODEL.md` | Mental model and security model | At the root, so GitHub and readers find them (see §2) |
 | `AGENTS.local.md` | Per-machine agent notes | Git-ignored; AGENTS.md says to load it if present |
 | `CODE_OF_CONDUCT.md` | [Contributor Covenant](https://www.contributor-covenant.org/) 3.0, standard text with the enforcement contact filled in | Enforcement contact is the private security reporting channel; M0, since the repo is public |
-| `CHANGELOG.md` | Generated from Conventional Commits | M6, with releases |
 | `Makefile`, `pyproject.toml`, `uv.lock` | Tooling | Layout in the strategy |
 | `.github/` | Workflows, templates, CODEOWNERS, Dependabot | §3 |
 
@@ -58,9 +57,8 @@ Workflows (actions pinned by commit SHA with version comment, `permissions: {}` 
 | `ci.yaml` | PR, push to `main` | Separate parallel jobs so a failure names its cause: `lint` (pre-commit hooks: ruff, actionlint, zizmor, shellcheck, gitleaks), `type-check`, `tests` (coverage floor), `spec` (both validators and rule coverage), `commit-messages` (every commit follows Conventional Commits, skipped on push), `pr-title` (title format, protected-path check), `container-smoke` (Podman and Docker, and Podman on ARM64), `dependency-review` (pull requests only, blocks new dependencies with moderate or higher severity); plus one aggregate job `CI` that fails unless all succeed. Only `CI` is the required status check |
 | CodeQL | repository setting | CodeQL for Python through GitHub default setup; no workflow file |
 | `nightly.yaml` | cron | Mutation tests on `domain/`, rule coverage report |
-| `image.yaml` | push to `main` | Build ARM64 and AMD64 on native runners, push each to GHCR by digest, pull it and run `make container-smoke` on it; only when both passed, join them as `sha-<12>`, with SBOM and signed provenance. No tag `latest` or `main`, no build cache |
+| `image.yaml` | push to `main` | Build ARM64 and AMD64 on native runners, push each to GHCR by digest, pull it and run `make container-smoke` on it; only when both passed, join them as `sha-<12>`, with SBOM and signed provenance. No tag `latest` or `main`, no build cache. When the commit changes the version in `app/pyproject.toml`, the job `release` waits for `CI`, verifies the provenance, tags the same image `X.Y.Z` and creates the git tag and GitHub Release, which are the list of changes; there is no `CHANGELOG.md` |
 | `docs.yaml` | docs paths (M6) | Strict build on PRs with preview artifact; deploy to Pages from `main` |
-| `release.yaml` | `main` (M6) | Release PR and changelog from Conventional Commits (release-please or similar) |
 
 The default branch is `main`. The specification was imported at the handover (see the strategy).
 
@@ -88,4 +86,4 @@ gitleaks in hooks and CI; deploy uses a pinned image digest per the spec.
 |---|---|
 | M0 | README, LICENSE, CONTRIBUTING, AGENTS.md, SECURITY.md, CODE_OF_CONDUCT.md, ARCHITECTURE (first cut), THREAT_MODEL (first cut), `ci.yaml` with the aggregate gate, hooks, Dependabot, repo settings, private advisories |
 | M1-M5 | Keep ARCHITECTURE and THREAT_MODEL current per PR; CodeQL, dependency review, nightly mutation |
-| M6 | runbook, image workflow with attestations, release automation, docs site, changelog |
+| M6 | runbook, image workflow with attestations, release automation, docs site |

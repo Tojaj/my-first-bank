@@ -106,6 +106,39 @@ Hooks run on commit and enforce:
 
 Leave bypassing via `--no-verify` for emergencies.
 
+## Releases
+
+The version is in `app/pyproject.toml`. To release, the owner merges a small PR that only changes
+it (and `app/uv.lock`), prepared with the `release` skill. Merging any other PR releases nothing.
+
+The job `release` of `.github/workflows/image.yaml` then waits for `CI` of that commit, verifies
+the provenance of the image already published for it, adds the tag `X.Y.Z` to that image and
+creates the git tag `vX.Y.Z` with a GitHub Release. Nothing is built again. The text of the
+release holds the line for `.env` on the server, says whether the database changes and lists
+the pull requests since the last release. These releases are the list of changes; there is no
+`CHANGELOG.md`.
+
+A release must be higher than the last one:
+
+- `X.0.0`, the first number: the operator must do something by hand.
+- `0.X.0`, the second number: new features.
+- `0.0.X`, the third number: only fixes.
+
+If the job fails, read its message and use "Re-run failed jobs"; it finishes what is missing.
+Do not use "Re-run all jobs" for an unfinished release: it builds a new image, and the job stops
+if the version already names the old one. The job waits for `CI` for 30 minutes. If `CI` failed
+or was cancelled, re-run that first.
+
+One failure needs a step by hand. If a file in `.github/workflows/` changed on `main` before the
+job created the release, GitHub refuses it (403 or 404), because the token of a run cannot have
+the right to workflows. Make the git tag yourself, then use "Re-run failed jobs":
+
+```bash
+git fetch origin
+git tag vX.Y.Z <commit of the release>
+git push origin vX.Y.Z
+```
+
 ## Validating the specifications
 
 ```bash

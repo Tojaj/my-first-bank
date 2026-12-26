@@ -13,8 +13,8 @@ fix before any public disclosure.
 
 ## Supported versions
 
-Only the latest commit on `main` is supported. Once tagged releases exist (planned for M6), the
-latest release is supported as well. Older releases and forks are not.
+The latest [release](https://github.com/Tojaj/my-first-bank/releases) and the latest commit on
+`main` are supported. Older releases and forks are not.
 
 ## Scope
 
