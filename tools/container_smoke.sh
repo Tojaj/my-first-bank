@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Start deploy/compose.yaml under Podman or Docker and check /healthz, the UID, the
-# healthcheck, the migrated database, and a restart and a new container on the same volume.
+# healthcheck, the migrated database, a restart and a new container on the same volume, and the
+# copy of the database that backup.sh writes.
 # It builds the image; with MFB_SMOKE_IMAGE set it runs that image and builds nothing.
 # Usage: make container-smoke [CONTAINER=podman|docker] [COMPOSE="podman-compose"]
 set -euo pipefail
@@ -11,6 +12,7 @@ project=mfb-smoke
 
 cd "$(dirname "$0")/.."
 env_file=$(mktemp)
+copy=$(mktemp)
 printf 'MFB_SECRET_KEY=smoke-only-throwaway\nMFB_ALLOWED_HOSTS=localhost\n' >"$env_file"
 # A volume of its own: "down -v" below must never delete the real bank.
 export MFB_ENV_FILE=$env_file MFB_VOLUME=mfb-smoke-data MFB_PORT=18000 MFB_BIND=127.0.0.1
@@ -33,7 +35,7 @@ run_compose() {
 
 cleanup() {
   run_compose down -v >/dev/null 2>&1 || true
-  rm -f "$env_file"
+  rm -f "$env_file" "$copy"
 }
 trap cleanup EXIT
 
@@ -117,4 +119,12 @@ run_compose down
 start
 wait_healthy "after down and up"
 has_mark || fail "down and up did not keep the database"
+# The command of README.md: only the database may reach standard output, also through compose.
+run_compose exec -T web /srv/backup.sh >"$copy" || fail "backup.sh failed"
+python3 -I - "$copy" <<'PYTHON' || fail "the output of backup.sh is not the database"
+import sqlite3, sys
+db = sqlite3.connect(sys.argv[1])
+assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+db.execute("SELECT * FROM smoke_mark")
+PYTHON
 echo "container-smoke ($engine): ok (uid $uid)"

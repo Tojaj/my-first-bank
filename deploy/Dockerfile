@@ -45,6 +45,7 @@ LABEL org.opencontainers.image.source="https://github.com/Tojaj/my-first-bank" \
 
 COPY --from=builder /srv/app /srv/app
 COPY deploy/entrypoint.sh /srv/entrypoint.sh
+COPY deploy/backup.sh /srv/backup.sh
 WORKDIR /srv/app
 
 # Shown in the log and in the settings, next to the version. Empty in a local build. After the
