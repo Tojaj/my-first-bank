@@ -33,6 +33,16 @@ To use a Chromium that is already installed, set `MFB_CHROMIUM` to its path. A n
 covered by its address; add to `tests/browser/tour.py` what an address alone does not show,
 such as a summary or a banner.
 
+## Changing the tables
+
+Every migration is tested on databases that older versions left behind, in
+`app/tests/fixtures/databases/`. They are never edited. After a release that changed the tables,
+and before the next migration is written, store databases of that version too:
+
+```bash
+cd app && uv run python -m tests.store_databases
+```
+
 ## Czech texts
 
 The code holds English source strings; `app/locale/cs/LC_MESSAGES/django.po` holds the Czech
