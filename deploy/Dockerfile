@@ -41,6 +41,7 @@ RUN groupadd --system --gid 10001 mfb \
 
 COPY --from=builder /srv/app /srv/app
 COPY deploy/entrypoint.sh /srv/entrypoint.sh
+COPY deploy/backup.sh /srv/backup.sh
 WORKDIR /srv/app
 
 VOLUME /data

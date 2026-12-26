@@ -106,6 +106,25 @@ an earlier backup:
 Interest for weeks that passed since the backup is added right after the import. A backup from a newer
 version of the app needs that version on the new server too.
 
+## Copy the database off the server
+
+A backup from the app is made only when a parent thinks of it, and the copies in `snapshots/` are on
+the same disk as the bank. Whoever runs the server should also copy the database to another machine
+regularly. Do not copy `db.sqlite3` with `cp` while the app runs: the newest changes are in a second
+file, and the copy can be broken. This command makes a consistent, checked copy while the app runs,
+from the `deploy/` directory:
+
+```bash
+umask 077
+podman compose exec -T web /srv/backup.sh > mfb.sqlite3.new && mv mfb.sqlite3.new mfb.sqlite3
+```
+
+The command writes to a temporary name and renames it only after success, so a failed run keeps the
+previous copy. **The file is not encrypted** and contains all names and amounts and the password
+hashes of the parents; `umask 077` lets only you read it. With Docker, use `docker compose` instead.
+The app does not schedule, send or encrypt these copies, and "Delete the whole bank" does not reach
+them.
+
 ## Undo an import
 
 An import replaces the whole bank. Just before that, the server copies its database file into

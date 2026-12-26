@@ -13,6 +13,7 @@ private infrastructure details appear here.
 | Parent credentials (Argon2id hashes), sessions | Gate write access and export |
 | Backups (ZIP) | Contain the full bank unencrypted (SPR-007) |
 | Snapshots before an import or an update of the app | Copies of the whole database file, with accounts and `tokenKey` (SPR-001 pt. 5, SPR-031 pt. 7) |
+| Copies of the database made by the operator (`backup.sh`) | The whole database, with accounts, sessions and `tokenKey`, unencrypted, outside the app (SPR-011 pt. 6) |
 | `SECRET_KEY`, `tokenKey` | Session signing, request-token signing (TIM-018) |
 
 ## Trust assumptions
@@ -50,6 +51,7 @@ private infrastructure details appear here.
 | Import | Only with a password at most 5 minutes old, also for the page; limited ZIP profile read in memory by the app's own strict parser (two files with fixed names, nothing is extracted to a path), size and depth limits on the bytes actually unpacked, SHA-256, full validation, confirmation, snapshot, atomic replace | SPR-001, SPR-025, SPR-026 |
 | Export | Only with a password at most 5 minutes old, also for the page and the download; a warning that the file is not encrypted; one file at a time, 0600 in a 0700 directory, deleted once the parent confirms it, at the next export and at the start of the server; no accounts, sessions or keys inside | SPR-003, SPR-011, FR8.2 |
 | Deletion of the bank | Only with a password at most 5 minutes old, also for the page; needs a saved backup equal to the current bank or the explicit refusal; copies on the server go first, then the bank in one transaction, then its remains in the database file; all earlier tokens become invalid | SPR-032 |
+| Copy of the database by the operator | Only for who can run commands in the container; `VACUUM INTO` and `integrity_check`; written to standard output only, the working file is in `/tmp` of the container, not on the volume, and is deleted, also after an error; the database is not changed. Schedule, transfer, encryption and deletion of the copies are the operator's | SPR-011, SPR-032 |
 | Secrets | Environment only, not in repo, image or backup | SPR-011, section 6 pt. 2 |
 | Build and dependencies | Lockfile, SHA-pinned actions, least-privilege workflows, gitleaks, zizmor, Dependabot with cooldown, non-root image | `docs/repository-blueprint.md` |
 
@@ -63,6 +65,7 @@ private infrastructure details appear here.
 | Traffic sniffing on LAN | VPN overlay recommended | Plain HTTP exposes cookies and passwords on an untrusted LAN |
 | Copied database | Only hashes of passwords and session keys, no `SECRET_KEY` inside | Offline guessing of weak passwords |
 | Snapshot copied, or an old password restored with it | Directory 0700, files 0600, at most 3 from before imports and 3 from before updates; only the operator can restore one | An old snapshot brings back old passwords and sign-ins |
+| Copy of the database read by others, or kept after the bank was deleted | The README says what is inside and to use `umask 077`; no `SECRET_KEY` inside | Whoever gets the file reads the whole bank and can guess weak passwords offline; neither a password change nor the deletion of the bank reaches it; a killed run can leave the working file in the container until it is replaced |
 | Unencrypted backup copied | The export page warns the parent; the server deletes its copy | Full bank readable by whoever holds the ZIP (SPR-007 pt. 6), and by a sniffer during a download over plain HTTP; an unconfirmed file stays on the server until the next export or start |
 | Deleted bank read from the server later | Snapshots, working files and the database put aside by "Undo an import" are deleted; `VACUUM` and a truncated WAL file | If the server dies right after the deletion, or a page keeps reading (logged), names stay readable in the database file; free space of the disk and volume backups of the operator are not covered |
 | Hostile import file | Strict limits, validation, snapshot, atomic switch; the check only reads | Consistent but forged content passes (checksum is not authenticity). A file made for it can need about 1.8 GB of memory during the check; if the system then ends the server, the bank stays as it was and the file is forgotten |
