@@ -1289,6 +1289,8 @@ Removed together with the capacity ceiling and import reserve. The identifier is
 3. After a successful migration at startup, the startup check (DAT-012) runs before the first domain write. Migration itself does not recalculate historical interest nor matching according to current rules, does not change `operationSequence` nor identities, and does not create financial items.
 4. A restart or migration changes no domain data; the final domain write after migration verifies the request token under DAT-017 point 4.
 5. If a complete check after migration fails for ledger inconsistency, DAT-014 applies (read-only mode, restore from a backup or snapshot); if it fails technically (unreadability, interruption), DAT-014 point 7 applies (unverified state, writes suspended). Mere successful structural migration must not be presented as a successful domain check.
+6. A start with a database that contains a migration unknown to the running version is refused before anything is changed, with a message that names the migration. The remedy is a version of the application that knows it, or a copy of the database from before the update.
+7. Before a start applies migrations to a database that already has some, it stores a consistent copy of the database file in `snapshots/`. If the copy cannot be made, nothing is migrated. The latest 3 copies of this kind are kept, separately from the copies made before an import. It is an operator safety net like the copy of SPR-001 point 5, not a backup against loss of the server.
 
 ### SPR-032 — Deletion of the entire bank (approved substantive change, GDPR)
 

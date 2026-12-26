@@ -50,7 +50,7 @@ USER 10001
 
 # The health check is in compose.yaml: Podman drops HEALTHCHECK from OCI images.
 
-# Applies migrations, then runs CMD.
+# Copies and migrates the database, then runs CMD.
 ENTRYPOINT ["/srv/entrypoint.sh"]
 # One worker, because the lock of the write path, the tick and the jobs belong to one process
 # (TIM-021). Several threads, because with one a slow download blocks everyone else, and after

@@ -29,7 +29,7 @@ from persistence import gateway as gateway_module
 from persistence.bank_data import load_bank
 from persistence.gateway import DomainWriteGateway
 from persistence.models import AppState, Item, RequestResult
-from persistence.snapshots import take_snapshot
+from persistence.snapshots import take_snapshot, take_update_copy
 from persistence.startup import StartupStatus
 from tests.integration.test_bank_data import bank_rows, fill, fixture
 from tests.integration.test_settlement import SUNDAY, WEEK, Bank
@@ -101,6 +101,8 @@ def leave_copies(data: Path) -> None:
         (data / "mfb-work" / name).write_text(CHILD)
     take_snapshot(data / "snapshots", 1_798_039_550_123)
     (data / "snapshots" / "before-import.tmp").write_text(CHILD)
+    take_update_copy(data / "snapshots", "0005_token_key_length", 1_798_039_550_123)
+    (data / "snapshots" / "before-update.tmp").write_text(CHILD)
     (data / "before-undo").mkdir()
     for ending in ("", "-wal", "-shm"):
         (data / "before-undo" / f"{database_file().name}{ending}").write_text(CHILD)
@@ -211,6 +213,13 @@ def test_spr_032_changed_bank_without_backup(
     assert files(data) == kept
 
 
+def test_spr_032_deletes_copies_from_updates(delete: Any, data: Path):
+    leave_copies(data)
+    assert "snapshots/before-update-from-0005_token_key_length.sqlite3" in files(data)
+    delete()
+    assert files(data) == set()
+
+
 def test_spr_032_nothing_is_left(delete: Any, data: Path):
     leave_copies(data)
     assert CHILD.encode() in database_content()
@@ -224,7 +233,12 @@ def test_spr_032_nothing_is_left(delete: Any, data: Path):
 
 def test_spr_032_files_of_others_stay(delete: Any, data: Path):
     leave_copies(data)
-    others = {"holiday.jpg", "snapshots/before-import-mine.sqlite3", "before-undo/notes.txt"}
+    others = {
+        "holiday.jpg",
+        "snapshots/before-import-mine.sqlite3",
+        "snapshots/before-update-from-mine.sqlite3",
+        "before-undo/notes.txt",
+    }
     for name in others:
         (data / name).write_text("mine")
     delete()
@@ -251,7 +265,7 @@ def _refuse_unlink(monkeypatch: pytest.MonkeyPatch, start: str) -> None:
     monkeypatch.setattr(Path, "unlink", refuse)
 
 
-@pytest.mark.parametrize("start", ["before-import-", "export-", "test_"])
+@pytest.mark.parametrize("start", ["before-import-", "before-update-", "export-", "test_"])
 def test_spr_032_snapshot_cannot_be_deleted(
     delete: Any,
     bank: Bank,
