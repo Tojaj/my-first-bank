@@ -80,6 +80,11 @@ has_app_state() {
 
 wait_healthy "after the first start"
 
+# Error reports need the build. Only the start of the server writes this line.
+logs=$(run_compose logs 2>&1)
+[[ "$logs" =~ "My First Bank "[0-9.]+" ("[^\)]+") starts" ]] ||
+  fail "the log does not name the version"
+
 body=$(curl -fsS -H 'Host: localhost' "http://127.0.0.1:$MFB_PORT/healthz")
 [ "$body" = ok ] || fail "/healthz returned '$body', expected 'ok'"
 # The fresh database has no account, so this is the setup page. Czech needs the compiled catalog.

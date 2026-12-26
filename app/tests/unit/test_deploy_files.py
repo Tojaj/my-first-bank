@@ -47,6 +47,14 @@ def test_no_secret_is_baked_into_the_image():
     )
 
 
+def test_image_knows_the_commit_it_was_built_from():
+    stage = _dockerfile().split(" AS runtime")[1]
+    argument = stage.index('ARG MFB_COMMIT=""')
+    assert "ENV MFB_COMMIT=$MFB_COMMIT" in stage
+    # After everything that is copied or run, so that a new commit keeps the cached layers.
+    assert not re.search(r"^(RUN|COPY)\s", stage[argument:], flags=re.MULTILINE)
+
+
 def test_healthcheck_is_in_compose_and_uses_stdlib_not_curl():
     # Podman builds OCI images by default, which drop a Dockerfile HEALTHCHECK.
     assert not re.search(r"^HEALTHCHECK\s", _dockerfile(), flags=re.MULTILINE)

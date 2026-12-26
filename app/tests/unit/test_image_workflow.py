@@ -63,6 +63,12 @@ def test_build_pushes_by_digest_without_a_tag():
     assert re.search(r"^\s+sbom: true$", build, flags=re.MULTILINE)
 
 
+def test_the_build_gets_its_commit():
+    assert re.search(
+        r"^\s+build-args: MFB_COMMIT=\$\{\{ github\.sha \}\}$", _job("build"), re.MULTILINE
+    )
+
+
 def test_the_published_digest_is_smoke_tested():
     build = _job("build")
     assert "MFB_SMOKE_IMAGE: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}" in build

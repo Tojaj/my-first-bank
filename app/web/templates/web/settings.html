@@ -32,4 +32,5 @@
 {% if not bank_state.is_unverified %}<section class="sheet flush"><ul class="menu-list">
     <li><a href="{% url 'delete-bank' %}" class="danger">{% icon "delete" %}<span>{% translate "Delete the entire bank" %}</span></a></li>
 </ul></section>{% endif %}
+<p class="help">{% blocktranslate %}Version {{ version }}{% endblocktranslate %}</p>
 {% endblock %}

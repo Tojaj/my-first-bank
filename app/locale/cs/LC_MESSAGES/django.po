@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 19:24+0000\n"
+"POT-Creation-Date: 2026-12-26 11:32+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -1706,6 +1706,10 @@ msgstr "Změnit, kdy se připisuje úrok"
 msgid "Sign out"
 msgstr "Odhlásit se"
 
+#, python-format
+msgid "Version %(version)s"
+msgstr "Verze %(version)s"
+
 msgid "Create the first parent account"
 msgstr "Vytvoření prvního rodičovského účtu"
 
@@ -1947,6 +1951,9 @@ msgstr "Uložit obálku"
 
 msgid "The envelope was changed."
 msgstr "Obálka je změněná."
+
+msgid "local build"
+msgstr "místní sestavení"
 
 msgid "Interest is added"
 msgstr "Úrok se připisuje"

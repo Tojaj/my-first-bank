@@ -136,7 +136,11 @@ LOGGING = {
     "handlers": {"stderr": {"class": "logging.StreamHandler", "formatter": "log"}},
     "root": {"handlers": ["stderr"], "level": "WARNING"},
     # Without Django's own handlers, which would write everything twice with MFB_DEBUG=1.
-    "loggers": {"django": {"handlers": []}},
+    "loggers": {
+        "django": {"handlers": []},
+        # The one line that names the build at each start.
+        "mfb.version": {"level": "INFO"},
+    },
 }
 
 # Czech only (LOC-003). Without LocaleMiddleware the browser's language does not matter.

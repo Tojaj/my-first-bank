@@ -101,6 +101,8 @@ flowchart LR
   they need no script.
 - Warnings and errors go to the standard error output, so to the log of the container. `mfb/logs.py`
   writes tracebacks with the text of only those errors that cannot quote data of the bank (DAT-014).
+- `mfb/version.py` names the build: the version from `pyproject.toml` and the commit from `MFB_COMMIT`,
+  which the published image carries. `mfb/wsgi.py` logs it at each start; the settings page shows it.
 - `persistence/sessions.py` stores only a hash of each session key. `persistence/auth_backend.py` finds
   the parent of a session and checks no password, so Django's `authenticate()` always fails.
 - The tick (`mfb/tick.py`) is a daemon thread of the one server process. It shares the gateway,

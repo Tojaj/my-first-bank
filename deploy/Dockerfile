@@ -47,6 +47,11 @@ COPY --from=builder /srv/app /srv/app
 COPY deploy/entrypoint.sh /srv/entrypoint.sh
 WORKDIR /srv/app
 
+# Shown in the log and in the settings, next to the version. Empty in a local build. After the
+# copies, so that a new commit keeps the cached layers.
+ARG MFB_COMMIT=""
+ENV MFB_COMMIT=$MFB_COMMIT
+
 VOLUME /data
 EXPOSE 8000
 USER 10001
