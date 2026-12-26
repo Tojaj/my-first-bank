@@ -117,7 +117,8 @@ flowchart LR
 - `persistence/bank_data.py` reads and stores the whole bank as one `BankData`; it is the only code that
   deletes ledger rows. `persistence/snapshots.py` copies the database file with SQLite's online backup
   and later deletes only files with its own names, because `MFB_DB_PATH` may share its directory with
-  other files. Snapshots are ordered by modification time, which it keeps growing even if the clock is
+  other files. There are two kinds, from before an import and from before an update, and the last three
+  of each are kept. They are ordered by modification time, which it keeps growing even if the clock is
   set back.
 - Trust boundaries and controls are in [THREAT_MODEL.md](THREAT_MODEL.md).
 
@@ -147,8 +148,12 @@ settle due cycles oldest first, each in its own transaction with `cycleId` as id
 and retried next tick. A bank that is not ready or whose ledger is inconsistent is logged once,
 until its state changes. `MFB_TICK=0` switches the thread off, for tests.
 
-**Startup.** `deploy/entrypoint.sh` applies the Django migrations before the server starts. A failed
-migration stops the container with the error in its log and never deletes or recreates the database
+**Startup.** `deploy/entrypoint.sh` runs the command `prepare_database` before the server starts. It
+refuses a database with a migration that this version does not know, which an older image would
+otherwise use without a word. If migrations are pending, it first copies the database into
+`snapshots/`, named after the last applied migration, so that a container that fails and restarts for
+ever replaces its own copy instead of pushing out older ones. Then it applies the Django migrations.
+Any failure stops the container with the error in its log and never deletes or recreates the database
 (SPR-031). Then `mfb/wsgi.py` empties `mfb-work/` and runs `persistence/startup.py` once per process: it commits
 `isReady=false`, checks the ledger without changing it and, only if everything passed, settles due
 cycles and then sets `isReady=true` (DAT-012, DAT-013, DAT-017). If that settlement fails, the
