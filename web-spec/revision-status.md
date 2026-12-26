@@ -35,15 +35,12 @@ The bundle `schema/mfb-backup.schema.json` is authoritative; `schema/fragment-*.
 Meanings are fixed in `GLOSSARY.md`; these words still carry several senses in the spec text: transaction, account, deposit, bonuses (metric vs. matching drawdown), archive, backup, cycle/settlement/tick, schedule vs. plan, "2×" vs "1:1", "Savings" (initial name vs. default role).
 
 ## 5. Next step
-1. Handover done: spec imported into `my-first-bank` (without `schema/fragment-*.json` and `archive/`).
-1. Handover per `docs/development-strategy.md` §2: copy into `my-first-bank` (without `schema/fragment-*.json` and `archive/`).
-2. M0 there: app skeleton, CI, `Clock`, Dockerfile; then M1 ledger core.
-3. Further spec changes happen in `my-first-bank` (rule change = spec + schema/fixtures + validator + code + tests in one PR).
+1. Release `0.9.0`, install it on the Pi by `docs/runbook.md`, then release `1.0.0`.
+2. Further spec changes happen in `my-first-bank` (rule change = spec + schema/fixtures + validator + code + tests in one PR).
 
 ## 6. Not decided (left to implementation)
 
 - Visual design, HTMX components and exact UI copy (structure is normative).
-- GHCR namespace, tagging scheme and token.
 - Anything listed as outside MVP in §2 needs a separate decision and a spec change.
 
 ## 7. Working guardrail and handover criterion

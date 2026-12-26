@@ -32,7 +32,7 @@ def delete_copies(work_dir: Path, snapshot_dir: Path) -> None:
     if snapshot_dir.exists():
         delete_snapshots(snapshot_dir)
         sync_path(snapshot_dir)
-    # Both are beside the database. README.md tells the operator to use this name.
+    # Both are beside the database. docs/runbook.md tells the operator to use this name.
     _delete_replaced_database(snapshot_dir.with_name("before-undo"))
 
 
