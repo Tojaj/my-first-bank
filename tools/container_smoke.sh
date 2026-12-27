@@ -13,7 +13,7 @@ project=mfb-smoke
 cd "$(dirname "$0")/.."
 env_file=$(mktemp)
 copy=$(mktemp)
-printf 'MFB_SECRET_KEY=smoke-only-throwaway\nMFB_ALLOWED_HOSTS=localhost\n' >"$env_file"
+printf 'MFB_SECRET_KEY=smoke-only-throwaway\n' >"$env_file"
 # A volume of its own: "down -v" below must never delete the real bank.
 export MFB_ENV_FILE=$env_file MFB_VOLUME=mfb-smoke-data MFB_PORT=18000 MFB_BIND=127.0.0.1
 
@@ -89,7 +89,7 @@ logs=$(run_compose logs 2>&1)
 # An error in the log of a healthy server would mislead whoever reads it.
 [[ "$logs" != *"[ERROR]"* ]] || fail "the server logs an error at its start"
 
-body=$(curl -fsS -H 'Host: localhost' "http://127.0.0.1:$MFB_PORT/healthz")
+body=$(curl -fsS "http://127.0.0.1:$MFB_PORT/healthz")
 [ "$body" = ok ] || fail "/healthz returned '$body', expected 'ok'"
 # The fresh database has no account, so this is the setup page. Czech needs the compiled catalog.
 page=$(curl -fsS -H 'Host: localhost' -H 'Accept-Language: en' "http://127.0.0.1:$MFB_PORT/setup")

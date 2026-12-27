@@ -26,7 +26,12 @@ if not SECRET_KEY:
 # Asked for on the setup page if set (section 6 point 10).
 SETUP_CODE = os.environ.get("MFB_SETUP_CODE", "").strip()
 
-ALLOWED_HOSTS = [h.strip() for h in os.environ.get("MFB_ALLOWED_HOSTS", "").split(",") if h.strip()]
+# The names of the computer itself always work. That is safe: a website that points its own domain
+# at this server (DNS rebinding) still sends its own name.
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
+ALLOWED_HOSTS += [
+    h.strip() for h in os.environ.get("MFB_ALLOWED_HOSTS", "").split(",") if h.strip()
+]
 
 # `persistence` comes before django.contrib.auth, so that our management commands win over
 # Django's of the same name.

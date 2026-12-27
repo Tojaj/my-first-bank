@@ -19,7 +19,7 @@ services:
     volumes:
       - mfb-data:/data
     restart: always
-    # The Host header must be allowed by MFB_ALLOWED_HOSTS (see env.example).
+    # The app always allows the Host header localhost.
     healthcheck:
       # CMD-SHELL with one string: podman-compose 1.0.x mangles the list (CMD) form.
       test:
