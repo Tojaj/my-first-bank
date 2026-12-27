@@ -2,7 +2,7 @@
 {% load i18n parts %}
 {% block title %}{% translate "Sign in" %}{% endblock %}
 {% block heading %}{% translate "Sign in" %}{% endblock %}
-{% block header_buttons %}{% endblock %}
+{% block header %}{% include "web/parts/header.html" with without_button=True %}{% endblock %}
 {% block content %}
 {% if error %}{% warning %}{{ error }}{% endwarning %}{% endif %}
 {# No action: the form goes to the current address, which carries `next`. #}

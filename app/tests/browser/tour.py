@@ -25,6 +25,7 @@ from tests.integration.test_settlement import WEEK, Bank
 # No page of their own: text, a file, parts that HTMX puts into a page, and POST only.
 NOT_A_PAGE = {
     "/healthz",
+    "/header",
     "/export/file",
     "/rate-in-a-year",
     "/matching-example",

@@ -668,6 +668,20 @@ def lock(request: HttpRequest) -> HttpResponse:
     return redirect("home")
 
 
+@login_not_required
+@require_safe
+def header(request: HttpRequest) -> HttpResponse:
+    """The header alone, for a page left open, see parts/unlocked_header.html.
+
+    Open to all: a redirect to the sign-in page would throw away what is typed in the page.
+    """
+    name = "unlocked_header" if session.has_write_mode(request) else "header"
+    response = render(request, f"web/parts/{name}.html")
+    # The browser asks by itself, so this must not renew the session as every other request does.
+    del request.session
+    return response
+
+
 @allowed_in_child_view
 def unlock(request: HttpRequest) -> HttpResponse:
     form = UnlockForm(request.POST or None)

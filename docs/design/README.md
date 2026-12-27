@@ -25,6 +25,7 @@ Ratios are the lowest on that surface, rounded down. The minimum is 4.5.
 | Primary button | `#ffffff` | `#6a2c91` | 8.8 |
 | Primary, hover | `#ffffff` | `#5a237d` | 10.6 |
 | Primary, pressed | `#ffffff` | `#491a67` | 12.9 |
+| Header while unlocked | `#ffffff` | `#491a67` | 12.9 |
 | Secondary button | `#6a2c91` | `#ffffff` | 8.8 |
 | Secondary, hover | `#6a2c91` | `#f3ebf8` | 7.5 |
 | Secondary, pressed | `#6a2c91` | `#e6d6ef` | 6.3 |
@@ -89,7 +90,8 @@ The currency is 58 % of the number's size and lighter. Put a non-breaking space 
 
 | Part | Class | States and rules |
 | --- | --- | --- |
-| Header | `.top` | Locked shows "Odemknout", unlocked shows "Zamknout". In child view the change buttons are not rendered. |
+| Header | `.top` | Child view: the name of the app and "Odemknout". The change buttons are not rendered. |
+| Header while unlocked | `.top.unlocked` | A dark bar that stays on the screen, as wide as the window: an open padlock, "Odemčeno pro rodiče" (a link to the home page) and a white "Zamknout" with a closed padlock. The focus ring is white. Error pages keep the light header. |
 | Banner | `.banner`, `.warn`, `.error`, `.ok`, `.wait` | Information, warning, error, done, please wait. Each has its own icon, border and words. In the interest banner the credited amount is bold in `--interest-ink`, the rest of the sentence is lighter. |
 | Envelope card | `.card` | Rest, hover, pressed, focus, goal reached, no goal, long name. The whole card is one link. |
 | Progress bar | `progress` | A real `<progress>`. Its `aria-label` says name, balance, goal and percent. Cap the value at 100, but write the real percent. |
@@ -127,6 +129,7 @@ The currency is 58 % of the number's size and lighter. Put a non-breaking space 
 - **"Další".** A `popover` that slides over the bottom of the page, opened by `popovertarget`, without a script. A browser without popover support would show it always open, which still works.
 - **Explanation.** The info button opens a `popover`, which needs no script.
 - **Saving.** HTMX adds `.htmx-request`; the button then shows "Ukládám…".
+- **Header while unlocked.** `position: sticky`, with `scroll-margin-top` on what follows it, so that it covers neither the focus nor the target of a link. With large text on a phone it gets lower, and in a window under 18 em high it scrolls away. HTMX asks for the header again when write mode ends, so a page left open changes to the light one by itself.
 - **Icons.** One SVG sprite in the base template and `<use href="#i-…">`, always with `aria-hidden="true"`. They take the text colour.
 - **Motion.** 0.15 to 0.2 seconds on hover and press only. Off when the person asked for reduced motion.
 

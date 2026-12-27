@@ -1,6 +1,7 @@
 {% extends "web/base.html" %}
 {% load i18n parts %}
 {# Rendered without a request and without context processors; it must not need the database. #}
+{% block header %}{% include "web/parts/header.html" %}{% endblock %}
 {% block title %}{% translate "Server error" %}{% endblock %}
 {% block heading %}{% translate "Server error" %}{% endblock %}
 {% block main_class %} class="oops"{% endblock %}

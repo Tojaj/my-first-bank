@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 19:06+0000\n"
+"POT-Creation-Date: 2026-12-27 20:14+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -1101,12 +1101,6 @@ msgstr "Neověřená data"
 msgid "My First Bank"
 msgstr "Dětská Rodičovská Banka"
 
-msgid "Lock"
-msgstr "Zamknout"
-
-msgid "Unlock"
-msgstr "Odemknout"
-
 msgid "Back without saving"
 msgstr "Zpět bez uložení"
 
@@ -1595,6 +1589,12 @@ msgstr "Chybí <strong>%(amount)s</strong>"
 msgid "%(name)s: %(balance)s / %(goal)s, %(percent)s %%"
 msgstr "%(name)s: %(balance)s / %(goal)s, %(percent)s %%"
 
+msgid "Lock"
+msgstr "Zamknout"
+
+msgid "Unlock"
+msgstr "Odemknout"
+
 msgid "Filter and search"
 msgstr "Filtrovat a hledat"
 
@@ -1699,6 +1699,12 @@ msgstr ""
 
 msgid "OK"
 msgstr "OK"
+
+msgid "Unlocked for parents"
+msgstr "Odemčeno pro rodiče"
+
+msgid ", home page"
+msgstr ", úvodní stránka"
 
 #, python-format
 msgid "Signed in as %(name)s."

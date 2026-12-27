@@ -184,22 +184,49 @@ def test_nfr_1_1_htmx_request_without_a_redirect_is_unchanged(client: Client, si
 
 
 def header(response: Any) -> str:
-    [found] = re.findall(r'<header class="top">.*?</header>', response.content.decode(), re.S)
+    [found] = re.findall(r'<header class="top[ "].*?</header>', response.content.decode(), re.S)
     return found
+
+
+def is_unlocked(shown: str) -> bool:
+    """Whether it is the dark bar, which has always the text and the button too."""
+    dark = '<header class="top unlocked"' in shown
+    assert ("Unlocked for parents" in shown) == dark
+    assert not dark or 'action="/lock"' in shown
+    return dark
 
 
 @pytest.mark.django_db
 def test_section_7_header_locks_and_unlocks(client: Client, sign_in: SignIn):
     sign_in()
-    for url in ("/", "/settings", "/accounts/new", "/no-such-page"):
+    for url in ("/", "/settings", "/accounts/new"):
         shown = header(client.get(url))
-        assert '<a href="/">My First Bank</a>' in shown
-        assert 'action="/lock"' in shown
-        assert 'action="/unlock"' not in shown
+        assert is_unlocked(shown), url
+        assert "My First Bank" not in shown
     client.post("/lock")
-    shown = header(client.get("/settings"))
-    assert 'action="/unlock"' in shown
-    assert 'action="/lock"' not in shown
+    for url in ("/", "/settings", "/accounts/new"):
+        shown = header(client.get(url))
+        assert not is_unlocked(shown), url
+        assert '<a href="/">My First Bank</a>' in shown
+        assert 'action="/unlock"' in shown
+        assert 'action="/lock"' not in shown
+
+
+@pytest.mark.django_db
+def test_section_7_unlocked_header_says_where_its_link_leads(client: Client, sign_in: SignIn):
+    sign_in()
+    [link] = re.findall(r'<a href="/"[^>]*>.*?</a>', header(client.get("/settings")), re.S)
+    assert "Unlocked for parents" in link
+    assert '<span class="sr">, home page</span>' in link
+
+
+@pytest.mark.django_db
+def test_section_7_error_page_keeps_its_header(client: Client, sign_in: SignIn):
+    sign_in()
+    shown = header(client.get("/no-such-page"))
+    assert '<a href="/">My First Bank</a>' in shown
+    assert 'action="/lock"' in shown
+    assert not is_unlocked(shown)
 
 
 @pytest.mark.django_db
