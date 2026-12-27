@@ -95,9 +95,11 @@ def summaries(page: Page, bank: Bank) -> Iterator[str]:
     castle = f"/envelopes/{ids['envelope_id']}"
     bike = Envelope.objects.get(name="Kolo").id
     savings = f"/envelopes/{bank.savings}"
-    yield summary(
-        page, f"{child}/deposit", {"total": "1000", f"part_{ids['envelope_id']}": "600,50"}
-    )
+    show(page, f"{child}/deposit")
+    page.check("main [name=into][value=parts]")
+    yield "a deposit split by amounts"
+    part = f"part_{ids['envelope_id']}"
+    yield summary(page, f"{child}/deposit", {"total": "1000", "into": "parts", part: "600,50"})
     yield summary(page, f"{castle}/bonus", {"amount": "1000000", "note": LONG_NAME})
     yield summary(page, f"{savings}/withdrawal", {"amount": "1"})
     yield summary(page, f"{savings}/transfer", {"amount": "1", "target": bike})

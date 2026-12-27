@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 11:32+0000\n"
+"POT-Creation-Date: 2026-12-27 19:06+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -358,8 +358,17 @@ msgstr ""
 "Platnost formuláře vypršela. Nic se neuložilo. Zkontrolujte shrnutí a "
 "potvrďte ho znovu."
 
+msgid "Evenly into all"
+msgstr "Rovným dílem do všech"
+
+msgid "By amounts"
+msgstr "Podle částek"
+
 msgid "Whole deposit in Kč"
 msgstr "Celý vklad v Kč"
+
+msgid "Where to put the deposit"
+msgstr "Kam vklad uložit"
 
 msgid "Note (optional)"
 msgstr "Poznámka (nepovinná)"
@@ -402,6 +411,9 @@ msgstr "Automatický zbytek do výchozí obálky: %(amount)s"
 #, python-format
 msgid "Parent adds %(amount)s for every 1 Kč of the child"
 msgstr "Rodič přidá %(amount)s za každou 1 Kč dítěte"
+
+msgid "The envelopes of the child changed meanwhile."
+msgstr "Mezitím se změnily obálky dítěte."
 
 #, python-format
 msgid "Envelope %(name)s: before %(old)s, now %(new)s."
@@ -1571,6 +1583,9 @@ msgstr "Bonus od rodiče"
 
 msgid "The parent adds nothing to deposits now."
 msgstr "Rodič teď ke vkladům nic nepřidává."
+
+msgid "or split it"
+msgstr "nebo rozdělit"
 
 #, python-format
 msgid "Missing <strong>%(amount)s</strong>"

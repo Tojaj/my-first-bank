@@ -789,6 +789,7 @@ Normative are OPR-001 to OPR-029 below; workflow and open points are governed by
 3. The automatically allocated remainder is part of the same child's own deposit, not a new deposit, parent bonus or internal transfer. The total amount of own deposit is thereby not increased.
 4. The confirmation summary before saving shall show the total deposit amount, final allocation to individual envelopes and shall explicitly designate the amount of the automatically allocated remainder into "Savings". Automatic allocation must not be hidden from the parent.
 5. The whole deposit allocated in this way is made as one atomic operation under DAT-010 and is subject to check of confirmed impacts under DAT-011. Allocation validation is supplemented by OPR-002 to OPR-005; specific matching conditions are addressed separately.
+6. Instead of typing the amounts, the parent may select one envelope for the whole deposit or an even split among all active envelopes of the child including the default one. Both only fill in the manual allocations; all other rules apply to them unchanged. In an even split each envelope gets the same amount in whole crowns, or in whole halers if there is less than 1 Kč for each, and the rest is the remainder under point 1. If a change of the envelopes before the confirmation would change the amounts of an even split, a new summary is required (DAT-011).
 
 ### OPR-002 — Rejection of excessive deposit allocation
 

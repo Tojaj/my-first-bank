@@ -68,6 +68,9 @@ def test_section_6_4_deposit_after_unlocking(page: Page, filled_bank: Bank, cloc
     sign_in(page)
     page.goto(f"/children/{filled_bank.eva.profile_id}/deposit")
     page.fill("#id_total", "120")
+    # The parts are out of the way until they are needed (issue #229).
+    assert not page.is_visible(f"#id_part_{castle}")
+    page.check("[name=into][value=parts]")
     page.fill(f"#id_part_{castle}", "70")
     page.fill("#id_note", "Kapesné")
 
@@ -78,6 +81,7 @@ def test_section_6_4_deposit_after_unlocking(page: Page, filled_bank: Bank, cloc
     press(page, "main form button[type=submit]")
 
     assert page.input_value("#id_total") == "120"
+    assert page.is_checked("[name=into][value=parts]")
     assert page.input_value(f"#id_part_{castle}") == "70"
     assert page.input_value("#id_note") == "Kapesné"
     press(page, "main button[value=review]")

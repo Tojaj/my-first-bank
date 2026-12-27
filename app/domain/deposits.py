@@ -7,6 +7,8 @@ from domain.errors import AllocationExceedsTotal
 from domain.matching import MatchingOutcome, MatchingRule, assess_deposit
 from domain.money import require_non_negative_amount, require_positive_amount
 
+HALERS_PER_CROWN = 100
+
 
 @dataclass(frozen=True)
 class DepositPart:
@@ -35,6 +37,17 @@ class MatchedLine:
     line: DepositLine
     # None: the envelope never had a rule (OPR-017 point 1).
     outcome: MatchingOutcome | None
+
+
+def split_evenly(total_halers: int, envelope_ids: Sequence[str]) -> list[DepositPart]:
+    """The same part for each envelope, as if a parent had typed it (OPR-001 point 6).
+
+    In whole crowns, or in halers if there is less than one crown for each. `allocate_deposit`
+    then adds what is left to the default envelope.
+    """
+    unit = HALERS_PER_CROWN if total_halers >= HALERS_PER_CROWN * len(envelope_ids) else 1
+    share = total_halers // (unit * len(envelope_ids)) * unit
+    return [DepositPart(envelope_id, share) for envelope_id in envelope_ids]
 
 
 def allocate_deposit(
