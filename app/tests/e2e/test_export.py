@@ -109,7 +109,7 @@ def test_spr_003_export_and_download(parent: Client, tmp_path: Path):
         'attachment; filename="my-first-bank-2026-07-19-1800.zip"'
     )
     assert response["Cache-Control"] == "no-store"
-    assert "July 19, 2026, 6 p.m." in page.text
+    assert "19 July 2026, 18:00" in page.text
 
     file = tmp_path / "backup.zip"
     file.write_bytes(content)

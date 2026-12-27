@@ -72,8 +72,8 @@ def test_tim_009_form_starts_with_the_current_values(parent: Client, bank: Bank)
 def test_tim_009_summary_sunday_to_wednesday(parent: Client, bank: Bank):
     text, fields = reviewed(parent)
     assert "Sunday 18:00 Europe/Prague → Wednesday 18:00 Europe/Prague" in text
-    assert "Next interest until now July 26, 2026, 6 p.m. Europe/Prague" in text
-    assert "Next interest after the change July 22, 2026, 6 p.m. Europe/Prague" in text
+    assert "Next interest until now 26 July 2026, 18:00 Europe/Prague" in text
+    assert "Next interest after the change 22 July 2026, 18:00 Europe/Prague" in text
     assert "From the last interest to the next one: 3 days." in text
     assert SHORTER in text
     assert LONGER not in text
@@ -114,7 +114,7 @@ def test_tim_009_week_in_which_the_clocks_are_moved_is_a_week(
     # The session has ended meanwhile.
     sign_in()
     text, _ = reviewed(parent, day="7", zone="Europe/Berlin")
-    assert "Next interest after the change Oct. 25, 2026, 6 p.m. Europe/Berlin" in text
+    assert "Next interest after the change 25 October 2026, 18:00 Europe/Berlin" in text
     assert "From the last interest to the next one: 7 days." in text
     assert SHORTER not in text
     assert LONGER not in text
@@ -144,7 +144,7 @@ def test_tim_009_due_interest_is_settled_first(parent: Client, bank: Bank):
     page = main(confirmed(unlocked(parent), fields))
     assert CompletedCycle.objects.count() == before + 1
     # The proposed Wednesday has passed, so it is the next one now.
-    assert "July 29, 2026, 6 p.m." in words(page)
+    assert "29 July 2026, 18:00" in words(page)
     assert stored().schedule_day == 7
     confirmed(parent, inputs(page))
     assert stored().next_cycle_scheduled_for == WEDNESDAY + WEEK
@@ -157,9 +157,9 @@ def test_tim_009_instant_passed_before_the_confirmation(parent: Client, bank: Ba
     text = words(page)
     assert (
         "The next interest with this change will be at another time than shown: "
-        "July 29, 2026, 6 p.m. Europe/Prague." in text
+        "29 July 2026, 18:00 Europe/Prague." in text
     )
-    assert "Next interest after the change July 29, 2026, 6 p.m." in text
+    assert "Next interest after the change 29 July 2026, 18:00" in text
     assert stored().schedule_day == 7
     confirmed(parent, inputs(page))
     assert stored().next_cycle_scheduled_for == WEDNESDAY + WEEK
@@ -169,7 +169,7 @@ def test_tim_009_same_values_keep_the_plan(parent: Client, bank: Bank):
     before = (stored().next_cycle_scheduled_for, Operation.objects.count())
     text, fields = reviewed(parent, day="7")
     assert "The day, time and zone are the same as now. Nothing will change." in text
-    assert "Next interest July 26, 2026, 6 p.m. Europe/Prague" in text
+    assert "Next interest 26 July 2026, 18:00 Europe/Prague" in text
     assert FULL_WEEK not in text
     assert confirmed(parent, fields)["Location"] == "/settings"
     assert "Nothing changed." in main(parent.get("/settings"))
@@ -180,7 +180,7 @@ def test_tim_010_boundary_after_the_clock_was_set_back(parent: Client, bank: Ban
     bank.clock.set(SUNDAY - DAY)
     text, fields = reviewed(unlocked(parent))
     # Not July 15: the cycle of July 19 is already completed.
-    assert "Next interest after the change July 22, 2026, 6 p.m." in text
+    assert "Next interest after the change 22 July 2026, 18:00" in text
     confirmed(parent, fields)
     assert stored().next_cycle_scheduled_for == WEDNESDAY
 
@@ -190,13 +190,13 @@ def test_tim_008_other_zone(parent: Client, bank: Bank, settings: Any):
     assert selected(main(parent.get(URL)), "zone") == "Europe/Prague"
     items = sorted(Item.objects.values_list("item_id", "operation__posted_at_utc_ms"))
     cycles = sorted(CompletedCycle.objects.values_list("cycle_id", "scheduled_for"))
-    assert "July 19, 2026, 6 p.m." in words(main(parent.get(envelope_url("Hrad"))))
+    assert "19 July 2026, 18:00" in words(main(parent.get(envelope_url("Hrad"))))
 
     text, fields = reviewed(parent, day="7", zone="America/New_York")
     assert "Sunday 18:00 Europe/Prague → Sunday 18:00 America/New_York" in text
-    assert "Next interest until now July 26, 2026, 6 p.m. Europe/Prague" in text
+    assert "Next interest until now 26 July 2026, 18:00 Europe/Prague" in text
     # Six hours later, on the Sunday whose interest Prague's time has just added.
-    assert "July 19, 2026, 6 p.m. America/New_York" in text
+    assert "19 July 2026, 18:00 America/New_York" in text
     assert "From the last interest to the next one: 0 days." in text
     assert SHORTER in text
     confirmed(parent, fields)
@@ -204,7 +204,7 @@ def test_tim_008_other_zone(parent: Client, bank: Bank, settings: Any):
     assert stored().bank_zone_id == "America/New_York"
     assert sorted(Item.objects.values_list("item_id", "operation__posted_at_utc_ms")) == items
     assert sorted(CompletedCycle.objects.values_list("cycle_id", "scheduled_for")) == cycles
-    assert "July 19, 2026, noon" in words(main(parent.get(envelope_url("Hrad"))))
+    assert "19 July 2026, 12:00" in words(main(parent.get(envelope_url("Hrad"))))
 
 
 def test_opr_029_schedule_changed_by_the_other_parent(parent: Client, bank: Bank, sign_in: SignIn):

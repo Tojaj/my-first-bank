@@ -16,6 +16,8 @@ _MAX_WHOLE_DIGITS = 30
 
 # [0-9] and not \d, which also matches non-ASCII digits.
 _NUMBER = re.compile(r"(-?)([0-9]+)(?:[.,]([0-9]{1,2}))?")
+# `1,000` or `12,345.50`: every comma stands before exactly three digits.
+_WITH_THOUSANDS_COMMAS = re.compile(r"-?[1-9][0-9]{0,2}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?")
 
 
 def parse_hundredths(text: str) -> int:
@@ -31,6 +33,19 @@ def parse_hundredths(text: str) -> int:
         raise NumberTooLongError(digits=len(whole), maximum=_MAX_WHOLE_DIGITS)
     hundredths = int(whole + fraction.ljust(2, "0"))
     return -hundredths if sign else hundredths
+
+
+def parse_amount(text: str, *, thousands_commas: bool) -> int:
+    """Exact halers of a typed amount of money; the caller checks sign and range.
+
+    `thousands_commas`: whether the page writes `1,000` for one thousand. Then such commas are
+    ignored; any other comma stays a decimal one. Otherwise `1,000` is refused, so that it is
+    never taken for another amount than the one meant.
+    """
+    compact = "".join(text.split())
+    if thousands_commas and _WITH_THOUSANDS_COMMAS.fullmatch(compact):
+        compact = compact.replace(",", "")
+    return parse_hundredths(compact)
 
 
 def require_positive_amount(halers: int) -> int:

@@ -27,10 +27,10 @@ from tests.e2e.conftest import PASSWORD
 from tests.e2e.test_bank_pages import UNKNOWN_ID, main, words
 from tests.integration.test_settlement import SUNDAY, WEEK, Bank, balance
 from web.changes import (
+    AmountField,
     Changed,
     ChangeForm,
     ChangePage,
-    HundredthsField,
     NoteField,
     Review,
     change_form,
@@ -47,7 +47,7 @@ ENTRIES_KEPT = "Nothing was saved yet. Your entries are still in the form."
 class WithdrawalForm(ChangeForm):
     error_fields: ClassVar = {InsufficientFunds: "amount"}
 
-    amount = HundredthsField(label="Amount", check=require_positive_amount)
+    amount = AmountField(label="Amount", check=require_positive_amount)
     note = NoteField(label="Note", required=False)
     seen_balance = forms.IntegerField(required=False, widget=forms.HiddenInput)
 
@@ -243,7 +243,7 @@ def test_section_5_8_available_and_required(parent: Client, lego: str, settings:
         ("  ", "This field is empty."),
         ("0", "The amount must be from 0.01 Kč to 99,999,999.99 Kč."),
         ("-5", "The amount must be from 0.01 Kč"),
-        ("1,234", "This is not a number with at most two decimal places."),
+        ("1,00,000", "This is not a number with at most two decimal places."),
         ("sto", "This is not a number"),
         ("9" * 40, "The number is too long."),
     ],

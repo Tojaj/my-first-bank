@@ -35,6 +35,7 @@ from mfb import services
 from persistence.overview import EnvelopeOverview
 from web.changes import (
     SEEN,
+    AmountField,
     Changed,
     ChangeForm,
     ChangePage,
@@ -61,7 +62,7 @@ def _require_coefficient(hundredths: int) -> int:
     return hundredths
 
 
-class _BudgetField(HundredthsField):
+class _BudgetField(AmountField):
     """Says how to set no limit, because a parent may try 0 for it (OPR-014)."""
 
     def checked(self, text: str) -> int | None:
@@ -98,7 +99,7 @@ class NewRuleForm(ChangeForm):
             }
         ),
     )
-    minimum = HundredthsField(
+    minimum = AmountField(
         label=_("Smallest deposit in Kč (optional)"),
         required=False,
         check=require_non_negative_amount,

@@ -119,6 +119,26 @@ def test_fr_5_1_withdrawal(anna: Family):
     assert balance(anna.lego) == 0
 
 
+@pytest.mark.parametrize("kind", KINDS)
+def test_section_5_2_commas_between_thousands(anna: Family, kind: str, settings: Any):
+    url = anna.address(kind)
+    page = anna.summary(kind, amount="1,000")
+    assert "1,000 Kč" in facts(page)
+    # The value of the summary is read again, also after a return to the form.
+    fields = {name: html.unescape(value) for name, value in inputs(page).items()}
+    assert fields["amount"] == "1000"
+    assert "1,000 Kč" in facts(anna.submit(url, fields))
+    # What was typed comes back as it was typed.
+    mistake = {"target": ""} if kind == "transfer" else {"note": "x" * 1000}
+    page = anna.summary(kind, amount="1,000", **mistake)
+    assert inputs(page)["amount"] == "1,000"
+    settings.LANGUAGE_CODE = "cs"
+    page = anna.summary(kind, amount="1,000")
+    assert 'id="id_amount_error"' in page
+    assert inputs(page)["amount"] == "1,000"
+    assert balance(anna.lego) == 100_000
+
+
 @pytest.mark.parametrize("kind", ["withdrawal", "transfer", "correction"])
 def test_section_5_8_more_than_available(anna: Family, kind: str):
     anna.bank.bonus(anna.savings, 200_000)
@@ -273,7 +293,9 @@ def test_fr_3_2_five_thousand_instead_of_five_hundred(anna: Family):
 
     corrects = "Corrects: Own deposit +5,000 Kč, "
     text = words(main(anna.browser.get(url)))
-    assert re.search(re.escape(corrects) + r"[^:]* p\.m\. Available balance: 6,000 Kč\.", text)
+    assert re.search(
+        re.escape(corrects) + r"\d+ \w+ \d+, \d\d:\d\d\. Available balance: 6,000 Kč\.", text
+    )
     fields = {"direction": "take", "amount": "4500", "category": "ownDeposits", "note": "Překlep"}
     page = anna.submit(url, fields)
     assert corrects in words(page)

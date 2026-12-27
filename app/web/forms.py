@@ -27,6 +27,7 @@ from domain.money import require_positive_amount
 from domain.text import NAME_MAX_LENGTH, NOTE_MAX_LENGTH, clean_name
 from persistence.overview import EnvelopeRow
 from web.changes import (
+    AmountField,
     ChangeForm,
     HundredthsField,
     LocalTimeField,
@@ -202,7 +203,7 @@ class RenameChildForm(NewChildForm):
 
 class NewEnvelopeForm(ChangeForm):
     name = NameField(label=_("Name of the envelope"))
-    goal = HundredthsField(
+    goal = AmountField(
         label=_("Goal in Kč (optional)"), required=False, check=require_positive_amount
     )
     description = NoteField(

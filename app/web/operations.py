@@ -31,9 +31,9 @@ from domain.requests import FormKind
 from mfb import services
 from persistence.overview import EnvelopeOverview, EnvelopeRow, HistoryItem
 from web.changes import (
+    AmountField,
     ChangeForm,
     ChangePage,
-    HundredthsField,
     NoteField,
     Review,
     SelectField,
@@ -52,8 +52,8 @@ class _Direction(StrEnum):
     TAKE = "take"
 
 
-def _amount_field() -> HundredthsField:
-    return HundredthsField(label=_("Amount in Kč"), check=require_positive_amount)
+def _amount_field() -> AmountField:
+    return AmountField(label=_("Amount in Kč"), check=require_positive_amount)
 
 
 def _note_field() -> NoteField:
@@ -270,8 +270,7 @@ def correction(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         ),
     ]
     if corrected is not None:
-        # An English time may already end with one: "6 p.m.".
-        note.insert(0, _corrects(corrected).removesuffix(".") + ".")
+        note.insert(0, f"{_corrects(corrected)}.")
     page = ChangePage(
         kind=FormKind.CORRECTION,
         title=_title(

@@ -30,7 +30,7 @@ def items(page: str) -> list[str]:
 def test_section_7_1_history_of_an_envelope(parent: Client):
     shown = items(main(parent.get(envelope_url("Hrad"))))
     assert len(shown) == Item.objects.filter(envelope__name="Hrad").count()
-    assert "Own deposit July 12, 2026, 5:58 p.m. Envelope: Lego Kapesné" in shown[-1]
+    assert "Own deposit 12 July 2026, 17:58 Envelope: Lego Kapesné" in shown[-1]
     assert "+8 Kč" in shown[-1]
     assert "The parent added 5 Kč, which was all that was left to add." in shown[-1]
     assert shown[-2].startswith("Matching bonus ")
@@ -187,7 +187,7 @@ def test_opr_017_no_raw_values(parent: Client):
 
 def test_opr_008_corrected_item_and_other_envelope(parent: Client):
     corrections = items(main(parent.get(f"{envelope_url('Hrad')}?type=CORRECTION")))
-    assert "Corrects: Own deposit +8 Kč, July 12, 2026, 5:58 p.m." in corrections[1]
+    assert "Corrects: Own deposit +8 Kč, 12 July 2026, 17:58" in corrections[1]
     assert "Corrects" not in corrections[0]
     [transfer] = items(main(parent.get(f"{envelope_url('Kolo')}?type=TRANSFER")))
     assert "+7 Kč" in transfer
@@ -202,9 +202,9 @@ def test_fr_3_6_interest_shows_its_calculation(parent: Client, bank: Bank):
     bank.settle(SUNDAY + 2 * WEEK)
     url = f"/envelopes/{bank.savings}?type=INTEREST"
     shown = items(main(parent.get(url)))[0]
-    assert "Interest July 26, 2026, 6 p.m." in shown
+    assert "Interest 26 July 2026, 18:00" in shown
     assert shown.endswith("+10 Kč")
-    assert "1,000 Kč \u00d7 1 % per week" in shown
+    assert "1,000 Kč \u00d7 1% per week" in shown
     assert "planned" not in shown
     assert "reduced" not in shown
     CompletedCycleRow.objects.update(capped=True)
@@ -217,8 +217,8 @@ def test_tim_004_late_interest_shows_both_times(
 ):
     bank.settle(SUNDAY + 2 * WEEK + delay)
     newest = items(main(parent.get(f"/envelopes/{bank.savings}?type=INTEREST")))[0]
-    assert "July 26, 2026, 7 p.m." in newest
-    assert ("It was planned for July 26, 2026, 6 p.m." in newest) == shown
+    assert "26 July 2026, 19:00" in newest
+    assert ("It was planned for 26 July 2026, 18:00" in newest) == shown
 
 
 def test_section_7_1_chart_text(parent: Client, bank: Bank, settings: Any):

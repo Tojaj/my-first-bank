@@ -107,7 +107,7 @@ def test_us_1_7_new_rule(lego: Lego):
         "Envelope Lego "
         "For every 1 Kč of the child the parent adds 1 Kč "
         "Smallest deposit 50 Kč "
-        "Valid until June 30, 2027 inclusive "
+        "Valid until 30 June 2027 inclusive "
         "Parent adds at most 1,000 Kč"
     )
     assert rules(lego.id) == []
@@ -199,7 +199,7 @@ def test_opr_020_today_is_allowed_and_yesterday_is_not(lego: Lego):
     assert "The end must be in the future. Nothing was saved. Choose a later day." in page
     assert 'id="id_last_day_error"' in page
     page = lego.review("1", last_day="2026-07-21")
-    assert "Valid until July 21, 2026 inclusive" in facts(page)
+    assert "Valid until 21 July 2026 inclusive" in facts(page)
     lego.saved(lego.url, inputs(page))
 
 
@@ -246,7 +246,7 @@ def test_us_1_7_current_rule(lego: Lego):
     for value in (
         "Parent adds 0.50 Kč for every 1 Kč of the child",
         "Smallest deposit 20 Kč",
-        "Last day July 19, 2026",
+        "Last day 19 July 2026",
         "Parent adds at most 100 Kč",
         "Added so far 30 Kč",
         "Parent can still add 70 Kč",
@@ -263,7 +263,7 @@ def test_opr_018_edit_keeps_what_was_paid(lego: Lego):
         "Envelope Lego "
         "For every 1 Kč of the child the parent adds 1 Kč → 2 Kč "
         "Smallest deposit 10 Kč (no change) "
-        "Valid no end → until Oct. 31, 2026 inclusive "
+        "Valid no end → until 31 October 2026 inclusive "
         "Parent adds at most 500 Kč → 400 Kč "
         "Added so far 120 Kč "
         "Parent can still add 280 Kč"
@@ -341,10 +341,10 @@ def test_opr_018_date_kept_after_a_change_of_zone(lego: Lego):
     end = end_of_day(date(2027, 6, 30), PRAGUE)
     BankConfiguration.objects.update(bank_zone_id="America/New_York")
     page = lego.review_edit(coefficient="2")
-    assert "Valid until June 30, 2027 inclusive (no change)" in facts(page)
+    assert "Valid until 30 June 2027 inclusive (no change)" in facts(page)
     otherwise = (
         "The time zone of the bank has changed since the last day was chosen, "
-        "so it ends on June 30, 2027, 6 p.m."
+        "so it ends on 30 June 2027, 18:00"
     )
     assert otherwise in words(page)
     assert otherwise in words(main(lego.browser.get(lego.url)))
@@ -422,7 +422,7 @@ def test_opr_019_every_reason_has_a_text(lego: Lego):
             text,
             "Parent added 0.50 Kč for every 1 Kč of the child",
             "Smallest deposit 3 Kč",
-            "Last day July 19, 2026",
+            "Last day 19 July 2026",
             "Parent adds at most 9 Kč",
             "Added in total 5 Kč",
         ):

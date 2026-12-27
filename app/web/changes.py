@@ -67,7 +67,7 @@ from mfb import services
 from persistence.request_tokens import issue_token
 from web import session
 from web.decorators import settles_due_interest
-from web.templatetags.bank import money, plain_number, rate
+from web.templatetags.bank import money, parse_typed_amount, plain_number, rate
 
 SEEN = "seen_"
 
@@ -275,7 +275,7 @@ class NoteField(_CheckedField):
 
 
 class HundredthsField(_CheckedField):
-    """Money, a rate or a coefficient, typed with at most two decimal places.
+    """A rate or a coefficient, typed with at most two decimal places; for money `AmountField`.
 
     `check` returns the hundredths or raises a `DomainError`. An empty field gives None if it is
     not required, and is never 0 (section 5 point 2).
@@ -287,15 +287,25 @@ class HundredthsField(_CheckedField):
         super().__init__(**options)
         self.check = check
 
+    def parse(self, text: str) -> int:
+        return parse_hundredths(text)
+
     def is_empty(self, text: str) -> bool:
         return not text.strip()
 
     def checked(self, text: str) -> int | None:
-        return None if self.is_empty(text) else self.check(parse_hundredths(text))
+        return None if self.is_empty(text) else self.check(self.parse(text))
 
     def prepare_value(self, value: Any) -> Any:
         """Hundredths as a parent would type them; what was typed stays as it is."""
         return plain_number(value) if isinstance(value, int) else value
+
+
+class AmountField(HundredthsField):
+    """Money, which on an English page may have commas between thousands."""
+
+    def parse(self, text: str) -> int:
+        return parse_typed_amount(text)
 
 
 class LocalTimeField(_CheckedField):

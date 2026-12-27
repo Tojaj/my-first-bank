@@ -73,14 +73,14 @@ def test_fr_4_5_shared_rate_reaches_only_envelopes_without_their_own(parent: Cli
     assert "Interest in % per week" in page
     assert inputs(page)["rate"] == "1"
     assert (
-        "These envelopes have a rate of their own, which stays as it is: Eva: Kolo (0 % per week)."
+        "These envelopes have a rate of their own, which stays as it is: Eva: Kolo (0% per week)."
         in words(page)
     )
 
     summary = review(parent, SHARED, {"rate": " 2,00 "})
     text = words(summary)
-    assert "Interest for the whole bank 1 % per week → 2 % per week" in text
-    assert "First interest with the new rate July 26, 2026, 6 p.m." in text
+    assert "Interest for the whole bank 1% per week → 2% per week" in text
+    assert "First interest with the new rate 26 July 2026, 18:00" in text
     assert "will be at the full weekly amount even for a shorter period." in text
     assert (
         "With the current rate 1,000 Kč becomes 1,677.68 Kč in one year. You add 677.68 Kč. "
@@ -95,8 +95,8 @@ def test_fr_4_5_shared_rate_reaches_only_envelopes_without_their_own(parent: Cli
     assert "The rate was saved." in text
     assert shared_rate() == 200
     child = words(main(parent.get(child_url("Eva"))))
-    assert "Interest: 2 % per week (same as the whole bank)" in child
-    assert "Interest: 0 % per week (only this envelope)" in child
+    assert "Interest: 2% per week (same as the whole bank)" in child
+    assert "Interest: 0% per week (only this envelope)" in child
 
     savings = balance(bank.savings)
     bike = Envelope.objects.get(name="Kolo").id
@@ -128,7 +128,7 @@ def test_fr_4_3_envelope_gets_its_own_rate_and_loses_it(parent: Client):
     page = main(parent.get(envelope_url("Hrad")))
     assert f'href="{url}"' in page
     page = main(parent.get(url))
-    assert "Same as the whole bank (1 % per week)" in words(page)
+    assert "Same as the whole bank (1% per week)" in words(page)
     assert "Only this envelope" in page
     assert 'value="shared"' in page.split(" checked")[0].rsplit("<input", 1)[1]
     # The browser must accept an empty rate beside the first choice.
@@ -138,14 +138,14 @@ def test_fr_4_3_envelope_gets_its_own_rate_and_loses_it(parent: Client):
     text = words(summary)
     assert "Envelope Hrad" in text
     assert (
-        "Interest 1 % per week (same as the whole bank) → 2 % per week (only this envelope)" in text
+        "Interest 1% per week (same as the whole bank) → 2% per week (only this envelope)" in text
     )
-    assert "First interest with the new rate July 26, 2026, 6 p.m." in text
+    assert "First interest with the new rate 26 July 2026, 18:00" in text
     assert "will be at the full weekly amount even for a shorter period." in text
     assert confirm(parent, url, summary)["Location"] == envelope_url("Hrad")
     text = words(main(parent.get(envelope_url("Hrad"))))
     assert "The rate was saved." in text
-    assert "Interest: 2 % per week Only this envelope" in text
+    assert "Interest: 2% per week Only this envelope" in text
     assert own_rate() == 200
 
     page = main(parent.get(url))
@@ -154,7 +154,7 @@ def test_fr_4_3_envelope_gets_its_own_rate_and_loses_it(parent: Client):
     # What is left in the field has no meaning beside the first choice.
     summary = review(parent, url, SAME | {"rate": "abc"})
     assert (
-        "Interest 2 % per week (only this envelope) → 1 % per week (same as the whole bank)"
+        "Interest 2% per week (only this envelope) → 1% per week (same as the whole bank)"
         in words(summary)
     )
     confirm(parent, url, summary)
@@ -163,20 +163,20 @@ def test_fr_4_3_envelope_gets_its_own_rate_and_loses_it(parent: Client):
 
 def test_tim_022_own_zero_is_not_inherited(parent: Client):
     url = own_url()
-    assert "An own rate of 0 % per week means no interest" in words(main(parent.get(url)))
+    assert "An own rate of 0% per week means no interest" in words(main(parent.get(url)))
     summary = review(parent, url, own("0"))
     text = words(summary)
-    assert "→ 0 % per week (only this envelope)" in text
+    assert "→ 0% per week (only this envelope)" in text
     assert "With this rate 1,000 Kč becomes 1,000 Kč in one year. You add 0 Kč." in text
     assert confirm(parent, url, summary).status_code == 302
     text = words(main(parent.get(envelope_url("Hrad"))))
-    assert "Interest: 0 % per week Only this envelope" in text
+    assert "Interest: 0% per week Only this envelope" in text
     assert own_rate() == 0
     change(parent, SHARED, {"rate": "3"})
     assert own_rate() == 0
     page = main(parent.get(url))
     assert 'name="rate" value="0"' in page
-    assert "Interest: 3 % per week Same as the whole bank" in change(parent, url, SAME)
+    assert "Interest: 3% per week Same as the whole bank" in change(parent, url, SAME)
     assert own_rate() is None
 
 
@@ -254,9 +254,9 @@ def test_tim_022_increase_between_rates_that_apply(
 @pytest.mark.parametrize(
     ("period", "highest", "over", "shown"),
     [
-        ("week", "100", "100,01", "100 %"),
-        ("month", "400", "400,01", "400 %"),
-        ("year", "5 200", "5200,01", "5,200 %"),
+        ("week", "100", "100,01", "100%"),
+        ("month", "400", "400,01", "400%"),
+        ("year", "5 200", "5200,01", "5,200%"),
     ],
 )
 def test_tim_022_limits_for_each_period(
@@ -268,7 +268,7 @@ def test_tim_022_limits_for_each_period(
         assert f"Interest in % per {period}" in page
         assert f'hx-get="/rate-in-a-year?period={period}"' in page
         page = main(post(parent, url, typed | {"rate": over}, "review"))
-        assert f"The rate must be from 0 % to {shown}. Nothing was saved." in words(page)
+        assert f"The rate must be from 0% to {shown}. Nothing was saved." in words(page)
         assert 'id="id_rate_error"' in page
         assert f"→ {shown} per {period}" in words(review(parent, url, typed | {"rate": highest}))
 
@@ -278,7 +278,7 @@ def test_tim_022_limits_for_each_period(
     [
         ("1,234", "This is not a number with at most two decimal places."),
         ("", "This field is empty."),
-        ("-1", "The rate must be from 0 % to 100 %."),
+        ("-1", "The rate must be from 0% to 100%."),
     ],
 )
 def test_section_5_2_imprecise_rate_is_refused(parent: Client, typed: str, reason: str):
@@ -327,9 +327,9 @@ def test_opr_029_rate_changed_by_the_other_parent(parent: Client):
     BankConfiguration.objects.update(global_rate_units=300)
     page = main(confirm(parent, SHARED, summary))
     text = words(page)
-    assert "The rate of the whole bank was changed meanwhile. It is now: 3 % per week." in text
+    assert "The rate of the whole bank was changed meanwhile. It is now: 3% per week." in text
     assert "Nothing was saved. Check it and confirm again." in text
-    assert "Interest for the whole bank 3 % per week → 2 % per week" in text
+    assert "Interest for the whole bank 3% per week → 2% per week" in text
     assert shared_rate() == 300
     assert confirm(parent, SHARED, page).status_code == 302
     assert shared_rate() == 200
@@ -338,10 +338,8 @@ def test_opr_029_rate_changed_by_the_other_parent(parent: Client):
     page = review(parent, url, own("5"))
     set_own_rate("Hrad", 400)
     page = main(confirm(parent, url, page))
-    assert "The rate of this envelope was changed meanwhile. It is now: 4 % per week." in words(
-        page
-    )
-    assert "4 % per week (only this envelope) → 5 % per week" in words(page)
+    assert "The rate of this envelope was changed meanwhile. It is now: 4% per week." in words(page)
+    assert "4% per week (only this envelope) → 5% per week" in words(page)
     set_own_rate("Hrad", None)
     page = main(confirm(parent, url, page))
     assert "This envelope was changed meanwhile to the same rate as the whole bank." in page
@@ -355,10 +353,10 @@ def test_opr_029_shared_rate_changed_meanwhile(parent: Client):
     summary = review(parent, url, own("2"))
     BankConfiguration.objects.update(global_rate_units=300)
     page = main(confirm(parent, url, summary))
-    assert "The rate of the whole bank was changed meanwhile. It is now: 3 % per week." in words(
+    assert "The rate of the whole bank was changed meanwhile. It is now: 3% per week." in words(
         page
     )
-    assert "3 % per week (same as the whole bank) → 2 % per week" in words(page)
+    assert "3% per week (same as the whole bank) → 2% per week" in words(page)
     assert own_rate() is None
     assert confirm(parent, url, page).status_code == 302
 
@@ -381,8 +379,8 @@ def test_tim_002_due_interest_uses_the_old_rate(parent: Client, bank: Bank):
     for url, summary in summaries.items():
         page = main(confirm(parent, url, summary))
         text = words(page)
-        assert "The next interest is now planned for Aug. 2, 2026, 6 p.m." in text
-        assert "First interest with the new rate Aug. 2, 2026, 6 p.m." in text
+        assert "The next interest is now planned for 2 August 2026, 18:00" in text
+        assert "First interest with the new rate 2 August 2026, 18:00" in text
         assert (shared_rate(), own_rate()) == (100, None)
         assert Operation.objects.count() == count + 1
         # 1 % of 910.94 Kč, with what the last interest left below 1 haléř.
