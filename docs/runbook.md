@@ -120,6 +120,26 @@ A unit of your own works too, see
 
 ## Update
 
+### With one command
+
+Run the command of the installation again, also if you installed by hand:
+
+```bash
+curl -fsSL https://github.com/Tojaj/my-first-bank/releases/latest/download/install.sh | sh
+```
+
+It finds the installed version in `.env` and asks before it updates. Then it copies the database to
+`~/mfb/before-update.sqlite3`, keeps the old files as `compose.yaml.old` and `.env.old`, and starts
+the new version. In `.env` it changes only `MFB_IMAGE` and adds variables that are new. It stops
+before any change if you edited `compose.yaml`. After an error you can run it again.
+`| sh -s -- --update` updates without asking.
+
+The copy is on the same disk and is replaced by the next update, so
+[copy the database to another machine](#back-up) first. Deleting the bank in the app does not
+delete this copy.
+
+### By hand
+
 1. Read the text of the new [release](https://github.com/Tojaj/my-first-bank/releases). It says
    whether the database changes. A new first number (`X.0.0`) means that you must do something by
    hand: the text says what.
@@ -223,8 +243,13 @@ podman compose exec -T web /srv/backup.sh > mfb.sqlite3.new && mv mfb.sqlite3.ne
 ```
 
 The command checks the copy. Because of the temporary name, a failed run keeps the previous file.
-If the app does not run, use `run --rm -T --entrypoint /srv/backup.sh web` in place of
-`exec -T web /srv/backup.sh`.
+If the app does not run, use this in place of the third line. (`podman compose run` can print a line
+of its own into the copy.)
+
+```bash
+podman run --rm --network none -v mfb-data:/data --entrypoint /srv/backup.sh \
+  "$(sed -n 's/^MFB_IMAGE=//p' .env)" > mfb.sqlite3.new && mv mfb.sqlite3.new mfb.sqlite3
+```
 
 **Copy it to another machine regularly.** Save this script on the other machine, which signs in to
 the server with an SSH key, and run it from its timer (for example `cron`). `pi@server.example` is

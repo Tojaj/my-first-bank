@@ -49,8 +49,8 @@ On Linux with Podman or Docker, and compose:
 curl -fsSL https://github.com/Tojaj/my-first-bank/releases/latest/download/install.sh | sh
 ```
 
-[The runbook](docs/runbook.md) says what this does, and how to install by hand, update, go back,
-back up, restore and fix what is wrong.
+The same command updates it later. [The runbook](docs/runbook.md) says what this does, and how to
+install by hand, update, go back, back up, restore and fix what is wrong.
 
 To run an image that you build from a clone, set `MFB_IMAGE=mfb:local` in `deploy/.env` (a copy of
 [`deploy/env.example`](deploy/env.example)) and run this in `deploy/`:
