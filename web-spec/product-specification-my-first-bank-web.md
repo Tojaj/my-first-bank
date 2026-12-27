@@ -1480,7 +1480,7 @@ Standard passage through the first setup: the parent creates the first parent ac
 Input normalization and error-message structure (normative, authoritative for UI validation; domain limits remain in DAT-015, TIM-022, OPR-012 and OPR-020):
 
 1. Texts (profile/envelope name, label, note): first trim leading and trailing whitespace including NBSP; length is measured only after trim. Internal spaces are preserved. Control characters U+0000–U+001F are forbidden anywhere in the input including line breaks; inputs are single-line.
-2. Numeric inputs (rate, money amounts and goals, coefficient): trim → removal of all internal whitespace including NBSP (spaces are tolerated as a thousands separator) → replacement of the comma with a dot, at most one decimal separator → strict form with at most 2 decimal places → exact conversion (rate to units, money to halers, coefficient to hundredths) → range check. A minus sign is not removed: for inputs that must be non-negative, a negative value is invalid (OPR-005). An empty input is invalid and is never replaced by a preset or zero.
+2. Numeric inputs (rate, money amounts and goals, coefficient): trim → removal of all internal whitespace including NBSP (spaces are tolerated as a thousands separator) → for money amounts and goals on an English page, removal of commas that separate thousands → replacement of the comma with a dot, at most one decimal separator → strict form with at most 2 decimal places → exact conversion (rate to units, money to halers, coefficient to hundredths) → range check. A minus sign is not removed: for inputs that must be non-negative, a negative value is invalid (OPR-005). An empty input is invalid and is never replaced by a preset or zero. Commas separate thousands only if the whole number has the form of one to three digits not starting with zero, then one or more groups of a comma and exactly three digits, then optionally a dot and one or two decimal places. In any other input a comma is the decimal separator, so `1,50` is 1.50 in both languages. On a Czech page, and in a rate or coefficient in either language, `1,000` is invalid. The page's language here is the UI language (LOC-003) of the request that submits the form.
 3. Time `HH:mm`: after trim, strict form two digits, colon, two digits, range `00:00`–`23:59`; internal spaces and seconds are invalid. The meaning of a non-existent or ambiguous time is determined by TIM-005 to TIM-006, not by format validation.
 4. Expiry date: after trim, strict `YYYY-MM-DD`, a calendrically existing date, range 2000-01-01–2100-12-31; when saved, additionally a strictly future end according to OPR-020. Zone: form IANA `Area/Location` existing in the system database (TIM-001).
 5. Parent account password: at least 10 characters measured by Unicode code points of the submitted password; the password is not changed by trimming or normalization and must match in both entries when creating/changing. Control characters U+0000–U+001F are forbidden. A common password is rejected by the validator according to section 6. This item does not concern domain data or the portable format (SPR-011).
@@ -1507,6 +1507,7 @@ Approved examples for section 5:
 - **A long note is not saved shortened:** A note with 201 characters is rejected in full; the application must not silently shorten it to 200 or split it.
 - **Matching expiry date outside the range is rejected:** Matching expiring on 1999-12-31 or on 2101-01-01 will not be saved, even if it would be strictly future when saved. The calendar range and rule OPR-020 decide.
 - **Comma, dot and spaces mean the same:** Input of the rate `1,25`, `1.25` and also ` 1,25 ` is normalized to 125 units; input of the amount `1 000,50` to 100 050 halers. The summary before confirmation will show the normalized value; only the confirmed value goes to domain validation.
+- **A comma between thousands on an English page:** The amounts `1,000`, `1,234.50` and `12,345,678` are normalized to 100 000, 123 450 and 1 234 567 800 halers. The amounts `1,00,000`, `1000,000`, `0,500` and `,000` are rejected, and `1.000` is rejected in both languages. On a Czech page `1,000` is rejected; it is saved neither as 1 Kč nor as 1 000 Kč.
 - **An imprecise rate is not rounded:** Input `1,234 %` is rejected with a reason and a link to the rate field; it is not saved as 1.23 % or as 1.24 %.
 - **Password is confirmed twice identically:** When creating an account, entering the same password twice passes; differing confirmations are rejected and neither the account nor its password is saved.
 
@@ -1520,7 +1521,7 @@ This section is normative for parent accounts, sign-in, session lifetime, write 
 2. The password is stored exclusively as an Argon2id hash with a random salt according to NFR2.3 (Django Argon2 hasher); no plaintext or other reversible form is stored. The server `SECRET_KEY` and data for deriving sessions are not part of the bank backup or operational domain state.
 3. A signed-in session uses a server-side Django session (DB-backed) with a cookie `HttpOnly` and `SameSite=Lax`; the `Secure` attribute is set exactly when the application is operated via HTTPS (in the MVP on LAN/VPN typically HTTP according to NFR1.2, therefore `Secure` is not required). The cookie is rotated on sign-in. A session expires after 30 days of inactivity (sliding: each request renews it) and in any case 90 days after sign-in (absolute maximum, not renewed); explicit sign-out terminates the session immediately. The session itself does not authorize writing after expiry of write mode according to point 4.
 4. Write mode (`write mode`) is a time-limited part of a session: successful password verification (sign-in or re-verification) sets the moment `passwordAuthenticatedAt` in the session; a successfully saved parent write sets the moment `lastParentWriteAt`. Parent writes are permissible only within 15 minutes of the later of these two moments and at most 60 minutes after `passwordAuthenticatedAt`. Reading, browsing and refused or unfinished forms do not extend the period. After this period expires or the session is manually locked, it transitions to child view according to point 5, without the sign-in ceasing. File export, replacement by import and deletion of the entire bank require fresh password verification at most 5 minutes ago regardless of the normal write-mode period. Automatic posting by tick requires no verification.
-5. Child view is available only in a valid signed-in session after locking write mode; an anonymous browser sees only the sign-in page and, while no parent account exists, the setup page (point 10). Child view allows, without further verification, only reading: overviews, history, archives for reading and simulators, for all profiles and envelopes including archived ones, without selection or filtering of a child (child sign-in does not exist). Closing the summary banner (section 7 point 3) is allowed too. Any parent write according to FR1.3 requires write mode; an attempt to write from child view offers password re-verification and only a confirmed current summary may perform the write according to DAT-011/OPR-029. Automatic posting and tick do not need a session; time and consistency blockages apply to them the same.
+5. Child view is available only in a valid signed-in session after locking write mode; an anonymous browser sees only the sign-in page and, while no parent account exists, the setup page (point 10). Child view allows, without further verification, only reading: overviews, history, archives for reading and simulators, for all profiles and envelopes including archived ones, without selection or filtering of a child (child sign-in does not exist). Closing the summary banner (section 7 point 3) and choosing the language (LOC-003) are allowed too. Any parent write according to FR1.3 requires write mode; an attempt to write from child view offers password re-verification and only a confirmed current summary may perform the write according to DAT-011/OPR-029. Automatic posting and tick do not need a session; time and consistency blockages apply to them the same.
 6. Sign-in protection is a persistent counter of failed attempts per account (normalized sign-in name) stored in a local operational table of the server database outside the portable bank and outside the ledger (like DAT-017 point 5). After five consecutive failed attempts, further sign-in to this account is refused for 15 minutes; repeated locking after another block of five failures lasts 60 minutes. Successful sign-in resets the counter to zero. During locking, the password is not checked. The counter survives a server restart and is reset only by successful sign-in or operator reset of the account according to point 8. Protection does not bypass other blockages and must not be used as a reason for automatic deletion of history.
 7. The limitation of the protection is acknowledged: it prevents guessing the password via the web interface, not an attack on the LAN/VPN, theft of an active session or a copy of the database including hashes outside the server. Especially in HTTP mode on LAN/VPN, trust in the network is part of the model (part I, NFR1.2); moving to HTTPS is a condition for expanding exposure or introducing passkeys. Backup outside the server is unencrypted according to SPR-007.
 8. A forgotten password has no recovery in the application: no backdoor, no reset by email or cloud, no derivation of the password from the backup. The only recovery is operator recovery: a person with access to the server (Pi/container) sets a new account password via local Django CLI using the procedure documented in the operating manual; this does not change domain data. Without operator access to the server, the bank remains unavailable for sign-in and the application does not offer deletion of the bank or a new account as a way around a forgotten password in the same installation. Password recovery by the operator must not be confused with backup import.
@@ -1561,7 +1562,7 @@ This section is normative for the minimal structure of screens, the content of b
 6. The 100 ms promise from NFR3.2 applies only to one weekly interest calculation and one simulator step. The startup check, export and import run outside processing of a specific request with the indicator "Checking data" (cs: "Kontroluji data") according to DAT-012; during the check the server does not write and requests do not receive verified data. With large history, opening may show progress for seconds; this is not a breach of the promise.
 7. Accessibility minimum without an audit: respect browser font enlargement, sufficient text contrast, touch targets of at least 48 CSS px, text labels for a screen reader for balances, metrics and progress bars, no information by color alone. Without special modes and without a certified audit in the MVP.
 8. Empty and error states: an activated bank with zero children is a valid state and shows a prompt to create the first child, not an error. An envelope without a goal shows the balance without a progress bar, not an error. Empty history shows a state without movements, not zero as a datum. An error message has the structure according to section 5 point 7 (reason + what remains + link to the action); nothing is silently saved or trimmed.
-9. Mandatory content of confirmation summaries (DAT-011, OPR-029; exact texts are not standardized): a deposit with splitting shows the total amount, final allocations per envelope after merging (OPR-004), the amount of the automatic remainder to the default envelope with explicit designation (OPR-001), old → new balance of each affected envelope (MVP) and matching impact after allocations (OPR-010, OPR-017) with status `applied / capped / reason for non-crediting` (these three are internal status values; the UI shows them as Czech catalog strings per LOC-004/LOC-005, never as raw tokens) (MVP, only text from the stored matching reason, without a new calculation). The withdrawal summary shows the envelope's old → new balance (MVP). A rate/schedule change shows old day/time/zone/rate → new, the first next scheduled date, a warning outside 0.1–5 % and, for an increase, ≤7 days before the date (TIM-022/8, FR4.4), a notice that the full rate applies even for a shorter period and a possible long pause (TIM-009, TIM-010 point 2). Changing any confirmed datum requires a new summary and a new confirmation with a new ID; waiting does not hold a database transaction.
+9. Mandatory content of confirmation summaries (DAT-011, OPR-029; exact texts are not standardized): a deposit with splitting shows the total amount, final allocations per envelope after merging (OPR-004), the amount of the automatic remainder to the default envelope with explicit designation (OPR-001), old → new balance of each affected envelope (MVP) and matching impact after allocations (OPR-010, OPR-017) with status `applied / capped / reason for non-crediting` (these three are internal status values; the UI shows them as texts in its language per LOC-004/LOC-005, never as raw tokens) (MVP, only text from the stored matching reason, without a new calculation). The withdrawal summary shows the envelope's old → new balance (MVP). A rate/schedule change shows old day/time/zone/rate → new, the first next scheduled date, a warning outside 0.1–5 % and, for an increase, ≤7 days before the date (TIM-022/8, FR4.4), a notice that the full rate applies even for a shorter period and a possible long pause (TIM-009, TIM-010 point 2). Changing any confirmed datum requires a new summary and a new confirmation with a new ID; waiting does not hold a database transaction.
 10. (Moved to `future-extensions.md`; the number is not reused.)
 11. (Moved to `future-extensions.md`; the number is not reused.)
 
@@ -1594,19 +1595,34 @@ This consolidated web specification replaces the original two-document Android s
 1. **LOC-001 (Specification language):** The normative language of this
    specification is English (en_US). It is the single normative source of
    the rules in this document; no parallel Czech specification is kept.
-   At Czech text and UI wording quoted here, the English wording is the
-   source string and the Czech wording beside it is its official Czech
-   translation. See ADR 0001.
+   Where UI wording is quoted here, the English wording is the source
+   string, which the English UI shows, and the Czech wording beside it is
+   its official Czech translation. See ADR 0001.
 2. **LOC-002 (Product name):** The product's name in English is
    **My First Bank**; its official Czech name is *Dětská Rodičovská Banka*.
-   English texts use the English name; Czech UI strings use the Czech name.
+   English texts and the English UI use the English name; the Czech UI
+   uses the Czech name.
    The former `drb` project identifiers are renamed to `mfb` (repository,
    schema file and `$id`, the `mfb-backup` format value; the former diagnostic format no longer exists);
    the backup format structure and `formatVersion` did not change.
-3. **LOC-003 (UI language):** The user interface is Czech. The default —
-   and in MVP the only — UI language is Czech (`cs`); there is no language
-   switcher and no language-prefixed URLs in MVP. The stored bank zone
-   (TIM-001) and all other domain defaults are independent of this choice.
+3. **LOC-003 (UI language):** The UI languages are Czech (`cs`) and
+   English (`en`). The language belongs to the device (its browser), not
+   to the bank or to a parent account:
+   - On a device where nobody has chosen, the UI follows the browser's
+     `Accept-Language`. If that asks for neither language, the UI is in
+     English.
+   - A choice made by hand wins over the browser. It is remembered on that
+     device, also after signing out, and changes no other device.
+   - Choosing the language is not a write to the bank. It is allowed
+     without signing in and in child view, and it neither needs nor extends
+     write mode (section 6 point 4).
+   - The language affects only how the UI displays and reads values (LOC-006,
+     section 5 point 2) and the initial name of a new child's first
+     envelope (OPR-022). Changing it changes no stored value, no zone
+     (TIM-001) and no other domain default or rule. It is not in a backup.
+   - URLs do not contain the language.
+
+   See ADR 0007.
 4. **LOC-004 (Source strings):** Every user-visible string is written in
    code as an English source string (msgid) through Django gettext
    (`gettext`/`gettext_lazy`, including templates). No user-visible text
@@ -1619,11 +1635,21 @@ This consolidated web specification replaces the original two-document Android s
    Czech translation falls back to the English source string during
    development only; releasing with an untranslated string is a defect
    and is blocked by an automated check (the complete-catalog gate).
-6. **LOC-006 (Display formatting):** Czech UI text formats numbers, money
-   and dates through the `cs_CZ` locale (decimal comma, space as the
-   thousands separator, currency designator `Kč`). This rule governs
-   display only; tolerant number input in §5 point 2 (comma or dot
-   decimal separator, spaces removed) is unchanged.
+   English is the source text (LOC-004) and has no catalog.
+6. **LOC-006 (Display formatting):** Numbers, money and dates are formatted
+   by the UI language. The currency is the Czech crown, designated `Kč`
+   after the amount, in both languages.
+   - The Czech UI uses the `cs_CZ` locale (decimal comma, space as the
+     thousands separator).
+   - The English UI uses a decimal point, a comma as the thousands
+     separator, no space before the percent sign, the day before the month
+     and a 24-hour clock: `1,234.50 Kč`, `1.25%`,
+     `27 December 2026, 21:26`.
+
+   This rule governs display only; number input is set by section 5
+   point 2. Amounts and rates in the texts and examples of this
+   specification are written in the Czech format unless stated otherwise;
+   that does not prescribe the format of the English UI.
 7. **LOC-007 (Terminology):** Canonical domain and UI terms in English
    with their official Czech equivalents are defined in the repository
    root `GLOSSARY.md`. A Czech translation in a catalog or quoted in this
