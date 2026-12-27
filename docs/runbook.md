@@ -76,7 +76,7 @@ Then continue with step 6 below.
 
 3. Fill in `.env` with an editor:
    - `MFB_IMAGE`: copy the whole line from the text of the release.
-   - `MFB_SECRET_KEY` and `MFB_SETUP_CODE`: two long random values; the file has the commands that
+   - `MFB_SECRET_KEY` and `MFB_SETUP_CODE`: two random values; the file has the commands that
      make them.
    - `MFB_BIND`: `0.0.0.0`, so that phones in your home network reach the app. With `127.0.0.1`
      only the server itself does.

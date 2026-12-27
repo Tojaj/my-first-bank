@@ -1,3 +1,4 @@
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -67,18 +68,38 @@ class UnlockForm(forms.Form):
     password = _password("current-password", label=_("Password"), autofocus=True)
 
 
+def _plain_code(code: str) -> str:
+    """Without what a phone or its user changes: capitals, spaces and dashes.
+
+    A code of nothing else stays as it is, or every such code would equal it.
+    """
+    return re.sub(r"[\s\-\u2010-\u2015]", "", code).lower() or code
+
+
 class SetupCodeForm(forms.Form):
     """The code that the operator set for creating the first account (section 6 point 10)."""
 
     setup_code = forms.CharField(
         label=_("Setup code"),
-        help_text=_("The value of MFB_SETUP_CODE on the server."),
-        widget=forms.PasswordInput(attrs={"autocomplete": "off"}),
+        help_text=_(
+            "The installation showed it at its end. On the server it is in MFB_SETUP_CODE. "
+            "Capitals and the dash do not matter."
+        ),
+        # Visible and kept after an error: it is typed once, often on a phone, and is worth
+        # nothing after that.
+        widget=forms.TextInput(
+            attrs={
+                "autocomplete": "off",
+                "autocapitalize": "none",
+                "autocorrect": "off",
+                "spellcheck": "false",
+            }
+        ),
     )
 
     def clean_setup_code(self) -> str:
         code = self.cleaned_data["setup_code"]
-        if not constant_time_compare(code, settings.SETUP_CODE):
+        if not constant_time_compare(_plain_code(code), _plain_code(settings.SETUP_CODE)):
             raise forms.ValidationError(_("The setup code is wrong."))
         return code
 
