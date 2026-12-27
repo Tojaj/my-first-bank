@@ -119,8 +119,9 @@ The version is in `app/pyproject.toml`. To release, the owner merges a small PR 
 it (and `app/uv.lock`), prepared with the `release` skill. Merging any other PR releases nothing.
 
 The job `release` of `.github/workflows/image.yaml` then waits for `CI` of that commit, verifies
-the provenance of the image already published for it, adds the tag `X.Y.Z` to that image and
-creates the git tag `vX.Y.Z` with a GitHub Release. Nothing is built again. The text of the
+the provenance of the image already published for it, adds the tags `X.Y.Z` and `latest` to that
+image and creates the git tag `vX.Y.Z` with a GitHub Release. Nothing is built again. `latest` is
+only for the trial command in `README.md`; servers name the exact version. The text of the
 release holds the line for `.env` on the server, says whether the database changes and lists
 the pull requests since the last release. These releases are the list of changes; there is no
 `CHANGELOG.md`.
