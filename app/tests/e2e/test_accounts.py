@@ -116,9 +116,45 @@ def test_section_6_10_setup_code(client: Client, clock: FakeClock, settings: Set
 
     page = set_up(client, setup_code=CODE, confirmation=WRONG)
     assert list(field_errors(page)) == ["confirmation"]
-    assert CODE not in page.text
+    assert f'value="{CODE}"' in page.text, "typed on a phone, so not twice"
     assert goes_to(set_up(client, setup_code=CODE), "/bank/setup")
     assert in_write_mode(client)
+
+
+@pytest.mark.parametrize(
+    ("code", "typed"),
+    [
+        ("k7mp-4xwd", "K7MP4XWD"),
+        ("k7mp-4xwd", " k7mp 4xwd "),
+        ("k7mp4xwd", "K7mp\u20134xwd"),
+        ("Long_by-hand Code", "long_byhandcode"),
+        ("---", "---"),
+    ],
+)
+def test_section_6_10_setup_code_typed_on_a_phone(
+    client: Client, clock: FakeClock, settings: Settings, code: str, typed: str
+):
+    settings.SETUP_CODE = code
+    assert goes_to(set_up(client, setup_code=typed), "/bank/setup")
+
+
+def test_section_6_10_code_of_dashes_is_not_met_by_other_dashes(
+    client: Client, clock: FakeClock, settings: Settings
+):
+    settings.SETUP_CODE = "---"
+    assert list(field_errors(set_up(client, setup_code="-"))) == ["setup_code"]
+
+
+def test_setup_code_is_visible_and_not_changed_by_the_keyboard(
+    client: Client, clock: FakeClock, settings: Settings
+):
+    settings.SETUP_CODE = CODE
+    page: Any = client.get("/setup")
+    (field,) = re.findall(r'<input[^>]* name="setup_code"[^>]*>', page.text)
+    assert 'type="text"' in field
+    assert 'autocapitalize="none"' in field
+    assert 'autocorrect="off"' in field
+    assert 'spellcheck="false"' in field
 
 
 @pytest.mark.parametrize("code", ["", CODE])

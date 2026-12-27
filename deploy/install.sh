@@ -179,6 +179,14 @@ random_hex() {
   say "$value"
 }
 
+# 8 letters and digits, easy to type on a phone: no 0, o, 1, i or l. 31^8 codes are enough for
+# the minutes before the first account exists.
+random_code() {
+  value=$(LC_ALL=C tr -dc 'a-hjkmnp-z2-9' </dev/urandom 2>/dev/null | head -c 8)
+  [ ${#value} -eq 8 ] || die "/dev/urandom gave no random value"
+  say "$(printf '%s' "$value" | sed 's/^..../&-/')"
+}
+
 # Sets a variable in the new .env. The line must exist, so that a renamed one is noticed.
 set_variable() {
   grep -q "^$1=" "$work/.env" || die "env.example of this version has no $1"
@@ -241,7 +249,7 @@ write_files() {
   download "$version" env.example
   cp "$work/env.example" "$work/.env"
   secret_key=$(random_hex 32)
-  setup_code=$(random_hex 10)
+  setup_code=$(random_code)
   set_variable MFB_IMAGE "$IMAGE"
   set_variable MFB_SECRET_KEY "$secret_key"
   set_variable MFB_SETUP_CODE "$setup_code"

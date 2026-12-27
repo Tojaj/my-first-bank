@@ -64,7 +64,7 @@ private infrastructure details appear here.
 |---|---|---|
 | Password guessing | Throttling, Argon2id | Weak chosen passwords |
 | Stolen active session | Child view 15 min after the last saved change or password, at most 60 min after the password; fresh check for export and import | Theft within a session on HTTP LAN (section 6 pt. 7) |
-| Someone else creates the first account | Setup page closed for good after the first account; optional setup code (`MFB_SETUP_CODE`), not throttled, so it must be long and random; the bank is still empty at that time (section 6 pt. 10) | Without a code, anyone who reaches the server before the parent can create it |
+| Someone else creates the first account | Setup page closed for good after the first account; optional setup code (`MFB_SETUP_CODE`), not throttled, so it must be random and have at least 8 letters and digits: the installer picks one of 31^8, and all of them take over 100 years at 200 attempts a second; the bank is still empty at that time (section 6 pt. 10) | Without a code, anyone who reaches the server before the parent can create it |
 | Traffic sniffing on LAN | VPN overlay recommended | Plain HTTP exposes cookies and passwords on an untrusted LAN |
 | Copied database | Only hashes of passwords and session keys, no `SECRET_KEY` inside | Offline guessing of weak passwords |
 | Snapshot copied, or an old password restored with it | Directory 0700, files 0600, at most 3 from before imports and 3 from before updates; only the operator can restore one | An old snapshot brings back old passwords and sign-ins |
