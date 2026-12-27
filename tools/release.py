@@ -13,12 +13,15 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import tomllib
 from collections.abc import Callable, Mapping
+from pathlib import Path
 
 PYPROJECT = "app/pyproject.toml"
 MIGRATIONS = "app/persistence/migrations"
+INSTALLER = "deploy/install.sh"
 CI_CHECK = "CI"
 CI_TIMEOUT = 30 * 60
 CI_PAUSE = 30
@@ -161,6 +164,13 @@ def release_text(env_line: str, previous: str | None, migrations: list[str]) -> 
     return f"```\n{env_line}\n```\n\n{database}\n"
 
 
+def installer(script: str, reference: str) -> str:
+    """deploy/install.sh for one release: with the image that it installs."""
+    if script.count("\nIMAGE=\n") != 1:
+        raise ReleaseError(f"{INSTALLER} must have one empty line IMAGE=")
+    return script.replace("\nIMAGE=\n", f"\nIMAGE={reference}\n")
+
+
 def release(
     env: Mapping[str, str],
     run: Run = _run,
@@ -194,12 +204,20 @@ def release(
     tagged = _digest(run, f"{image}:{version}")
     if tagged not in (None, digest):
         raise ReleaseError(f"{image}:{version} already exists with another digest, {tagged}")
+    reference = f"{image}:{version}@{digest}"
+    script = installer(_output(run, "git", "show", f"{sha}:{INSTALLER}"), reference)
     tag = f"v{version}"
     published = _output_if_present(
         run,
         "release not found",
-        *("gh", "release", "view", tag, "--repo", repository, "--json", "tagName"),
+        *("gh", "release", "view", tag, "--repo", repository, "--json", "isDraft"),
     )
+    if published is not None and json.loads(published)["isDraft"]:
+        # gh uploads install.sh to a draft first; a job cut off then leaves the draft behind.
+        raise ReleaseError(
+            f"there is an unfinished draft of the release {tag}. Delete the draft on the page of "
+            "releases, then re-run the failed job."
+        )
 
     if tagged is None:
         _tag(run, image, version, digest)
@@ -209,16 +227,21 @@ def release(
         _tag(run, image, "latest", digest)
     if published is not None:
         return f"{version} is already released."
-    env_line = f"MFB_IMAGE={image}:{version}@{digest}"
+    env_line = f"MFB_IMAGE={reference}"
     since = ["--notes-start-tag", previous] if previous else []
     try:
-        _output(
-            run,
-            *("gh", "release", "create", tag, "--repo", repository, "--target", sha),
-            *("--title", version, "--notes", release_text(env_line, previous, migrations)),
-            "--generate-notes",
-            *since,
-        )
+        with tempfile.TemporaryDirectory() as directory:
+            # The name of the file is its name in the release.
+            attached = Path(directory, Path(INSTALLER).name)
+            attached.write_text(script, encoding="utf-8")
+            _output(
+                run,
+                *("gh", "release", "create", tag, str(attached)),
+                *("--repo", repository, "--target", sha),
+                *("--title", version, "--notes", release_text(env_line, previous, migrations)),
+                "--generate-notes",
+                *since,
+            )
     except ReleaseError as error:
         # A run's token cannot get the right to workflows, which GitHub asks for to tag a
         # commit whose workflows are older than those of main.

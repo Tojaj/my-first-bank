@@ -33,7 +33,34 @@ a step says otherwise. The bank is in the volume `mfb-data`, not in that directo
 
 ## Install
 
-You need no clone and build nothing.
+You need no clone and build nothing. The app runs on 64-bit x86 and ARM.
+
+### With one command
+
+```bash
+curl -fsSL https://github.com/Tojaj/my-first-bank/releases/latest/download/install.sh | sh
+```
+
+It asks who may open the app, the whole home network or only this computer, and with rootless Podman
+also whether to start the app after a reboot. Then it writes `~/mfb/compose.yaml` and `~/mfb/.env`,
+starts the app, and prints its address and the setup code. `~/mfb/INSTALLED.txt` says what was set up,
+how to turn off the start after a reboot, and how to uninstall the app. The script stops rather than overwrite settings or a bank, and after an error you can run it again.
+
+To read the script first:
+
+```bash
+curl -fsSLO https://github.com/Tojaj/my-first-bank/releases/latest/download/install.sh
+less install.sh
+sh install.sh
+```
+
+`--network` or `--local` answers the first question in advance, `--autostart` or
+`--no-autostart` the second one, and `--port 8080` uses another port. After
+a pipe, options need `sh -s --`, as in `| sh -s -- --local`.
+
+Then continue with step 6 below.
+
+### By hand
 
 1. Open the [releases](https://github.com/Tojaj/my-first-bank/releases) and read the latest one.
 2. Download its two files. Put its number, such as `1.0.0`, in place of `X.Y.Z`:
@@ -60,7 +87,7 @@ You need no clone and build nothing.
 4. Keep the container running after you log out, then start it:
 
    ```bash
-   loginctl enable-linger $USER
+   loginctl enable-linger $USER   # with sudo, if it is refused
    podman compose up -d
    ```
 
@@ -78,8 +105,17 @@ You need no clone and build nothing.
    in the settings (**Nastavení**, then **Přidat dalšího rodiče**). The app is in Czech.
 7. Set up the regular copy, see [Back up](#back-up).
 
-Podman starts no container after a reboot by itself. It needs the service `podman-restart.service`
-or a unit of your own, see
+Keep your settings in `.env`, not in `compose.yaml`: an update replaces `compose.yaml`.
+
+Podman starts no container after a reboot by itself. Rootless Podman needs `restart: always` on the
+container, which `compose.yaml` has, linger from step 4, and this service, which starts all your
+containers with `restart: always`:
+
+```bash
+systemctl --user enable podman-restart.service
+```
+
+A unit of your own works too, see
 [the restart policy in the Podman documentation](https://docs.podman.io/en/latest/markdown/podman-run.1.html#restart-policy).
 
 ## Update
