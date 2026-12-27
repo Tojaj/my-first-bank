@@ -12,7 +12,26 @@ The original Android specification is archived in
 
 For parents who use the bank: [a short guide in Czech](docs/pruvodce.md).
 
-## Quick start
+## Try it
+
+One command starts the app on your computer.
+
+With Podman:
+
+```bash
+podman run --rm -it -p 127.0.0.1:8000:8000 -e MFB_SECRET_KEY=just-trying ghcr.io/tojaj/my-first-bank:latest
+```
+
+With Docker:
+
+```bash
+docker run --rm -it -p 127.0.0.1:8000:8000 -e MFB_SECRET_KEY=just-trying ghcr.io/tojaj/my-first-bank:latest
+```
+
+Then open <http://localhost:8000>. The app is in Czech. Only this computer can open it, and Ctrl+C
+stops it and **deletes everything you entered**. To keep a bank, [install it](#run-it-on-a-server).
+
+## Development
 
 ```bash
 git clone https://github.com/Tojaj/my-first-bank.git && cd my-first-bank

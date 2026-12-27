@@ -1,7 +1,7 @@
 """Make a release when the version in app/pyproject.toml changes (issue #196).
 
 The job `release` of .github/workflows/image.yaml runs this after the image of the commit
-was published. It builds nothing: the release is that image under one more tag. A run that
+was published. It builds nothing: the release is that image under two more tags. A run that
 broke off can be repeated; it finishes what is missing. Needs git, gh and docker buildx, a
 checkout with the parent commit and the tags, and GITHUB_SHA, GITHUB_REPOSITORY, IMAGE.
 """
@@ -129,6 +129,18 @@ def _digest(run: Run, reference: str) -> str | None:
     return None if manifest is None else json.loads(manifest)["digest"]
 
 
+def _tag(run: Run, image: str, name: str, digest: str) -> None:
+    reference = f"{image}:{name}"
+    # A single source is copied as it is, so both platforms keep the digest.
+    _output(
+        run,
+        *("docker", "buildx", "imagetools", "create", "-t", reference),
+        f"{image}@{digest}",
+    )
+    if (tagged := _digest(run, reference)) != digest:
+        raise ReleaseError(f"{reference} got the digest {tagged}, not {digest}")
+
+
 def _new_migrations(run: Run, since: str, sha: str) -> list[str]:
     # Only added files: a change of an old migration is not a change of the database.
     return _output(
@@ -190,14 +202,11 @@ def release(
     )
 
     if tagged is None:
-        # A single source is copied as it is, so both platforms keep the digest.
-        _output(
-            run,
-            *("docker", "buildx", "imagetools", "create", "-t", f"{image}:{version}"),
-            f"{image}@{digest}",
-        )
-        if (tagged := _digest(run, f"{image}:{version}")) != digest:
-            raise ReleaseError(f"{image}:{version} got the digest {tagged}, not {digest}")
+        _tag(run, image, version, digest)
+    # For the one-line trial in README.md; servers use the exact version. A repeated run of an
+    # older release does not get here, so it cannot move the tag back.
+    if _digest(run, f"{image}:latest") != digest:
+        _tag(run, image, "latest", digest)
     if published is not None:
         return f"{version} is already released."
     env_line = f"MFB_IMAGE={image}:{version}@{digest}"

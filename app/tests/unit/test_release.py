@@ -322,6 +322,42 @@ def test_run_that_broke_off_after_the_image_tag_is_finished(repo: Repository):
     assert [c[:3] for c in repo.changes()] == [["gh", "release", "create"]]
 
 
+def test_release_moves_latest_to_its_image(repo: Repository):
+    repo.commit("1.0.0")
+    repo.released("1.0.0")
+    repo.tags[f"{IMAGE}:latest"] = OTHER_DIGEST
+    sha = repo.commit("1.1.0")
+    repo.release(sha)
+    assert repo.tags[f"{IMAGE}:latest"] == DIGEST
+
+
+def test_run_that_broke_off_before_latest_is_finished(repo: Repository):
+    repo.commit("0.1.0")
+    sha = repo.commit("0.9.0")
+    repo.fail = f"create -t {IMAGE}:latest"
+    with pytest.raises(release.ReleaseError, match="HTTP 500"):
+        repo.release(sha)
+    assert "v0.9.0" not in repo.releases
+    repo.fail = ""
+
+    repo.release(sha)
+
+    assert repo.tags[f"{IMAGE}:latest"] == DIGEST
+    assert "v0.9.0" in repo.releases
+
+
+def test_repeated_run_of_an_older_release_leaves_latest_alone(repo: Repository):
+    repo.commit("1.0.0")
+    old = repo.commit("1.1.0")
+    repo.released("1.1.0")
+    repo.commit("1.2.0")
+    repo.released("1.2.0")
+    repo.tags[f"{IMAGE}:latest"] = OTHER_DIGEST
+    with pytest.raises(release.ReleaseError, match=r"1\.2\.0"):
+        repo.release(old)
+    assert repo.tags[f"{IMAGE}:latest"] == OTHER_DIGEST
+
+
 def test_run_of_a_finished_release_changes_nothing(repo: Repository):
     repo.commit("0.1.0")
     sha = repo.commit("0.9.0")
