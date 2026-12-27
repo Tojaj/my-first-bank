@@ -1,0 +1,11 @@
+{% load i18n parts %}{% comment %}
+A page left open asks for its header again right after write mode ends, and also when the parent
+comes back to it, because a phone may stop the time of a page meanwhile. "every" repeats a request
+that failed. The IDs let HTMX keep the focus in the new header.
+{% endcomment %}<header class="top unlocked" hx-get="{% url 'header' %}" hx-swap="outerHTML" hx-trigger="every {{ write_mode_seconds }}s, visibilitychange from:document, online from:window">
+  <a href="{% url 'home' %}" id="unlocked-home">{% icon "unlock" %}<span>{% translate "Unlocked for parents" %}<span class="sr">{% translate ", home page" %}</span></span></a>
+  <form method="post" action="{% url 'lock' %}">
+    {% csrf_token %}
+    <button type="submit" id="lock-button" class="btn secondary">{% icon "lock" %}{% translate "Lock" %}</button>
+  </form>
+</header>

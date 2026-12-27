@@ -152,3 +152,126 @@ def test_section_6_5_nothing_after_sign_out(page: Page, filled_bank: Bank):
     assert stored.pop("session") == {"htmx-current-path-for-history": address}
     assert stored == {"local": [], "databases": [], "caches": []}
     assert "sessionid" not in [cookie.get("name") for cookie in page.context.cookies()]
+
+
+UNLOCKED = "Odemčeno pro rodiče"
+
+
+def end_write_mode_in(clock: FakeClock, seconds: int) -> None:
+    """Move the clock of the server; the browser has its own, which really has to run."""
+    clock.advance(15 * MINUTE - seconds * 1000)
+
+
+def test_section_6_4_open_page_locks_its_header(page: Page, filled_bank: Bank, clock: FakeClock):
+    sign_in(page)
+    end_write_mode_in(clock, 1)
+    page.goto(f"/children/{filled_bank.eva.profile_id}/deposit")
+    expect(page.locator("header.unlocked")).to_contain_text(UNLOCKED)
+    page.fill("#id_total", "120")
+    page.focus("#id_note")
+    clock.advance(1001)
+    expect(page.locator("header button")).to_have_text("Odemknout")
+    assert page.locator("header").count() == 1
+    assert UNLOCKED not in page.inner_text("header")
+    assert page.input_value("#id_total") == "120"
+    assert page.evaluate("document.activeElement.id") == "id_note"
+
+
+def test_section_6_4_open_page_follows_another_tab(page: Page, filled_bank: Bank, clock: FakeClock):
+    sign_in(page)
+    end_write_mode_in(clock, 1)
+    page.goto("/settings")
+    other = page.context.new_page()
+    other.goto(f"/children/{filled_bank.eva.profile_id}/edit")
+    other.fill("#id_name", "Evička")
+    press(other, "main button.primary")
+    page.focus("header button")
+    with page.expect_response("**/header"):
+        clock.advance(1001)
+    # Unlocked again until a later end, with the focus where it was.
+    expect(page.locator("header.unlocked")).to_have_attribute(
+        "hx-trigger", re.compile("every 899s")
+    )
+    assert page.evaluate("document.activeElement.closest('form').getAttribute('action')") == "/lock"
+
+    press(other, "header button")
+    # The browser says this when the parent returns to the tab or wakes the phone.
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator("header button")).to_have_text("Odemknout")
+
+
+def test_section_6_4_header_is_checked_again_after_an_outage(
+    page: Page, filled_bank: Bank, clock: FakeClock
+):
+    sign_in(page)
+    page.goto("/settings")
+    page.wait_for_load_state("networkidle")
+    clock.advance(16 * MINUTE)
+    page.context.set_offline(True)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.locator("header.unlocked")).to_be_visible()
+    page.context.set_offline(False)
+    expect(page.locator("header button")).to_have_text("Odemknout")
+
+
+HIDDEN_BY_HEADER = """() => {
+  const header = document.querySelector('header').getBoundingClientRect();
+  const focused = document.activeElement.getBoundingClientRect();
+  if (header.top !== 0) return `the header is at ${header.top}`;
+  return focused.top < header.bottom - 0.5 ?
+    `${document.activeElement.outerHTML.slice(0, 80)} is at ${focused.top}, ` +
+    `the header ends at ${header.bottom}` : '';
+}"""
+
+
+@pytest.mark.parametrize(("width", "font_size"), [(320, 16), (390, 32), (320, 32)])
+def test_section_7_7_header_stays_and_covers_no_focus(
+    new_context: NewContext, filled_bank: Bank, width: int, font_size: int
+):
+    context = new_context(viewport={"width": width, "height": 640})
+    page = context.new_page()
+    session = context.new_cdp_session(page)
+    session.send("Page.enable")
+    session.send("Page.setFontSizes", {"fontSizes": {"standard": font_size}})
+    sign_in(page)
+    castle = Envelope.objects.get(name="Hrad").id
+    page.goto(f"/envelopes/{castle}/correction")
+    page.wait_for_load_state("networkidle")
+    # At least half of the screen is left for the page.
+    assert page.evaluate("document.querySelector('header').offsetHeight") < 320
+    page.evaluate("scrollTo(0, document.body.scrollHeight)")
+    assert page.evaluate("scrollY") > 0
+    page.locator("main button").last.focus()
+    wrong = []
+    for _ in range(4):
+        page.keyboard.press("Shift+Tab")
+        wrong.append(page.evaluate(HIDDEN_BY_HEADER))
+    assert not any(wrong), wrong
+
+    # The bar is always in view, so going to its button moves nothing.
+    scrolled = page.evaluate("() => { scrollTo(0, 200); return scrollY; }")
+    page.focus("header a")
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.id") == "lock-button"
+    assert page.evaluate("scrollY") == scrolled > 0
+
+    page.goto(f"/envelopes/{castle}")
+    page.evaluate("document.querySelector('.history').id = 'target'")
+    page.evaluate("location.hash = 'target'")
+    page.evaluate("document.querySelector('.history').tabIndex = -1")
+    page.evaluate("document.querySelector('.history').focus({preventScroll: true})")
+    assert not page.evaluate(HIDDEN_BY_HEADER)
+
+    page.click("[popovertarget]:has-text('Další')")
+    top = page.evaluate("""() => {
+      const menu = document.querySelector(':popover-open').getBoundingClientRect();
+      const at = document.elementFromPoint(menu.left + menu.width / 2, menu.top + 30);
+      return Boolean(at.closest(':popover-open'));
+    }""")
+    assert top
+    page.keyboard.press("Escape")
+
+    page.click("header button")
+    expect(page.locator("header.unlocked")).to_have_count(0)
+    page.evaluate("scrollTo(0, document.body.scrollHeight)")
+    assert page.evaluate("document.querySelector('header').getBoundingClientRect().bottom") < 0

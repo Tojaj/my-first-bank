@@ -82,8 +82,9 @@ Vše najdete na stránce obálky:
 
 ## Co vidí dítě a proč aplikace chce heslo
 
-Dítě nemá vlastní účet. Než mu telefon půjčíte, zvolte nahoře **Zamknout**. Dítě si pak může banku
-prohlížet, ale nic v ní nezmění. Uvidí ale i obálky sourozenců.
+Dítě nemá vlastní účet. Dokud je nahoře tmavý pruh **Odemčeno pro rodiče**, může v bance peníze měnit
+každý, kdo má telefon v ruce. Než ho dítěti půjčíte, zvolte v pruhu **Zamknout**. Pruh zmizí a dítě si
+pak může banku prohlížet, ale nic v ní nezmění. Uvidí ale i obálky sourozenců.
 
 Banka se zamkne i sama, když 15 minut nic nezměníte, a nejpozději hodinu po zadání hesla. Kdo najde
 telefon ležet na stole, si tak nemůže připsat peníze. Pro další změny zvolte **Odemknout** a zadejte

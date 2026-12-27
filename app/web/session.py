@@ -104,14 +104,25 @@ def has_write_mode(request: HttpRequest) -> bool:
     )
 
 
-def write_mode_minutes(request: HttpRequest) -> int:
-    """Minutes left until write mode ends without another saved change; 0 in child view."""
+def write_mode_ends_at(request: HttpRequest) -> int | None:
+    """The last moment of write mode without another saved change; None in child view."""
     if not has_write_mode(request):
-        return 0
+        return None
     verified_at = request.session[PASSWORD_AUTHENTICATED_AT]
     latest = max(verified_at, request.session.get(LAST_PARENT_WRITE_AT, verified_at))
-    end = min(latest + WRITE_MODE_IDLE_MS, verified_at + WRITE_MODE_MAX_MS)
-    return minutes_until(end)
+    return min(latest + WRITE_MODE_IDLE_MS, verified_at + WRITE_MODE_MAX_MS)
+
+
+def write_mode_minutes(request: HttpRequest) -> int:
+    """Minutes left until write mode ends without another saved change; 0 in child view."""
+    end = write_mode_ends_at(request)
+    return 0 if end is None else minutes_until(end)
+
+
+def write_mode_seconds(request: HttpRequest) -> int:
+    """After how many whole seconds write mode will be over; 0 in child view."""
+    end = write_mode_ends_at(request)
+    return 0 if end is None else max(0, end - services.clock.now_utc_ms()) // 1000 + 1
 
 
 def has_fresh_password(request: HttpRequest) -> bool:

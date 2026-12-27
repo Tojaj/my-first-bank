@@ -13,21 +13,7 @@
 <body class="page{% block look %}{% endblock %}">
   {% include "web/parts/icons.html" %}
   {# The pages for the errors 400 and 500 have no request, so nothing here may need one. #}
-  <header class="top">
-    <a href="{% url 'home' %}">{% translate "My First Bank" %}</a>
-    {% block header_buttons %}{% if request.user.is_authenticated %}
-    {% if write_mode %}
-    <form method="post" action="{% url 'lock' %}">
-      {% csrf_token %}
-      <button type="submit" class="btn glass">{% icon "unlock" %}{% translate "Lock" %}</button>
-    </form>
-    {% else %}
-    <form action="{% url 'unlock' %}">
-      <button type="submit" class="btn glass">{% icon "lock" %}{% translate "Unlock" %}</button>
-    </form>
-    {% endif %}
-    {% endif %}{% endblock %}
-  </header>
+  {% block header %}{% if write_mode %}{% include "web/parts/unlocked_header.html" %}{% else %}{% include "web/parts/header.html" %}{% endif %}{% endblock %}
   {% if bank_state or new_interest %}<div class="notices">
   {% if bank_state %}{% include "web/parts/bank_state.html" %}{% endif %}
   {% if new_interest and not bank_state.is_unverified %}{% include "web/parts/new_interest.html" %}{% endif %}

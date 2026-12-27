@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from django.contrib.sessions.backends.base import UpdateError
+from django.contrib.sessions.models import Session
 from django.http import HttpRequest, HttpResponse
 from django.test import Client
 from django.urls import include, path
@@ -365,3 +366,71 @@ def test_section_6_5_page_open_during_locking_does_not_undo_it(client: Client, s
         slow.save()
     assert is_refused(client.post("/deposit"), "/deposit")
     assert client.get("/").status_code == 200  # still signed in
+
+
+# The header, which a page left open asks for again
+
+
+def next_check(header: str) -> int:
+    """After how many seconds the page asks for the header; 0 if it does not."""
+    found = re.findall(r'hx-trigger="every (\d+)s, ', header)
+    assert ('hx-get="/header"' in header) == bool(found)
+    return int(found[0]) if found else 0
+
+
+def test_section_6_4_header_is_checked_when_write_mode_ends(
+    client: Client, sign_in: SignIn, clock: FakeClock
+):
+    sign_in()
+    page: Any = client.get("/settings")
+    assert next_check(page.text) == 901
+    # One minute before the end, a change is saved elsewhere.
+    clock.set(T + 14 * MINUTE)
+    assert next_check(client.get("/header").content.decode()) == 61
+    assert can_save(client)
+    clock.set(T + 15 * MINUTE + 1000)
+    header = client.get("/header").content.decode()
+    assert "Unlocked for parents" in header
+    assert next_check(header) == 840
+    clock.advance(840_000)
+    header = client.get("/header").content.decode()
+    assert header.lstrip().startswith('<header class="top">')
+    assert 'action="/unlock"' in header
+    assert next_check(header) == 0
+
+
+def test_section_6_4_header_check_comes_after_the_last_moment(
+    client: Client, sign_in: SignIn, clock: FakeClock
+):
+    sign_in()
+    for left_ms in (0, 1, 999, 1000, 1001):
+        clock.set(T + 15 * MINUTE - left_ms)
+        seconds = next_check(client.get("/header").content.decode())
+        assert left_ms < seconds * 1000 <= left_ms + 1000
+
+
+def test_section_6_3_header_check_extends_nothing(
+    client: Client, sign_in: SignIn, clock: FakeClock
+):
+    sign_in()
+    before = Session.objects.values().get()
+    clock.advance(10 * MINUTE)
+    response = client.get("/header")
+    assert "sessionid" not in response.cookies
+    assert response["Cache-Control"] == "no-store"
+    assert Session.objects.values().get() == before
+    # An ordinary page does extend the session, so the comparison above means something.
+    client.get("/settings")
+    assert Session.objects.values().get() != before
+    clock.advance(5 * MINUTE + 1)
+    assert not can_save(client)
+
+
+def test_section_6_5_header_after_signing_out_elsewhere(client: Client, sign_in: SignIn):
+    """The page stays, so that nothing typed in it is lost, but it is no longer unlocked."""
+    sign_in()
+    client.post("/sign-out")
+    response: Any = client.get("/header", headers={"HX-Request": "true"})
+    assert response.status_code == 200
+    assert '<a href="/">My First Bank</a>' in response.text
+    assert "<button" not in response.text

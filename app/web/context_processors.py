@@ -8,7 +8,7 @@ from django.http import HttpRequest
 
 from mfb import services
 from persistence.overview import BankState, BankUnreadable
-from web.session import has_write_mode, write_mode_minutes
+from web.session import has_write_mode, write_mode_minutes, write_mode_seconds
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +17,7 @@ def write_mode(request: HttpRequest) -> dict[str, Any]:
     return {
         "write_mode": has_write_mode(request),
         "write_mode_minutes": write_mode_minutes(request),
+        "write_mode_seconds": write_mode_seconds(request),
     }
 
 

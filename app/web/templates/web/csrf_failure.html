@@ -1,5 +1,6 @@
 {% extends "web/base.html" %}
 {% load i18n parts %}
+{% block header %}{% include "web/parts/header.html" %}{% endblock %}
 {% block title %}{% translate "Page expired" %}{% endblock %}
 {% block heading %}{% translate "This page has expired" %}{% endblock %}
 {% block main_class %} class="oops"{% endblock %}

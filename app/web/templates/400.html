@@ -1,5 +1,6 @@
 {% extends "web/base.html" %}
 {% load i18n parts %}
+{% block header %}{% include "web/parts/header.html" %}{% endblock %}
 {% block title %}{% translate "Request not understood" %}{% endblock %}
 {% block heading %}{% translate "Request not understood" %}{% endblock %}
 {% block main_class %} class="oops"{% endblock %}

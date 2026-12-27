@@ -6,7 +6,7 @@
 .demo-parts{columns:24rem;column-gap:2rem;max-width:84rem;margin:auto;padding:1rem;background:#fff;color:#2b1a3d;font:400 1rem/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
 .part{break-inside:avoid;margin-bottom:2.5rem}.part>h2{font-size:1.375rem}.part>p{color:#66577a;margin:.25rem 0 .75rem}
 .page.plain{border-radius:1.5rem;background-image:none;box-shadow:inset 0 0 0 1px #e6dfec}.page.plain.white{background-color:#fff}
-.plain .top{border-radius:1.5rem;background:#ffd9c4}.page.plain.tint{background:#f3e6f3}.plain main{padding:1rem}
+.plain .top:not(.unlocked){border-radius:1.5rem;background:#ffd9c4}.page.plain.tint{background:#f3e6f3}.plain main{padding:1rem}
 .plain .banner:not(.warn,.error){background:#fff}
 .case>span:first-child{display:block;margin-bottom:.375rem;font-size:.875rem;color:#66577a}
 .demo-open{position:relative;overflow:hidden;min-height:46rem}.demo-open::after{content:"";position:absolute;inset:0;background:rgba(43,26,61,.45)}

@@ -71,6 +71,7 @@ PAIRS = [
     ((".btn.secondary", "color"), (".btn.secondary", "background")),
     ((".btn.secondary", "color"), (".btn.secondary:hover", "background")),
     ((".btn.secondary", "color"), (".btn.secondary:active", "background")),
+    ((".top.unlocked", "color"), (".top.unlocked", "background")),
     ((".btn.danger", "color"), (".btn.danger", "background")),
     ((".btn.danger-line", "color"), (".btn.danger-line", "background")),
     ((".btn.danger-line", "color"), (".btn.danger-line:active", "background")),

@@ -1,0 +1,16 @@
+{% load i18n parts %}<header class="top">
+  <a href="{% url 'home' %}">{% translate "My First Bank" %}</a>
+  {% if request.user.is_authenticated and not without_button %}
+  {# Pages about errors have this header in write mode too. #}
+  {% if write_mode %}
+  <form method="post" action="{% url 'lock' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn glass">{% icon "unlock" %}{% translate "Lock" %}</button>
+  </form>
+  {% else %}
+  <form action="{% url 'unlock' %}">
+    <button type="submit" id="lock-button" class="btn glass">{% icon "lock" %}{% translate "Unlock" %}</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</header>

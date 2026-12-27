@@ -62,6 +62,8 @@ flowchart LR
   nothing: the browser goes to `/unlock` and then to the page at the refused path, so every form
   needs a GET page at its own path. A view ends a successful write with `saved()`, which restarts the
   15 minutes. `fresh_password_required` marks views that need a password at most 5 minutes old.
+- A page open in write mode asks for its header (`/header`) when write mode should end, so that it
+  does not look unlocked any longer. This is the only request with a session that does not renew it.
 - Pages load only the static files of `web/static/web/`; WhiteNoise serves them before anything reads a
   session, and `collectstatic` runs when the image is built. The content policy (`SECURE_CSP`) blocks
   inline styles and scripts. HTMX is a vendored file with its version and SHA-256 beside it. It only

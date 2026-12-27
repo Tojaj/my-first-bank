@@ -1,6 +1,7 @@
 {% extends "web/base.html" %}
 {% load i18n parts %}
 {# Instead of any page that could not read the bank, see web/middleware.py. #}
+{% block header %}{% include "web/parts/header.html" %}{% endblock %}
 {% block title %}{% translate "The data cannot be shown" %}{% endblock %}
 {% block heading %}{% translate "The data cannot be shown" %}{% endblock %}
 {% block main_class %} class="oops"{% endblock %}
