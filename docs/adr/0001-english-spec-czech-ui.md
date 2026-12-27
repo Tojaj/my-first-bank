@@ -26,3 +26,8 @@ not as a second copy of the rules.
 On conflict the English web specification wins for domain rules. UI wording
 quoted in the specification is given as the English source string with the
 official Czech translation beside it.
+
+## References
+
+- [ADR 0007](0007-the-ui-language-belongs-to-the-device.md) adds English as a second UI
+  language and replaces what is said here about a UI only in Czech.

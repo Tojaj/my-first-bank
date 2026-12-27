@@ -14,7 +14,7 @@ is done by three tiers of agents:
 | --- | --- | --- | --- |
 | Coordinator and reviewer | none | Opus 5.6 | Slices the spec into issues, writes acceptance tests-as-contracts, reviews PRs in a separate thread from the implementer, keeps the backlog and `docs/` current, triages `spec-question`s |
 | Core implementer | `tier:opus` | Opus 5.6, low | Domain, ledger, persistence, interest, time, auth, import/export |
-| Mechanical implementer | `tier:sonnet` | Sonnet 5.6, medium | Templates, forms, CSS, Czech catalog, CI, deploy boilerplate, fixtures |
+| Mechanical implementer | `tier:sonnet` | Sonnet 5.6, medium | Templates, forms, CSS, English texts and their Czech catalog, CI, deploy boilerplate, fixtures |
 | Trivial changes | `tier:haiku` | Haiku 5.5 | Text or config edits that the issue spells out word for word |
 
 Implementers never edit the spec or schema. Only the core tier touches money,
@@ -69,7 +69,7 @@ app/                    Django project (manage.py, pyproject.toml)
   domain/               plain-Python services: no Django imports, no I/O, injected clock
   persistence/          models, DomainWriteGateway (DAT-017), migrations
   web/                  views, forms, templates, HTMX partials, static
-  locale/cs/            Czech catalog (LOC rules)
+  locale/cs/            Czech catalog; English is the source text (LOC rules)
   tests/
     unit/               domain, runs in milliseconds, no DB
     integration/        gateway, SQLite, import/export, tick
@@ -165,7 +165,7 @@ instead of iterating a third time.
 Labels: `tier:*`, `area:*` (domain, persistence, web, auth, time, io, deploy, ci),
 `ready`, `blocked`, `spec-question`, `needs-owner`.
 Issues are grouped under epics (one tracking issue with a checklist) and
-milestones M0–M5 below.
+milestones M0–M7 below.
 
 The PR template asks for: linked issue, red-test evidence, rules covered, risk
 notes, and the `Assisted-by:` trailer.
@@ -186,6 +186,7 @@ Vertical slices, thin first, the riskiest rules earliest.
   error states.
 - **M5 UI and localization**: Czech catalog, HTMX screens, banners, accessibility.
 - **M6 Deployment**: GHCR workflow, pinned digest, Pi runbook.
+- **M7 English**: English beside Czech, chosen per device (ADR 0007); formats, parents' guide.
 
 The coordinator keeps only the next ~2 milestones broken into issues; later ones
 stay as epics so the backlog does not rot while the spec is fixed.

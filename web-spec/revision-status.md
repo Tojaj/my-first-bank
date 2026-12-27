@@ -24,6 +24,7 @@ How we build (repo layout, TDD, agents) is in `docs/development-strategy.md`; te
 - **Idempotence:** one mechanism. Signed one-time request tokens; the UUID is the `operationId` or a key in the local `request_results` table; `tokenKey` is replaced on import and bank deletion (TIM-018). No control-request history.
 - **Matching:** the outcome is stored on the deposit item (`matchingId` + `matchingReason`); no separate evaluation records.
 - **Backup:** ZIP (`data.json` + `manifest.json`, SHA-256). Import = full validation → confirmation → snapshot to `snapshots/` (latest 3) → replace all domain tables in one transaction. No unverified/diagnostic export, no data generation id, no portable "not activated" state. Pi host backup is operator infrastructure (SPR-011 pt. 6). Deleting the bank needs an export of its current state or an explicit refusal.
+- **Language:** UI in Czech and English, chosen per device; a new device follows its browser, else English. Not bank data, not in a backup. Currency stays Kč (LOC-003, LOC-006, ADR 0007).
 - **Outside MVP:** extras in `future-extensions.md`; photos, push, passkeys/biometrics, child accounts, roles, Postgres, public exposure/HTTPS, multiple workers.
 
 ## 3. Schema and fixtures
@@ -35,8 +36,11 @@ The bundle `schema/mfb-backup.schema.json` is authoritative; `schema/fragment-*.
 Meanings are fixed in `GLOSSARY.md`; these words still carry several senses in the spec text: transaction, account, deposit, bonuses (metric vs. matching drawdown), archive, backup, cycle/settlement/tick, schedule vs. plan, "2×" vs "1:1", "Savings" (initial name vs. default role).
 
 ## 5. Next step
-1. Release `0.9.0`, install it on the Pi by `docs/runbook.md`, then release `1.0.0`.
-2. Further spec changes happen in `my-first-bank` (rule change = spec + schema/fixtures + validator + code + tests in one PR).
+The first two are independent of each other.
+
+1. Install the current release on the Pi by `docs/runbook.md`, then release `1.0.0`.
+2. Build the English UI (milestone M7) and release it once complete; until then the app itself is only in Czech.
+3. Further spec changes happen in `my-first-bank` (rule change = spec + schema/fixtures + validator + code + tests in one PR).
 
 ## 6. Not decided (left to implementation)
 

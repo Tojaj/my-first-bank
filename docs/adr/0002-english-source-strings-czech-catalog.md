@@ -23,3 +23,8 @@ catalog mechanism does not change.
 - Custom JSON/string dictionaries — rejected: reinvents plurals, contexts
   and tooling that Django gettext already provides.
 - Hardcoded Czech strings — rejected: bypasses translation entirely.
+
+## References
+
+- [ADR 0007](0007-the-ui-language-belongs-to-the-device.md) adds English as a second UI
+  language and replaces what is said here about a UI only in Czech.
