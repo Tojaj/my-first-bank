@@ -43,8 +43,14 @@ Needs `uv`, `python3.13` and `pre-commit`; `make doctor` says how to install any
 
 ## Run it on a server
 
-[The runbook](docs/runbook.md) says how to install a released version on a home server, update it,
-go back, back it up, restore it and fix what is wrong.
+On Linux with Podman or Docker, and compose:
+
+```bash
+curl -fsSL https://github.com/Tojaj/my-first-bank/releases/latest/download/install.sh | sh
+```
+
+[The runbook](docs/runbook.md) says what this does, and how to install by hand, update, go back,
+back up, restore and fix what is wrong.
 
 To run an image that you build from a clone, set `MFB_IMAGE=mfb:local` in `deploy/.env` (a copy of
 [`deploy/env.example`](deploy/env.example)) and run this in `deploy/`:

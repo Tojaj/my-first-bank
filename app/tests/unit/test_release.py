@@ -68,6 +68,10 @@ class Repository:
         self.slept = 0.0
         self.commits = 0
         self.fail: str = ""
+        self.drafts: set[str] = set()
+        self.attached: dict[str, str] = {}  # name of a file in a release -> its text
+        (path / "deploy").mkdir()
+        (path / "deploy/install.sh").write_text("#!/bin/sh\nIMAGE=\nmain\n", encoding="utf-8")
 
     def git(self, *args: str) -> str:
         return subprocess.run(  # noqa: S603
@@ -115,10 +119,11 @@ class Repository:
             return completed(args, code=0 if self.attested else 1, stderr="no attestations")
         if args[:3] == ["gh", "release", "view"]:
             if args[3] in self.releases:
-                return completed(args, '{"tagName": "x"}')
+                return completed(args, json.dumps({"isDraft": args[3] in self.drafts}))
             return completed(args, stderr="release not found", code=1)
         if args[:3] == ["gh", "release", "create"]:
             self.releases[args[3]] = args[args.index("--notes") + 1]
+            self.attached[Path(args[4]).name] = Path(args[4]).read_text(encoding="utf-8")
             self.git("tag", "-f", args[3], args[args.index("--target") + 1])
             return completed(args)
         if args[:4] == ["docker", "buildx", "imagetools", "inspect"]:
@@ -169,6 +174,23 @@ def test_first_release(repo: Repository):
     assert create[create.index("--title") + 1] == "0.9.0"
     assert "--generate-notes" in create
     assert "--notes-start-tag" not in create
+
+
+def test_release_has_the_installer_of_its_image(repo: Repository):
+    repo.commit("0.1.0")
+    repo.release(repo.commit("0.9.0"))
+    assert repo.attached == {
+        "install.sh": f"#!/bin/sh\nIMAGE={IMAGE}:0.9.0@{DIGEST}\nmain\n",
+    }
+
+
+def test_installer_without_a_place_for_the_image_stops_the_release(repo: Repository):
+    repo.commit("0.1.0")
+    (repo.path / "deploy/install.sh").write_text("#!/bin/sh\nmain\n", encoding="utf-8")
+    sha = repo.commit("0.9.0")
+    with pytest.raises(release.ReleaseError, match=r"install\.sh"):
+        repo.release(sha)
+    assert repo.changes() == []
 
 
 def test_release_after_release_without_a_database_change(repo: Repository):
@@ -320,6 +342,16 @@ def test_run_that_broke_off_after_the_image_tag_is_finished(repo: Repository):
 
     assert "v0.9.0" in repo.releases
     assert [c[:3] for c in repo.changes()] == [["gh", "release", "create"]]
+
+
+def test_draft_left_by_a_broken_run_is_not_taken_for_a_release(repo: Repository):
+    repo.commit("0.1.0")
+    sha = repo.commit("0.9.0")
+    repo.releases["v0.9.0"] = "text"
+    repo.drafts.add("v0.9.0")
+    with pytest.raises(release.ReleaseError, match="draft"):
+        repo.release(sha)
+    assert repo.changes() == []
 
 
 def test_release_moves_latest_to_its_image(repo: Repository):

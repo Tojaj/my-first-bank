@@ -123,7 +123,8 @@ the provenance of the image already published for it, adds the tags `X.Y.Z` and 
 image and creates the git tag `vX.Y.Z` with a GitHub Release. Nothing is built again. `latest` is
 only for the trial command in `README.md`; servers name the exact version. The text of the
 release holds the line for `.env` on the server, says whether the database changes and lists
-the pull requests since the last release. These releases are the list of changes; there is no
+the pull requests since the last release. The file `install.sh` of the release is
+`deploy/install.sh` with that image filled in. These releases are the list of changes; there is no
 `CHANGELOG.md`.
 
 A release must be higher than the last one:
@@ -132,7 +133,8 @@ A release must be higher than the last one:
 - `0.X.0`, the second number: new features.
 - `0.0.X`, the third number: only fixes.
 
-If the job fails, read its message and use "Re-run failed jobs"; it finishes what is missing.
+If the job fails, read its message and use "Re-run failed jobs"; it finishes what is missing. If it
+names an unfinished draft of the release, delete that draft first.
 Do not use "Re-run all jobs" for an unfinished release: it builds a new image, and the job stops
 if the version already names the old one. The job waits for `CI` for 30 minutes. If `CI` failed
 or was cancelled, re-run that first.
