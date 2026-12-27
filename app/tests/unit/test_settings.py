@@ -90,7 +90,13 @@ def test_allowed_hosts_from_env():
         "settings.ALLOWED_HOSTS", {"MFB_SECRET_KEY": "x", "MFB_ALLOWED_HOSTS": "a.local,b.local"}
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "['a.local', 'b.local']"
+    assert result.stdout.strip() == "['localhost', '127.0.0.1', '[::1]', 'a.local', 'b.local']"
+
+
+def test_own_computer_is_allowed_without_any_setting():
+    result = _settings_value("settings.ALLOWED_HOSTS", {"MFB_SECRET_KEY": "x"})
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "['localhost', '127.0.0.1', '[::1]']"
 
 
 def test_section_6_10_setup_code_of_spaces_counts_as_not_set():

@@ -51,11 +51,11 @@ You need no clone and build nothing.
    - `MFB_IMAGE`: copy the whole line from the text of the release.
    - `MFB_SECRET_KEY` and `MFB_SETUP_CODE`: two long random values; the file has the commands that
      make them.
-   - `MFB_ALLOWED_HOSTS`: `localhost` and every name or address that you type in the browser, for
-     example `localhost,bank.example,192.0.2.10`.
-   - `TZ`: your time zone.
    - `MFB_BIND`: `0.0.0.0`, so that phones in your home network reach the app. With `127.0.0.1`
      only the server itself does.
+   - `MFB_ALLOWED_HOSTS`: every name or address of the server that you type in the browser on other
+     devices, for example `bank.example,192.0.2.10`. `localhost` and `127.0.0.1` always work.
+   - `TZ`: your time zone.
 
 4. Keep the container running after you log out, then start it:
 
