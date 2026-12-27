@@ -1,15 +1,17 @@
-"""deploy/install.sh: install the app with one command (issue #226).
+"""deploy/install.sh: install or update the app with one command (issues #226, #227).
 
 The script really runs, in a home directory of its own. Podman, Docker, the network and what
 the system says about itself are faked; every call of a fake is written to a log.
 """
 
+import contextlib
 import fcntl
 import importlib
 import os
 import pty
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -26,7 +28,12 @@ release = importlib.import_module("release")
 
 VERSION = "1.2.3"
 IMAGE = f"ghcr.io/tojaj/my-first-bank:{VERSION}@sha256:{'a' * 64}"
-REAL_TOOLS = "awk chmod cmp cp date grep head mkdir mktemp mv od paste readlink rm sed sh tail tr"
+OLD = "1.1.0"
+OLD_IMAGE = IMAGE.replace(VERSION, OLD).replace("a" * 64, "b" * 64)
+BANK = "SQLite format 3 and the bank"
+REAL_TOOLS = (
+    "awk chmod cmp cp date diff grep head mkdir mktemp mv od paste readlink rm sed sh tail tr"
+)
 REAL_TOOLS += " cat env touch"  # only for the fakes
 
 ENGINE = r"""
@@ -35,6 +42,13 @@ case "$(basename "$0") $*" in
   *" info") [ ! -e "$FAKE/broken-$(basename "$0")" ] ;;
   *" compose version") [ ! -e "$FAKE/no-compose" ] ;;
   *" volume inspect mfb-data") [ -e "$FAKE/volume" ] ;;
+  *" pull "*) [ ! -e "$FAKE/no-image" ] ;;
+  *" exec -T web /srv/backup.sh") [ ! -e "$FAKE/stopped" ] && echo "$BANK" ;;
+  # As podman-compose 1.3.0: the ID of the pod comes first.
+  *" run --rm -T "*) echo 0123456789ab; echo "$BANK" ;;
+  *" run --rm --network none -v mfb-data:/data --entrypoint /srv/backup.sh $OLD_IMAGE")
+    [ ! -e "$FAKE/no-copy" ] || exit 1; echo "$BANK" ;;
+  *" down") [ ! -e "$FAKE/down-fails" ] || exit 1; grep "^MFB_IMAGE=" .env >"$FAKE/downed" ;;
   *" up -d")
     # A compose that reads standard input would swallow the rest of a piped script.
     cat >"$FAKE/stdin"
@@ -52,6 +66,9 @@ case $url in
     [ ! -e "$FAKE/offline" ] || exit 6
     while [ "$1" != -o ]; do shift; done
     cp "$DEPLOY/${url##*/}" "$2" ;;
+  https://raw.githubusercontent.com/Tojaj/my-first-bank/v1.1.0/deploy/compose.yaml)
+    while [ "$1" != -o ]; do shift; done
+    cp "$FAKE/old-compose.yaml" "$2" ;;
   */healthz) [ -e "$FAKE/up" ] || exit 7; [ -e "$FAKE/sick" ] || printf ok ;;
   *) [ -e "$FAKE/port-taken" ] || exit 7 ;;
 esac
@@ -110,6 +127,8 @@ class Computer:
             "PATH": str(self.bin),
             "FAKE": str(self.fake),
             "DEPLOY": str(DEPLOY),
+            "BANK": BANK,
+            "OLD_IMAGE": OLD_IMAGE,
         }
         template = (DEPLOY / "install.sh").read_text(encoding="utf-8")
         self.script = release.installer(template, IMAGE)
@@ -222,11 +241,15 @@ def install_in_a_terminal(
             pass_fds=[theirs],
             preexec_fn=own_terminal,
         )
-        asked = os.read(ours, 10_000).decode()
     finally:
-        os.close(ours)
         os.close(theirs)
-    return result, asked
+    asked = b""
+    # One read can return only a part. Linux reports the end of a terminal as an error.
+    with contextlib.suppress(OSError):
+        while part := os.read(ours, 10_000):
+            asked += part
+    os.close(ours)
+    return result, asked.decode()
 
 
 @pytest.mark.parametrize(
@@ -546,16 +569,231 @@ def test_app_that_does_not_answer_is_reported(computer: Computer):
     assert "is running" not in result.stdout
 
 
-def test_another_version_is_never_touched(computer: Computer):
+OLD_COMPOSE = "# compose of 1.1.0\n"
+OLD_SETTINGS = f"""# my own comment
+MFB_IMAGE={OLD_IMAGE}
+MFB_SECRET_KEY=my&secret|key\\1
+MFB_BIND=0.0.0.0
+MFB_ALLOWED_HOSTS=bank.example
+MFB_SETUP_CODE=
+MFB_DEBUG=0
+MFB_PORT=8080
+"""
+
+
+def install_old_version(computer: Computer) -> Computer:
+    """Version 1.1.0 runs. Its .env has no TZ, as if that variable were new."""
     computer.dir.mkdir()
-    (computer.dir / ".env").write_text(f"MFB_IMAGE={IMAGE.replace(VERSION, '1.2.2')}\n")
-    before = (computer.dir / ".env").read_bytes()
-    result = computer.install("--local")
+    (computer.dir / ".env").write_text(OLD_SETTINGS)
+    (computer.dir / "compose.yaml").write_text(OLD_COMPOSE)
+    (computer.fake / "old-compose.yaml").write_text(OLD_COMPOSE)
+    computer.set("volume")
+    return computer
+
+
+@pytest.fixture
+def installed(computer: Computer) -> Computer:
+    return install_old_version(computer)
+
+
+def assert_not_updated(computer: Computer) -> None:
+    assert (computer.dir / ".env").read_text() == OLD_SETTINGS
+    assert (computer.dir / "compose.yaml").read_text() == OLD_COMPOSE
+    assert not re.search(r" (down|up -d)", computer.log())
+    assert not list(computer.dir.glob(".install.*"))
+
+
+def assert_updated(computer: Computer) -> None:
+    new = (computer.dir / ".env").read_text()
+    assert new.startswith(OLD_SETTINGS.replace(OLD_IMAGE, IMAGE))
+    added = new.removeprefix(OLD_SETTINGS.replace(OLD_IMAGE, IMAGE))
+    assert re.findall(r"^[A-Z_]+=.*", added, re.MULTILINE) == ["TZ=Europe/Prague"]
+    assert "# Time zone of your family" in added
+    assert (computer.dir / "compose.yaml").read_bytes() == (DEPLOY / "compose.yaml").read_bytes()
+    assert (computer.dir / ".env.old").read_text() == OLD_SETTINGS
+    assert (computer.dir / "compose.yaml.old").read_text() == OLD_COMPOSE
+    copy = computer.dir / "before-update.sqlite3"
+    assert copy.read_text() == BANK + "\n"
+    for private in (copy, computer.dir / ".env", computer.dir / ".env.old"):
+        assert stat.S_IMODE(private.stat().st_mode) == 0o600
+    assert not list(computer.dir.glob(".install.*"))
+
+
+def test_updates_an_older_version(installed: Computer):
+    result = installed.install("--update")
+    assert result.returncode == 0, result.stderr
+    assert_updated(installed)
+    assert "TZ=Europe/Prague" in result.stdout
+    assert f"My First Bank {VERSION} is running" in result.stdout
+    assert "http://localhost:8080" in result.stdout
+    assert "Setup code" not in result.stdout
+    assert f"version {VERSION}" in status_file(installed)
+    # Downloaded and copied while the old version still runs, and stopped with its own settings.
+    log = installed.log()
+    order = [f"pull {IMAGE}", "/srv/backup.sh", " down", " up -d", "/healthz"]
+    assert [log.index(step) for step in order] == sorted(log.index(step) for step in order)
+    assert (installed.fake / "downed").read_text() == f"MFB_IMAGE={OLD_IMAGE}\n"
+    assert not re.search(r"down .*-v|volume rm", log)
+
+
+@pytest.mark.parametrize(("answer", "updated"), [("\n", True), ("x\nn\n", False)])
+def test_asks_before_an_update(installed: Computer, answer: str, updated: bool):
+    result, asked = install_in_a_terminal(installed, answer)
+    assert result.returncode == 0, result.stderr
+    assert f"Version {OLD} is installed. This updates it to {VERSION}." in asked
+    assert "Start the app again after a reboot?" not in asked
+    if updated:
+        assert_updated(installed)
+    else:
+        assert_not_updated(installed)
+
+
+def test_update_without_a_terminal_needs_the_option(installed: Computer):
+    result = installed.install()
     assert result.returncode == 1
-    assert "#update" in result.stderr
-    assert (computer.dir / ".env").read_bytes() == before
-    assert [path.name for path in computer.dir.iterdir()] == [".env"]
-    assert " up -d" not in computer.log()
+    assert "add --update" in result.stderr
+    assert_not_updated(installed)
+
+
+def test_new_first_number_is_confirmed_in_a_terminal(installed: Computer):
+    installed.script = installed.script.replace(IMAGE, IMAGE.replace(VERSION, "2.0.0"))
+    result = installed.install("--update")
+    assert result.returncode == 1
+    assert "step by hand" in result.stderr
+
+    result, asked = install_in_a_terminal(installed, "\n", "--update")
+    assert result.returncode == 0
+    assert "STEP BY HAND" in asked
+    assert_not_updated(installed)
+
+
+@pytest.mark.parametrize(
+    ("image", "message"),
+    [
+        ("mfb:local", "does not name a released version"),
+        (OLD_IMAGE.replace(OLD, "1.10.0"), "version 1.10.0 is installed"),
+        (OLD_IMAGE.replace(OLD, VERSION), "another image of the same version"),
+    ],
+)
+def test_other_versions_are_not_updated(installed: Computer, image: str, message: str):
+    env = installed.dir / ".env"
+    env.write_text(OLD_SETTINGS.replace(OLD_IMAGE, image))
+    before = env.read_text()
+    result = installed.install("--update")
+    assert result.returncode == 1
+    assert message in result.stderr
+    assert env.read_text() == before
+    assert " down" not in installed.log()
+
+
+def test_linked_settings_are_not_updated(installed: Computer):
+    (installed.dir / ".env").rename(installed.home / "env")
+    (installed.dir / ".env").symlink_to(installed.home / "env")
+    result = installed.install("--update")
+    assert result.returncode == 1
+    assert "is a link" in result.stderr
+    assert_not_updated(installed)
+
+
+def test_changed_compose_file_stops_the_update_and_shows_the_change(installed: Computer):
+    changed = OLD_COMPOSE + "# my change\n"
+    (installed.dir / "compose.yaml").write_text(changed)
+    result = installed.install("--update")
+    assert result.returncode == 1
+    assert "> # my change" in result.stderr
+    assert (installed.dir / "compose.yaml").read_text() == changed
+    assert (installed.dir / ".env").read_text() == OLD_SETTINGS
+    assert " down" not in installed.log()
+
+
+def test_new_setting_without_a_default_stops_the_update(installed: Computer):
+    env = installed.dir / ".env"
+    settings = OLD_SETTINGS.replace("MFB_SECRET_KEY", "OTHER_KEY")
+    env.write_text(settings)
+    result = installed.install("--update")
+    assert result.returncode == 1
+    assert "run this again: MFB_SECRET_KEY." in result.stderr
+    assert env.read_text() == settings
+    assert " down" not in installed.log()
+
+
+@pytest.mark.parametrize("state", ["offline", "no-image", "no-copy"])
+def test_problem_before_the_old_version_stops_changes_nothing(installed: Computer, state: str):
+    installed.set(state)
+    installed.set("stopped")
+    assert installed.install("--update").returncode == 1
+    assert_not_updated(installed)
+
+
+def test_update_needs_the_bank_in_the_same_engine(installed: Computer):
+    (installed.fake / "volume").unlink()
+    result = installed.install("--update")
+    assert result.returncode == 1
+    assert "no volume mfb-data" in result.stderr
+    assert_not_updated(installed)
+
+
+def test_app_that_does_not_run_is_updated_too(installed: Computer):
+    installed.set("stopped")
+    assert installed.install("--update").returncode == 0
+    assert_updated(installed)
+
+
+@pytest.mark.parametrize("stopped", [False, True])
+def test_damaged_copy_of_the_database_stops_the_update(installed: Computer, stopped: bool):
+    installed.env["BANK"] = "0123456789ab\nSQLite format 3"
+    if stopped:
+        installed.set("stopped")
+    (installed.dir / "before-update.sqlite3").write_text("a good copy")
+    result = installed.install("--update")
+    assert result.returncode == 1
+    assert "is damaged" in result.stderr
+    assert (installed.dir / "before-update.sqlite3").read_text() == "a good copy"
+    assert_not_updated(installed)
+
+
+def test_repeat_after_a_failed_start_of_the_new_version(installed: Computer):
+    installed.set("up-fails")
+    result = installed.install("--update")
+    assert result.returncode == 1
+    assert "#go-back-to-the-previous-version" in result.stderr
+    (installed.fake / "up-fails").unlink()
+    assert installed.install().returncode == 0
+    assert_updated(installed)
+
+
+def test_repeat_after_every_possible_interruption_finishes_the_update(tmp_path: Path):
+    """Each program that the update calls is killed once; then the update runs again."""
+
+    def make(name: str) -> Computer:
+        (tmp_path / name).mkdir()
+        computer = install_old_version(Computer(tmp_path / name))
+        for tool in ("mv", "cp", "sed", "podman", "curl"):
+            real = computer.bin / tool
+            real.rename(computer.bin / f"real-{tool}")
+            (computer.bin / tool).write_text(
+                "#!/bin/sh\n"
+                'echo >>"$FAKE/calls"\n'
+                '[ "$(real-sed -n "$=" "$FAKE/calls")" != "${STOP_AT-}" ] || kill -9 $PPID\n'
+                f'exec real-{tool} "$@"\n'
+            )
+            (computer.bin / tool).chmod(0o755)
+        return computer
+
+    whole = make("whole")
+    assert whole.install("--update").returncode == 0
+    calls = len((whole.fake / "calls").read_text())
+    assert calls > 20
+    killed = 0
+    for stop in range(1, calls + 1):
+        computer = make(str(stop))
+        computer.env["STOP_AT"] = str(stop)
+        killed += computer.install("--update").returncode == -signal.SIGKILL
+        del computer.env["STOP_AT"]
+        result = computer.install("--update")
+        assert result.returncode == 0, (stop, result.stderr)
+        assert_updated(computer)
+    assert killed > 10, "the script itself, not only a part of a pipe"
 
 
 @pytest.mark.parametrize("dangling", [False, True])

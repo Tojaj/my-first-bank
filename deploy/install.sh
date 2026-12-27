@@ -1,13 +1,14 @@
 #!/bin/sh
-# Install My First Bank on this Linux computer, in ~/mfb:
+# Install My First Bank on this Linux computer, in ~/mfb, or update it there:
 #   curl -fsSL https://github.com/Tojaj/my-first-bank/releases/latest/download/install.sh | sh
 # Options go after "sh -s --":
 #   --network    phones and other devices in the home network can open the app
 #   --local      only this computer can open it
 #   --port N     use this port, not 8000
 #   --autostart, --no-autostart    with rootless Podman: start the app after a reboot, or not
+#   --update     update an older version without asking
 # It asks for what the options do not say. It needs Podman or Docker, with compose, and never
-# overwrites an existing .env, a changed compose.yaml or a bank. A repeat finishes a broken run.
+# overwrites your settings, a changed compose.yaml or a bank. A repeat finishes a broken run.
 set -eu
 
 # tools/release.py fills this in when it attaches the script to a release.
@@ -29,19 +30,21 @@ read_options() {
   access=''
   port=''
   autostart=ask
+  agreed=no
   while [ $# -gt 0 ]; do
     case $1 in
       --network) access=network ;;
       --local) access=local ;;
       --autostart) autostart=yes ;;
       --no-autostart) autostart=no ;;
+      --update) agreed=yes ;;
       --port)
         [ $# -ge 2 ] || die "--port needs a number"
         [ -n "$2" ] || die "--port needs a number"
         port=$2
         shift
         ;;
-      *) die "unknown option $1. The options are --network, --local, --port N, --autostart and --no-autostart." ;;
+      *) die "unknown option $1. The options are --network, --local, --port N, --autostart, --no-autostart and --update." ;;
     esac
     shift
   done
@@ -207,29 +210,35 @@ check_kept_settings() {
     die "$dir/.env is kept, and it says something else than your options. Nothing was changed. Set$change in that file, then run this again without options."
 }
 
+# download VERSION FILE [NAME]: a file of deploy/ of that version.
 download() {
-  curl -fsSL -o "$work/$1" "https://raw.githubusercontent.com/$REPO/v$version/deploy/$1" ||
-    die "could not download $1. Check the connection, then run this again."
+  curl -fsSL -o "$work/${3:-$2}" "https://raw.githubusercontent.com/$REPO/v$1/deploy/$2" ||
+    die "could not download $2. Check the connection, then run this again."
 }
 
-write_files() {
+make_work_directory() {
   umask 077
   mkdir -p "$dir"
+  # A run that was killed could not remove its own, and it can hold a copy of the settings.
+  rm -rf "$dir"/.install.*
   # Inside the directory, so that mv puts a whole file in place.
   work=$(mktemp -d "$dir/.install.XXXXXX")
   trap 'rm -rf "$work"' EXIT
   trap 'exit 1' HUP INT TERM
+}
 
-  download compose.yaml
+write_files() {
+  make_work_directory
+  download "$version" compose.yaml
   if [ -e "$dir/compose.yaml" ] || [ -L "$dir/compose.yaml" ]; then
     cmp -s "$work/compose.yaml" "$dir/compose.yaml" ||
       die "$dir/compose.yaml is not the one of version $version, so it was left alone. Move it away, then run this again."
   else
     mv "$work/compose.yaml" "$dir/compose.yaml"
   fi
-  [ "$resume" = no ] || return 0
+  [ "$mode" = install ] || return 0
 
-  download env.example
+  download "$version" env.example
   cp "$work/env.example" "$work/.env"
   secret_key=$(random_hex 32)
   setup_code=$(random_hex 10)
@@ -248,6 +257,135 @@ write_files() {
     printf '\n# The port of this computer on which the app listens.\nMFB_PORT=%s\n' "$port" >>"$work/.env"
   fi
   mv "$work/.env" "$dir/.env"
+}
+
+# Sets old_version from the settings. Stops unless this script holds a higher version.
+check_old_version() {
+  [ ! -L "$dir/.env" ] || die "$dir/.env is a link, so it is not updated. To update by hand: $RUNBOOK#update"
+  old_image=$(variable MFB_IMAGE)
+  old_version=$(printf '%s\n' "$old_image" |
+    sed -n "s|^${IMAGE%%:*}:\\([0-9]*\\.[0-9]*\\.[0-9]*\\)@sha256:[0-9a-f]*\$|\\1|p")
+  [ -n "$old_version" ] ||
+    die "$dir/.env does not name a released version, but MFB_IMAGE=$old_image. Nothing was changed. To update by hand: $RUNBOOK#update"
+  order=$(printf '%s.%s\n' "$old_version" "$version" | awk -F. '{
+    for (i = 1; i <= 3; i++) if ($i + 0 != $(i + 3) + 0) { print ($i + 0 < $(i + 3) + 0 ? "older" : "newer"); exit }
+    print "same" }')
+  case $order in
+    newer) die "version $old_version is installed, and this script is for the older $version. Nothing was changed. To go back: $RUNBOOK#go-back-to-the-previous-version" ;;
+    same) die "$dir/.env names another image of the same version $version. Nothing was changed." ;;
+  esac
+  bank=$(variable MFB_VOLUME)
+  bank=${bank:-$VOLUME}
+  $engine volume inspect "$bank" >/dev/null 2>&1 ||
+    die "$engine has no volume $bank, so there is no bank to update. Nothing was changed. If the app never started, move $dir away and run this again."
+}
+
+ask_update() {
+  notes=https://github.com/$REPO/releases
+  by_hand=no
+  if [ "${old_version%%.*}" != "${version%%.*}" ]; then
+    by_hand=yes
+    has_terminal ||
+      die "version $version needs a step by hand, so update in a terminal. Read first: $notes"
+  elif [ "$agreed" = yes ]; then
+    return 0
+  fi
+  has_terminal || die "version $old_version is installed. To update it to $version, add --update."
+  {
+    say "Version $old_version is installed. This updates it to $version."
+    say "What changed: $notes"
+    say "The bank and your settings stay, and the database is copied first."
+    if [ "$by_hand" = yes ]; then
+      say ""
+      say "THIS UPDATE NEEDS A STEP BY HAND. The text of the release says which one."
+    fi
+  } >/dev/tty
+  while :; do
+    if [ "$by_hand" = yes ]; then
+      printf 'Did you read it and do what it says? [y/N]: ' >/dev/tty
+    else
+      printf 'Update now? [Y/n]: ' >/dev/tty
+    fi
+    read -r answer </dev/tty || die "no answer, nothing was changed"
+    case $answer in
+      [Yy] | [Yy][Ee][Ss]) return 0 ;;
+      '') [ "$by_hand" = yes ] || return 0 ;;
+      [Nn] | [Nn][Oo]) ;;
+      *) continue ;;
+    esac
+    say "Nothing was changed."
+    exit 0
+  done
+}
+
+# The new .env: yours, with the new image and the variables that it does not have yet, each with
+# the comment and the default of env.example. A renamed variable, or one that changes its
+# meaning, needs a step of its own here, which depends on $old_version.
+new_settings() {
+  sed "s|^MFB_IMAGE=.*|MFB_IMAGE=$IMAGE|" "$dir/.env" >"$work/.env"
+  # The first file gives the names that exist; the second one is read by paragraphs.
+  awk -v version="$version" '
+    FNR == 1 { file++ }
+    file == 1 { if (match($0, /^[A-Z_]+=/)) known[substr($0, 1, RLENGTH)] = 1; next }
+    /^$/ { text = ""; next }
+    { text = text $0 "\n" }
+    match($0, /^[A-Z_]+=/) {
+      if (!(substr($0, 1, RLENGTH) in known)) {
+        if (text ~ /^# Required/ && RLENGTH == length($0)) print substr($0, 1, RLENGTH - 1) >missing
+        if (!added++) printf "\n# New in version %s:\n", version
+        else printf "\n"
+        printf "%s", text
+      }
+      text = ""
+    }' missing="$work/missing" "$work/.env" "$work/env.example" >"$work/added"
+  if [ -s "$work/missing" ]; then
+    die "version $version needs settings that have no default. Nothing was changed. Add to $dir/.env, then run this again: $(paste -s -d ' ' "$work/missing"). They are explained in https://github.com/$REPO/blob/v$version/deploy/env.example"
+  fi
+  if [ -s "$work/added" ]; then
+    say "New settings in .env:"
+    sed -n 's/^\([A-Z_]*=.*\)/  \1/p' "$work/added"
+    cat "$work/added" >>"$work/.env"
+  fi
+}
+
+copy_database() {
+  say "Copying the database..."
+  # The second command is for an app that does not run. It does not use compose, because
+  # podman-compose 1.3.0 prints the ID of a pod before the output of the container.
+  $compose exec -T web /srv/backup.sh </dev/null >"$work/copy" 2>/dev/null ||
+    $engine run --rm --network none -v "$bank:/data" --entrypoint /srv/backup.sh "$old_image" \
+      </dev/null >"$work/copy" ||
+    die "the database could not be copied, so nothing was updated"
+  # Every SQLite file starts with these characters.
+  [ "$(head -c 15 "$work/copy")" = 'SQLite format 3' ] ||
+    die "the copy of the database is damaged, so nothing was updated"
+  mv "$work/copy" "$dir/before-update.sqlite3"
+}
+
+# Everything that can fail comes before the app stops. The last file to change is .env: until
+# then a repeat does the whole update again, and after it a repeat only starts the app.
+update() {
+  make_work_directory
+  cd "$dir"
+  download "$old_version" compose.yaml original.yaml
+  download "$version" compose.yaml
+  download "$version" env.example
+  # An update that broke off has put the new file there already.
+  if ! cmp -s compose.yaml "$work/original.yaml" && ! cmp -s compose.yaml "$work/compose.yaml"; then
+    diff "$work/original.yaml" compose.yaml >&2 || :
+    die "$dir/compose.yaml was changed by hand, see above, and an update replaces it. Nothing was changed. Undo that, or update by hand: $RUNBOOK#update"
+  fi
+  new_settings
+  say "Downloading version $version..."
+  $engine pull "$IMAGE" </dev/null || die "could not download the image. Nothing was changed; run this again."
+  copy_database
+
+  mv "$work/original.yaml" compose.yaml.old
+  cp .env "$work/.env.old"
+  mv "$work/.env.old" .env.old
+  $compose down </dev/null || die "the old version could not be stopped. Run this again."
+  mv "$work/compose.yaml" compose.yaml
+  mv "$work/.env" .env
 }
 
 has_linger() { [ "$(loginctl show-user "$user" -p Linger --value 2>/dev/null)" = yes ]; }
@@ -400,19 +538,30 @@ write_status() {
     say "  4. Turn off the start after a reboot, if it is on and nothing else needs it."
     say "  5. Delete the directory $dir. If you skipped step 3, keep its file .env."
     say ""
-    say "Update, back up, repair: $RUNBOOK"
+    say "Update to the newest version:"
+    say "  curl -fsSL https://github.com/$REPO/releases/latest/download/install.sh | sh"
+    if [ -e "$dir/before-update.sqlite3" ]; then
+      say ""
+      say "before-update.sqlite3 is the whole bank from before the last update. Deleting the bank"
+      say "in the app does not delete this file."
+    fi
+    say ""
+    say "Back up, go back, repair: $RUNBOOK"
   } >"$work/INSTALLED.txt"
   mv "$work/INSTALLED.txt" "$file"
 }
 
 start() {
   cd "$dir"
-  say "Downloading and starting the app..."
+  say "Starting the app..."
+  go_back=''
+  [ ! -e .env.old ] || go_back="
+To go back to the version before the update: $RUNBOOK#go-back-to-the-previous-version"
   # Standard input can be this script, which compose must not read.
   if ! $compose up -d </dev/null; then
     [ "$compose" != 'podman compose' ] ||
       say "If it could not connect to a socket, run: systemctl --user enable --now podman.socket" >&2
-    die "the app did not start, see above. The files are in $dir; run this again to continue."
+    die "the app did not start, see above. The files are in $dir; run this again to continue.$go_back"
   fi
   port=$(variable MFB_PORT)
   port=${port:-8000}
@@ -426,9 +575,26 @@ start() {
     tries=$((tries + 1))
     [ "$tries" -lt 60 ] || die "the app does not answer. Look at its log:
   cd $dir && $compose logs web
-and at $RUNBOOK#if-it-does-not-start"
+and at $RUNBOOK#if-it-does-not-start$go_back"
     sleep 2
   done
+}
+
+show_next_steps() {
+  code=$(variable MFB_SETUP_CODE)
+  [ -z "$code" ] || say "Setup code:         $code   (for the first parent account)"
+  say ""
+  say "Left to do:"
+  say "- Open the app and create the first parent account."
+  case $bind in
+    127.0.0.1 | '') ;;
+    *)
+      say "- Give this computer a fixed address in your router. Another name or address must be"
+      say "  in MFB_ALLOWED_HOSTS in $dir/.env. Never open the app to the internet."
+      ;;
+  esac
+  say "- Copy the bank to another machine regularly:"
+  say "  $RUNBOOK#back-up"
 }
 
 show_result() {
@@ -450,20 +616,11 @@ show_result() {
       ;;
     *) say "On other devices:   http://$bind:$port" ;;
   esac
-  code=$(variable MFB_SETUP_CODE)
-  [ -z "$code" ] || say "Setup code:         $code   (for the first parent account)"
-  say ""
-  say "Left to do:"
-  say "- Open the app and create the first parent account."
-  case $bind in
-    127.0.0.1 | '') ;;
-    *)
-      say "- Give this computer a fixed address in your router. Another name or address must be"
-      say "  in MFB_ALLOWED_HOSTS in $dir/.env. Never open the app to the internet."
-      ;;
-  esac
-  say "- Copy the bank to another machine regularly:"
-  say "  $RUNBOOK#back-up"
+  if [ "$mode" = update ]; then
+    say "Before the update:  $dir/before-update.sqlite3, a copy of the whole bank"
+  else
+    show_next_steps
+  fi
   say ""
   show_autostart
   [ "$status" = no ] ||
@@ -485,25 +642,41 @@ main() {
 
   check_system
   find_engine
-  resume=no
+  mode=install
   if [ -e "$dir/.env" ] || [ -L "$dir/.env" ]; then
-    grep -qxF "MFB_IMAGE=$IMAGE" "$dir/.env" ||
-      die "$dir/.env already belongs to another version. Nothing was changed. To update: $RUNBOOK#update"
-    check_kept_settings
-    resume=yes
-    say "Keeping the settings in $dir/.env."
-  else
-    if $engine volume inspect "$VOLUME" >/dev/null 2>&1; then
-      die "there already is a bank, in the volume $VOLUME, but no $dir/.env. Nothing was changed. To run that bank, install by hand: $RUNBOOK#install"
-    fi
-    port=${port:-8000}
-    check_port
-    ask_access
+    mode=resume
+    grep -qxF "MFB_IMAGE=$IMAGE" "$dir/.env" || mode=update
   fi
+  case $mode in
+    install)
+      if $engine volume inspect "$VOLUME" >/dev/null 2>&1; then
+        die "there already is a bank, in the volume $VOLUME, but no $dir/.env. Nothing was changed. To run that bank, install by hand: $RUNBOOK#install"
+      fi
+      port=${port:-8000}
+      check_port
+      ask_access
+      ;;
+    resume)
+      check_kept_settings
+      say "Keeping the settings in $dir/.env."
+      ;;
+    update)
+      check_old_version
+      check_kept_settings
+      ask_update
+      # Whoever declined this at the installation is not asked at every update.
+      [ "$autostart" != ask ] || autostart=no
+      ;;
+  esac
   ask_autostart
 
-  say "Installing My First Bank $version in $dir, with $compose."
-  write_files
+  if [ "$mode" = update ]; then
+    say "Updating My First Bank in $dir from $old_version to $version, with $compose."
+    update
+  else
+    say "Installing My First Bank $version in $dir, with $compose."
+    write_files
+  fi
   enable_autostart
   start
   write_status
