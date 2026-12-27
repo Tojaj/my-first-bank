@@ -1,10 +1,11 @@
 {# Django itself links the input to the ids of the help and the error with aria-describedby. #}
-{% load parts %}
+{% load i18n parts %}
 {% if field.field.look %}<div class="part-row {{ field.field.look }}">{% endif %}
 {% if field.field.widget.input_type == "radio" %}
 <div class="field">
   <fieldset class="choices"{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}><legend>{{ field.label }}</legend>
-    {% for choice in field %}<label>{{ choice.tag }} {{ choice.choice_label }}</label>
+    {% for choice in field %}{% if forloop.counter0 and forloop.counter0 == field.field.separate_after %}<p class="or">{% translate "or split it" %}</p>
+    {% endif %}<label>{{ choice.tag }} {{ choice.choice_label }}</label>
     {% endfor %}
   </fieldset>
 {% else %}

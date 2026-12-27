@@ -8,7 +8,7 @@ The chosen design is "Ranní obloha" with home card 1 and envelope detail B (cho
 - `parts.html`: every part with its states.
 - `mfb.css`: the whole design, plain CSS. This is the file to take into the app.
 - `demo.css`: only lays out the two reference pages. Do not copy it.
-- `icons/`: 28 SVG files. `fonts/`: the font and its licence.
+- `icons/`: 31 SVG files. `fonts/`: the font and its licence.
 
 There are no inline styles, no scripts and nothing loaded from the internet. Names and amounts are invented samples.
 
@@ -123,6 +123,7 @@ The currency is 58 % of the number's size and lighter. Put a non-breaking space 
 - **Balance chart.** Steps, not slopes, because the balance changes only at a movement. `x = 46 + 256 × day / days`, `y = 12 + 156 × (1 − balance / axis maximum)`. Its text does not grow with the browser's text size, so keep the sentence below it.
 - **Filter.** A native `<details>`. The server adds `open` when a filter is on. It works with the HTMX swap of `#history` as it is.
 - **Two questions in the simulator.** CSS `:has()` hides the field that the chosen question does not use. Wrap the fields in `.ask-goal` and `.ask-weeks`.
+- **Where a deposit goes.** One list of radio buttons (`.choices`): the envelopes, a separator (`.or`), then the two ways to split. `.mark` holds the icon; with a class `env-…` the icon takes the colour of the envelope. CSS `:has()` hides the `.part-row` fields until "Podle částek" is selected.
 - **"Další".** A `popover` that slides over the bottom of the page, opened by `popovertarget`, without a script. A browser without popover support would show it always open, which still works.
 - **Explanation.** The info button opens a `popover`, which needs no script.
 - **Saving.** HTMX adds `.htmx-request`; the button then shows "Ukládám…".

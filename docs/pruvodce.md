@@ -25,7 +25,9 @@ vyplníte i cíl, obálka ukazuje, kolik do něj chybí.
 Dítě vám dá peníze a vy je zapíšete:
 
 1. Na stránce dítěte zvolte **Zadat vklad**.
-2. Napište celý vklad a kolik z něj patří do které obálky. Co nerozdělíte, půjde do první obálky.
+2. Napište celý vklad a vyberte, kam ho uložit: do jedné obálky, **Rovným dílem do všech**, nebo
+   **Podle částek**. Podle částek napíšete, kolik patří do které obálky, a co nerozdělíte, půjde do
+   první obálky.
 3. Zvolte **Pokračovat**, zkontrolujte shrnutí a potvrďte ho tlačítkem **Uložit vklad**.
 
 Příklad: dítě přinese 200 Kč a 150 Kč z nich chce dát na Lego hrad. Zbylých 50 Kč půjde samo do

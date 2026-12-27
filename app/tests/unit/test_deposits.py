@@ -4,7 +4,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from domain.deposits import DepositLine, DepositPart, MatchedLine, allocate_deposit, match_deposit
+from domain.deposits import (
+    DepositLine,
+    DepositPart,
+    MatchedLine,
+    allocate_deposit,
+    match_deposit,
+    split_evenly,
+)
 from domain.errors import AllocationExceedsTotal, AmountOutOfRangeError
 from domain.ledger import MatchingReason
 from domain.matching import MatchingOutcome, MatchingRule, MatchingTerms
@@ -36,6 +43,30 @@ def test_opr_001_fully_allocated_deposit_has_no_remainder():
         ("bike", 20_000, 0),
     ]
     assert allocate(100, ("savings", 100)) == [("savings", 100, 0)]
+
+
+@pytest.mark.parametrize(
+    ("total", "share"),
+    [
+        (10_000, 3_300),
+        (30_000, 10_000),
+        (10_050, 3_300),
+        # Exactly 1 Kč for each, and one haler less.
+        (300, 100),
+        (299, 99),
+        (2, 0),
+    ],
+)
+def test_opr_001_even_split(total: int, share: int):
+    parts = split_evenly(total, ["savings", "lego", "bike"])
+    assert parts == [DepositPart(name, share) for name in ("savings", "lego", "bike")]
+
+
+@given(st.integers(1, MAX_MONEY_HALERS), st.integers(1, 30))
+def test_opr_001_even_split_leaves_little_for_the_default_envelope(total: int, count: int):
+    parts = split_evenly(total, [str(number) for number in range(count)])
+    unit = 100 if total >= 100 * count else 1
+    assert 0 <= total - sum(part.amount_halers for part in parts) < unit * count
 
 
 def test_opr_002_excessive_allocation_is_refused():

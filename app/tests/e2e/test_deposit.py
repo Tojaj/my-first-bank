@@ -1,6 +1,7 @@
 """The page on which a parent enters a deposit (issue #156)."""
 
 import html
+import re
 from datetime import date
 from typing import Any
 
@@ -72,9 +73,13 @@ class Anna:
         self.browser.post("/sign-in", {"sign_in_name": "eva", "password": PASSWORD})
 
     def typed(self, total: str, note: str = "", **parts: str) -> dict[str, str]:
-        """The fields of the form; `parts` by the names `savings`, `lego` and `bike`."""
+        """The fields of the form; `parts` by the names `savings`, `lego` and `bike`.
+
+        Amounts are typed after "By amounts" was selected, unless `into` says something else.
+        """
+        into = parts.pop("into", "parts")
         typed = {f"part_{getattr(self, name)}": amount for name, amount in parts.items()}
-        return {"total": total, "note": note, **typed}
+        return {"total": total, "into": into, "note": note, **typed}
 
     def review(self, total: str, note: str = "", **parts: str) -> str:
         return self.send(self.typed(total, note, **parts), "review")
@@ -132,7 +137,7 @@ def test_fr_2_7_only_the_default_envelope(anna: Anna):
     anna.archive(anna.lego)
     anna.archive(anna.bike)
     page = main(anna.browser.get(anna.url))
-    assert not any(name.startswith("part_") for name in inputs(page))
+    assert not any(name.startswith("part_") or name == "into" for name in inputs(page))
     anna.saved(inputs(anna.review("10")))
     assert balance(anna.savings) == 1_000
 
@@ -151,6 +156,171 @@ def test_section_6_4_no_link_in_child_view_or_the_archive(anna: Anna):
 
 def test_section_7_8_deposit_of_an_unknown_child(parent: Client):
     assert parent.get(f"/children/{UNKNOWN_ID}/deposit").status_code == 404
+
+
+# Where the deposit goes (issue #229)
+
+
+def selected(page: str) -> str:
+    """The value of the choice that is selected."""
+    [tag] = [tag for tag in re.findall(r"<input[^>]*>", page) if " checked" in tag]
+    assert ' name="into"' in tag
+    return re.findall(r' value="([^"]*)"', tag)[0]
+
+
+def test_us_1_3_choices(anna: Anna):
+    page = main(anna.browser.get(anna.url))
+    values = re.findall(r'<input[^>]* name="into" value="([^"]*)"', page)
+    assert values == [anna.savings, anna.bike, anna.lego, "evenly", "parts"]
+    text = words(page)
+    assert (
+        "Where to put the deposit Savings Bike Lego or split it Evenly into all By amounts" in text
+    )
+    assert selected(page) == anna.savings
+    # The same color as on the page of the child, whatever the order of this list.
+    page = main(anna.browser.get(f"{anna.url}?envelope={anna.lego}"))
+    assert re.findall(r'<span class="mark (env-\d)">.*?</span><span>(\w+)', page) == [
+        ("env-3", "Lego"),
+        ("env-1", "Savings"),
+        ("env-2", "Bike"),
+    ]
+
+
+def test_fr_2_7_envelope_of_the_page_is_selected(anna: Anna):
+    assert selected(main(anna.browser.get(f"{anna.url}?envelope={anna.lego}"))) == anna.lego
+    anna.archive(anna.lego)
+    for unknown in ("x", UNKNOWN_ID, anna.lego):
+        page = main(anna.browser.get(f"{anna.url}?envelope={unknown}"))
+        assert selected(page) == anna.savings
+
+
+@pytest.mark.parametrize("name", ["savings", "lego"])
+def test_opr_001_whole_deposit_into_one_envelope(anna: Anna, name: str):
+    into = getattr(anna, name)
+    # What was typed for the parts before, here even wrong, does not count.
+    page = anna.review("200", into=into, bike="sto")
+    text = words(page)
+    assert f"{name.capitalize()} +200 Kč Balance: 0 Kč → 200 Kč" in text
+    assert "Automatic rest" not in text
+    assert "Bike" not in text
+    anna.saved(inputs(page))
+    assert balance(into) == sum(anna.balances()) == 20_000
+
+
+@pytest.mark.parametrize(
+    ("total", "savings", "others", "rest"),
+    [("100", "34", "33", "1"), ("300", "100", "100", ""), ("2", "0.68", "0.66", "0.02")],
+)
+def test_opr_001_even_split(anna: Anna, total: str, savings: str, others: str, rest: str):
+    page = anna.review(total, into="evenly")
+    text = words(page)
+    automatic = f"Automatic rest to the default envelope: {rest} Kč " if rest else ""
+    assert f"Savings +{savings} Kč {automatic}Balance" in text
+    assert f"Bike +{others} Kč Balance" in text
+    assert f"Lego +{others} Kč Balance" in text
+    anna.saved(inputs(page))
+    assert sum(anna.balances()) == int(total) * 100
+
+
+def test_opr_010_even_split_can_miss_the_smallest_deposit(anna: Anna):
+    anna.add_rule(anna.lego, min_deposit_halers=5_000)
+    assert "The parent adds nothing: the smallest deposit" in words(
+        anna.review("100", into="evenly")
+    )
+
+
+def test_dat_011_even_split_with_other_envelopes_than_in_the_summary(anna: Anna):
+    fields = inputs(anna.review("100", into="evenly"))
+    anna.archive(anna.lego)
+    page = anna.send(fields)
+    text = words(page)
+    assert "The envelopes of the child changed meanwhile. Nothing was saved." in text
+    assert "What the parent adds" not in text
+    assert "Savings +50 Kč" in text
+    anna.add_envelope("Train")
+    page = anna.send(inputs(page))
+    assert "Train +33 Kč" in words(page)
+    assert sum(anna.balances()) == 0
+    anna.saved(inputs(page))
+    assert anna.balances() == (3_400, 0, 3_300)
+
+
+def test_dat_011_even_split_left_with_the_default_envelope(anna: Anna):
+    fields = inputs(anna.review("100", into="evenly"))
+    anna.archive(anna.lego)
+    anna.archive(anna.bike)
+    page = anna.send(fields)
+    assert "The envelopes of the child changed meanwhile." in page
+    anna.saved(inputs(page))
+    assert balance(anna.savings) == 10_000
+
+
+def test_opr_024_selected_envelope_was_archived(anna: Anna):
+    fields = inputs(anna.review("30", into=anna.lego))
+    anna.archive(anna.lego)
+    page = anna.send(fields)
+    assert "This envelope is archived, so it can only be viewed. Nothing was saved." in page
+    assert 'id="id_into_error"' in page
+    assert "Lego (archived)" in page
+    assert selected(page) == anna.lego
+    assert anna.balances() == (0, 0, 0)
+    anna.archive(anna.bike)
+    # Also if only the default envelope is left; its deposit needs no new summary.
+    assert 'id="id_into_error"' in anna.send(fields)
+    anna.saved(inputs(anna.review("30", into=anna.savings)))
+    assert balance(anna.savings) == 3_000
+
+
+def test_dat_011_other_envelopes_do_not_matter_for_one_envelope(anna: Anna):
+    fields = inputs(anna.review("30", into=anna.savings))
+    anna.archive(anna.lego)
+    anna.archive(anna.bike)
+    anna.saved(fields)
+    assert balance(anna.savings) == 3_000
+
+
+def test_dat_011_renamed_envelope_does_not_matter_for_an_even_split(anna: Anna):
+    fields = inputs(anna.review("100", into="evenly"))
+    Envelope.objects.filter(id=anna.bike).update(name="Zebra")
+    anna.saved(fields)
+    assert anna.balances() == (3_400, 3_300, 3_300)
+
+
+def test_opr_001_without_a_choice_the_amounts_count(anna: Anna):
+    typed = anna.typed("30", lego="10")
+    del typed["into"]
+    anna.saved(inputs(anna.send(typed, "review")))
+    assert anna.balances() == (2_000, 1_000, 0)
+
+
+def test_dat_015_limit_of_the_selected_envelope(anna: Anna):
+    anna.bank.bonus(anna.lego, MAX_MONEY_HALERS)
+    for into in (anna.lego, "evenly"):
+        page = anna.review("30", into=into)
+        assert "it would exceed the limit" in page
+        assert 'id="id_into_error"' in page
+
+
+def test_opr_024_even_split_of_a_child_archived_meanwhile(anna: Anna):
+    fields = inputs(anna.review("30", into="evenly"))
+    services.bank.archive_profile(anna.bank.token(FormKind.ARCHIVE_PROFILE), anna.id, frozenset())
+    assert "This child is archived" in anna.send(fields)
+
+
+def test_opr_029_unknown_choice_is_refused(anna: Anna, bank: Bank):
+    for bad in ("x", UNKNOWN_ID, bank.savings):
+        assert anna.answer(anna.typed("30", into=bad), "review").status_code == 400
+
+
+def test_section_6_4_choice_survives_editing_and_unlocking(anna: Anna):
+    fields = inputs(anna.review("30", into="evenly"))
+    assert selected(anna.send(fields, "edit")) == "evenly"
+    anna.browser.post("/lock")
+    refused: Any = anna.answer(fields)
+    anna.browser.post(refused["Location"], {"password": PASSWORD})
+    page = main(anna.browser.get(anna.url))
+    assert ENTRIES_KEPT in page
+    assert selected(page) == "evenly"
 
 
 # Splitting
