@@ -133,7 +133,7 @@ Rules:
 | Implement a slice test-first | skill `tdd-slice`: red, green, refactor, evidence in PR |
 | Change a domain rule | skill `spec-change`: spec text, schema, fixtures, validator, tests together |
 | Add a persistence migration | skill `add-migration` |
-| Add a Czech UI string | skill `add-ui-string` (source string, catalog, test) |
+| Add a UI string | skill `add-ui-string` (English source string, Czech translation, test) |
 | Add a dependency | skill `add-dependency` (issue first, owner approval, lockfile) |
 | Open a PR | PR template, skill `open-pr` (checklist, `make ci`, red evidence) |
 | Review a PR (coordinator) | skill `review-pr` (criteria, rule coverage, escape hatches) |

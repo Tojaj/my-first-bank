@@ -102,7 +102,9 @@ Then continue with step 6 below.
 
 6. Open `http://bank.example:8000` (your name or address) in a browser. Create the first parent
    account with the setup code, then set up the bank. Add the other parent
-   in the settings (**Nastavení**, then **Přidat dalšího rodiče**). The app is in Czech.
+   in the settings: **Settings** (Nastavení), then **Add another parent** (Přidat dalšího rodiče).
+   The app is in English and Czech. Each device chooses its language on the sign-in page or in the
+   settings.
 7. Set up the regular copy, see [Back up](#back-up).
 
 Keep your settings in `.env`, not in `compose.yaml`: an update replaces `compose.yaml`.
@@ -221,7 +223,7 @@ before the update as well. **Everything entered since the update is lost.**
 
 There are two kinds of backup. Use both.
 
-| | ZIP from the app (**Zálohovat banku**) | Copy of the database |
+| | ZIP from the app: **Back up the bank** (Zálohovat banku) | Copy of the database |
 |---|---|---|
 | Holds | the whole bank: children, envelopes, history, rules | the same, and parent accounts, password hashes and sign-ins |
 | Made | by a parent, in the browser | by you, with a command, also by a timer |
@@ -264,8 +266,8 @@ ssh pi@server.example 'cd ~/mfb && podman compose exec -T web /srv/backup.sh' > 
 mv mfb.sqlite3.new "mfb-$(date +%A).sqlite3"
 ```
 
-It keeps one copy for each day of the week. **Smazat celou banku** (delete the entire bank) in the app does not reach these
-files: delete them yourself.
+It keeps one copy for each day of the week. **Delete the entire bank** (Smazat celou banku) in the
+app does not reach these files: delete them yourself.
 
 ## Put a copy of the database in place
 
@@ -341,11 +343,11 @@ An import in the app replaces the whole bank. Just before that, the server copie
 A ZIP backup holds the whole bank, but no parent accounts or passwords. To move the accounts too,
 [copy the database](#back-up) and [put it in place](#put-a-copy-of-the-database-in-place) instead.
 
-1. On the old server, open **Zálohovat banku** (back up the bank) and download the file. Then stop the old server
+1. On the old server, open **Back up the bank** (Zálohovat banku) and download the file. Then stop the old server
    (`podman compose down`): two servers with the same bank would each go their own way, and nothing
    can merge them again.
 2. [Install](#install) on the new server and create the first parent account.
-3. Open **Obnovit banku ze zálohy** (restore the bank from a backup) there and choose the file. The app checks it and shows what
+3. Open **Restore the bank from a backup** (Obnovit banku ze zálohy) there and choose the file. The app checks it and shows what
    is in it and what it would replace. Nothing changes before you confirm.
 
 Interest for weeks that passed since the backup is added right after the import. A backup from a

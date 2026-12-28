@@ -231,7 +231,8 @@ def _czech_words() -> frozenset[str]:
     """The words of the Czech translations that no English text has."""
     english, czech = set[str](), set[str]()
     target = english
-    for line in CATALOG.read_text().splitlines():
+    # Up to the first empty line is the header of the catalog, which is not text of the app.
+    for line in CATALOG.read_text().partition("\n\n")[2].splitlines():
         if line.startswith("msg"):
             target = czech if line.startswith("msgstr") else english
         if not line.startswith("#"):

@@ -49,8 +49,8 @@ Targets are listed by `make help`; `tools/spec_rule.py --list` lists all rule ID
 - Domain code reads time only via `domain.clock.Clock`; a test scans `app/domain/` for `time`/`datetime` calls.
 - `import-linter` fails the build if `domain` imports Django, `persistence` or `web`.
 - Money and time are integers (halers, UTC milliseconds), never floats.
-- Every text a user sees is an English gettext string with a Czech translation
-  (`add-ui-string` skill); `make check` fails on a missing one. Needs GNU `gettext`.
+- Every text a user sees is an English gettext string, which people read as it is, with a Czech
+  translation (`add-ui-string` skill); `make check` fails on a missing one. Needs GNU `gettext`.
 - Test names carry the rule ID: `test_tim_010_...`; `make spec` reports rules with no test.
 - `make test` enforces 85% coverage, and 95% of `domain/` when run without `ARGS`; `make container-smoke` needs Podman (preferred) or Docker.
 - Secrets come from `MFB_*` environment variables, never from the repo or image.

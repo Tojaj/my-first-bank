@@ -538,7 +538,7 @@ write_status() {
     esac
     say ""
     say "Uninstall:"
-    say "  1. Save a backup, if you may want the bank again. In the app: Zálohovat banku."
+    say "  1. Save a backup, if you may want the bank again. In the app: Back up the bank (Zálohovat banku)."
     say "  2. Remove the app. The bank stays:"
     say "       cd $dir && $compose down"
     say "  3. DELETE THE BANK for ever, with all children and their history:"
@@ -607,7 +607,7 @@ show_next_steps() {
 
 show_result() {
   say ""
-  say "My First Bank $version is running. The app is in Czech."
+  say "My First Bank $version is running. The app is in English and Czech."
   say ""
   if [ "$address" = 127.0.0.1 ]; then
     say "On this computer:   http://localhost:$port"

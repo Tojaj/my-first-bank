@@ -5,12 +5,13 @@ a parent on a home server (Raspberry Pi 5, Python/Django, SQLite).
 
 Status: working app, before its 1.0.0 release.
 
-<img src="docs/images/child-page.png" width="390" alt="The page of a child in Czech: the total balance and two envelopes, one with a goal.">
+<img src="docs/images/child-page.png" width="390" alt="The page of a child: the total balance and two envelopes, one with a goal.">
 
 The original Android specification is archived in
 [Tojaj/my-first-bank-specs](https://github.com/Tojaj/my-first-bank-specs).
 
-For parents who use the bank: [a short guide in Czech](docs/pruvodce.md).
+For parents who use the bank, a short guide: [in English](docs/parents-guide.md) or
+[in Czech](docs/pruvodce.md).
 
 ## Try it
 
@@ -28,8 +29,9 @@ With Docker:
 docker run --rm -it -p 127.0.0.1:8000:8000 -e MFB_SECRET_KEY=just-trying ghcr.io/tojaj/my-first-bank:latest
 ```
 
-Then open <http://localhost:8000>. The app is in Czech. Only this computer can open it, and Ctrl+C
-stops it and **deletes everything you entered**. To keep a bank, [install it](#run-it-on-a-server).
+Then open <http://localhost:8000>. The app is in English and Czech: it follows your browser, and each
+device can switch. Only this computer can open it, and Ctrl+C stops it and **deletes everything you
+entered**. To keep a bank, [install it](#run-it-on-a-server).
 
 ## Development
 

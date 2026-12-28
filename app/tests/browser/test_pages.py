@@ -158,3 +158,7 @@ def test_nfr_1_1_no_policy_violation_is_seen(page: Page, eva: ParentAccount):
     page.evaluate("document.body.setAttribute('style', 'color: red')")
     page.wait_for_timeout(100)
     assert any("Content Security Policy" in text for text in errors)
+
+
+def test_loc_003_header_of_the_catalog_is_not_czech_text():
+    assert {"project", "charset", "plural"} & checks._czech_words() == set()
