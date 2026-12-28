@@ -798,7 +798,9 @@ msgstr "Sazba je uložená."
 msgid "Interest"
 msgstr "Úrok"
 
-msgid "This envelope now has the same rate as the whole bank."
+msgid ""
+"This envelope has changed in the meantime. It now has the same rate as the "
+"whole bank."
 msgstr "Obálka má mezitím stejnou sazbu jako celá banka."
 
 #, python-format

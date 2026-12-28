@@ -200,7 +200,11 @@ def envelope_rate(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
     def changed(current: int | NextCycle | BankConfiguration | None) -> Changed:
         match current:
             case None:
-                return Changed(gettext("This envelope now has the same rate as the whole bank."))
+                text = gettext(
+                    "This envelope has changed in the meantime. "
+                    "It now has the same rate as the whole bank."
+                )
+                return Changed(text)
             case NextCycle():
                 return _next_cycle_changed(current)
             case BankConfiguration():

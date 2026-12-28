@@ -346,7 +346,7 @@ def test_opr_029_rate_changed_by_the_other_parent(parent: Client):
     assert "4% per week (only this envelope) → 5% per week" in words(page)
     set_own_rate("Hrad", None)
     page = main(confirm(parent, url, page))
-    assert "This envelope now has the same rate as the whole bank." in page
+    assert "This envelope has changed in the meantime. It now has the same rate" in page
     assert own_rate() is None
     assert confirm(parent, url, page).status_code == 302
     assert own_rate() == 500

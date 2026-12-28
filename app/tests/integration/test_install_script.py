@@ -182,6 +182,7 @@ def test_installs_for_the_home_network(computer: Computer):
     assert settings["MFB_DEBUG"] == "0"
     assert re.fullmatch(r"[0-9a-f]{64}", settings["MFB_SECRET_KEY"])
     assert re.fullmatch(r"[a-hjkmnp-z2-9]{4}-[a-hjkmnp-z2-9]{4}", settings["MFB_SETUP_CODE"])
+    assert "The app is in English and Czech." in result.stdout
     assert "http://192.168.1.10:8000" in result.stdout
     assert settings["MFB_SETUP_CODE"] in result.stdout
     assert settings["MFB_SECRET_KEY"] not in result.stdout + result.stderr

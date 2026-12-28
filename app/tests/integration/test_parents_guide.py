@@ -116,5 +116,5 @@ def test_each_guide_links_to_the_other_at_the_top():
         assert f"]({other.file_name})" in guide.text.partition("\n# ")[0]
 
 
-def test_readme_links_to_the_guide():
-    assert f"(docs/{CZECH.file_name})" in (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+def test_readme_links_to_the_guide(guide: Guide):
+    assert f"(docs/{guide.file_name})" in (REPO_ROOT / "README.md").read_text(encoding="utf-8")

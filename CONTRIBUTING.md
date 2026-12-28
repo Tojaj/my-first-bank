@@ -51,9 +51,10 @@ and before the next migration is written, store databases of that version too:
 cd app && uv run python -m tests.store_databases
 ```
 
-## Czech texts
+## Texts of the app
 
-The code holds English source strings; `app/locale/cs/LC_MESSAGES/django.po` holds the Czech
+The app speaks English and Czech. The code holds the English strings, which people read as they
+are, so write them in good, plain English. `app/locale/cs/LC_MESSAGES/django.po` holds the Czech
 ones. After changing a text, run `make messages`, translate the new entries (terms from
 `GLOSSARY.md`) and remove any `fuzzy` mark. `make check` and CI fail while the catalog is
 out of date or has an empty or fuzzy entry. Compiled `.mo` files are not committed. If two
