@@ -48,7 +48,8 @@ case "$(basename "$0") $*" in
   *" run --rm -T "*) echo 0123456789ab; echo "$BANK" ;;
   *" run --rm --network none -v mfb-data:/data --entrypoint /srv/backup.sh $OLD_IMAGE")
     [ ! -e "$FAKE/no-copy" ] || exit 1; echo "$BANK" ;;
-  *" down") [ ! -e "$FAKE/down-fails" ] || exit 1; grep "^MFB_IMAGE=" .env >"$FAKE/downed" ;;
+  *" down") [ ! -e "$FAKE/down-fails" ] || exit 1
+    grep "^MFB_IMAGE=" .env >"$FAKE/downed"; echo mfb_web_1 ;;
   *" up -d")
     # A compose that reads standard input would swallow the rest of a piped script.
     cat >"$FAKE/stdin"
@@ -635,6 +636,11 @@ def test_updates_an_older_version(installed: Computer):
     assert [log.index(step) for step in order] == sorted(log.index(step) for step in order)
     assert (installed.fake / "downed").read_text() == f"MFB_IMAGE={OLD_IMAGE}\n"
     assert not re.search(r"down .*-v|volume rm", log)
+    # What podman prints about the old container stands between its own two lines.
+    assert (
+        "Copying the database...\nStopping the old version...\nmfb_web_1\n"
+        "The old version is stopped.\nStarting the app...\n"
+    ) in result.stdout
 
 
 @pytest.mark.parametrize(("answer", "updated"), [("\n", True), ("x\nn\n", False)])
