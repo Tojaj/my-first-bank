@@ -78,7 +78,7 @@ def test_section_6_4_deposit_after_unlocking(page: Page, filled_bank: Bank, cloc
     press(page, "main button[value=review]")
     assert "/unlock?next=" in page.url
     page.fill("#id_password", PASSWORD)
-    press(page, "main form button[type=submit]")
+    press(page, "main button.primary")
 
     assert page.input_value("#id_total") == "120"
     assert page.is_checked("[name=into][value=parts]")

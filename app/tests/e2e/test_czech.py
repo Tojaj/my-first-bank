@@ -27,7 +27,7 @@ def text(response: Any) -> str:
 
 
 def test_loc_003_pages_are_czech(client: Client, eva: ParentAccount):
-    page = text(client.get("/sign-in", headers={"accept-language": "en"}))
+    page = text(client.get("/sign-in", headers={"accept-language": "cs"}))
     assert '<html lang="cs">' in page
     assert "Heslo" in page
     assert "Dětská Rodičovská Banka" in page

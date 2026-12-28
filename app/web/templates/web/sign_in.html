@@ -3,6 +3,7 @@
 {% block title %}{% translate "Sign in" %}{% endblock %}
 {% block heading %}{% translate "Sign in" %}{% endblock %}
 {% block header %}{% include "web/parts/header.html" with without_button=True %}{% endblock %}
+{% block back %}{% include "web/parts/language.html" %}{% endblock %}
 {% block content %}
 {% if error %}{% warning %}{{ error }}{% endwarning %}{% endif %}
 {# No action: the form goes to the current address, which carries `next`. #}

@@ -111,7 +111,10 @@ def test_section_5_2_commas_between_thousands(parent: Client, settings: Any, nam
 
 def test_section_5_2_a_rate_has_no_commas_between_thousands(parent: Client):
     page = ask(parent, rate="1,000", goal="5")
-    assert list(field_errors(page)) == ["rate"]
+    # Not "out of range", which would mean that it was read as a thousand.
+    assert field_errors(page) == {
+        "rate": "Write a number with at most 2 decimal places, for example 50 or 12.50."
+    }
 
 
 @pytest.mark.parametrize("name", ["balance", "deposit", "goal"])

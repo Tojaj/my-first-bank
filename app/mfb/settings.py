@@ -60,6 +60,8 @@ MIDDLEWARE = [
     # These two before everything that can answer with an error page or a redirect.
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "web.middleware.htmx_redirects",
+    # Before everything that can fail, so that a page about an error has the right language too.
+    "web.middleware.LanguageMiddleware",
     "mfb.uploads.delete_uploads",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "web.middleware.session_limits",
@@ -148,8 +150,13 @@ LOGGING = {
     },
 }
 
-# Czech only (LOC-003). Without LocaleMiddleware the browser's language does not matter.
-LANGUAGE_CODE = "cs"
+# Each device has its own (LOC-003): the choice in a cookie, else what the browser asks for, else
+# LANGUAGE_CODE. The names are never translated.
+LANGUAGES = [("cs", "Čeština"), ("en", "English")]
+LANGUAGE_CODE = "en"
+LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60
+LANGUAGE_COOKIE_HTTPONLY = True
+LANGUAGE_COOKIE_SAMESITE = "Lax"
 LOCALE_PATHS = [APP_DIR / "locale"]
 TIME_ZONE = "UTC"
 USE_TZ = True

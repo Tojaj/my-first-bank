@@ -13,6 +13,7 @@
 <p class="setting">{% icon "lock" %}<span>{% translate "Child view: the bank can only be viewed." %}</span></p>
 {% endif %}
 </section>
+<section class="sheet"><h2>{% translate "Language" %}</h2>{% include "web/parts/language.html" %}</section>
 {% if bank and not bank_state.is_unverified %}<section class="sheet flush"><ul class="menu-list">
     <li><a href="{% url 'shared-rate' %}">{% icon "interest" %}<span>{% translate "Change the interest of the whole bank" %}</span></a></li>
     <li><a href="{% url 'change-schedule' %}">{% icon "history" %}<span>{% translate "Change when the interest is added" %}</span></a></li>

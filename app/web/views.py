@@ -669,6 +669,25 @@ def lock(request: HttpRequest) -> HttpResponse:
 
 
 @login_not_required
+@require_POST
+@allowed_in_child_view
+def choose_language(request: HttpRequest) -> HttpResponse:
+    """Remember the language on this device (LOC-003). It is not a change of the bank."""
+    language = request.POST.get("language", "")
+    if language not in dict(settings.LANGUAGES):
+        raise BadRequest
+    response = redirect(_page_or_home(request.POST.get("next", "")))
+    response.set_cookie(
+        settings.LANGUAGE_COOKIE_NAME,
+        language,
+        max_age=settings.LANGUAGE_COOKIE_AGE,
+        httponly=settings.LANGUAGE_COOKIE_HTTPONLY,
+        samesite=settings.LANGUAGE_COOKIE_SAMESITE,
+    )
+    return response
+
+
+@login_not_required
 @require_safe
 def header(request: HttpRequest) -> HttpResponse:
     """The header alone, for a page left open, see parts/unlocked_header.html.
@@ -1127,7 +1146,7 @@ def _page_or_home(url: str) -> str:
         and url.startswith("/")
         # All but the last only accept POST. Unlocking right after a sign-in would ask twice.
         and urlsplit(url).path
-        not in (reverse("sign-out"), reverse("lock"), reverse("interest-seen"), reverse("unlock"))
+        not in map(reverse, ("sign-out", "lock", "interest-seen", "language", "unlock"))
     ):
         if urlsplit(url).path == reverse("export-file"):
             # After a download the browser would stay on the page that asked for the password.
