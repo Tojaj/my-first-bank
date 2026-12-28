@@ -1,6 +1,6 @@
 [project]
 name = "mfb"
-version = "0.11.0"
+version = "0.12.0"
 description = "My First Bank: teaches kids saving and compound interest."
 requires-python = ">=3.13,<3.14"
 dependencies = [
