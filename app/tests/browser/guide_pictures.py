@@ -172,7 +172,7 @@ def _new_child(page: Page, family: Family) -> Iterator[Screen]:
 
 def _deposit(page: Page, family: Family) -> Iterator[Screen]:
     """The example of the guides: 200 Kč, of which 150 Kč goes to the castle."""
-    height, enter = 880, "main a.act[href$='/deposit']"
+    height, enter = 896, "main a.act[href$='/deposit']"
     page.goto(f"/children/{Profile.objects.get().id}")
     yield take_screen(page, height, family.deposit_title, press=enter)
     press(page, enter)
