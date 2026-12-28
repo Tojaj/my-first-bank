@@ -391,7 +391,9 @@ update() {
   mv "$work/original.yaml" compose.yaml.old
   cp .env "$work/.env.old"
   mv "$work/.env.old" .env.old
+  say "Stopping the old version..."
   $compose down </dev/null || die "the old version could not be stopped. Run this again."
+  say "The old version is stopped."
   mv "$work/compose.yaml" compose.yaml
   mv "$work/.env" .env
 }
