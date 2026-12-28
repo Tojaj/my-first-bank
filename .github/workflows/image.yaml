@@ -108,6 +108,24 @@ jobs:
           # Storage records exist only for repositories of organizations.
           create-storage-record: false
 
+  # Nothing waits for this job: a finding must not hold back an image that may fix something else.
+  # Both platforms hold the same versions of all packages, so one scan is enough. What to do when
+  # this is red is in "When the image scan is red" in CONTRIBUTING.md.
+  scan:
+    name: scan
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: Scan the image for known vulnerabilities that have a fix
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: registry:${{ env.IMAGE }}@${{ needs.build.outputs.amd64 }}
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table
+
   # Only when the commit changed the version in app/pyproject.toml; see "Releases" in
   # CONTRIBUTING.md. The checks and the text of the release are in tools/release.py.
   release:
