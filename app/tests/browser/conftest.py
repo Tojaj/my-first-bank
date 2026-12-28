@@ -34,18 +34,13 @@ def chromium() -> Iterator[Browser]:
         browser.close()
 
 
-@pytest.fixture(autouse=True)
-def czech_pages(czech: None) -> None:
-    """What users see."""
-
-
 @pytest.fixture
 def new_context(chromium: Browser, live_server) -> Iterator[NewContext]:
-    """A browser of its own, by default a narrow phone."""
+    """A browser of its own, by default a narrow phone in Czech."""
     contexts: list[BrowserContext] = []
 
     def create(**options) -> BrowserContext:
-        options = {"base_url": live_server.url, "viewport": PHONE, **options}
+        options = {"base_url": live_server.url, "viewport": PHONE, "locale": "cs-CZ", **options}
         context = chromium.new_context(**options)
         context.set_default_timeout(10_000)
         contexts.append(context)
@@ -65,7 +60,7 @@ def sign_in(page: Page) -> None:
     page.goto("/sign-in")
     page.fill("#id_sign_in_name", "eva")
     page.fill("#id_password", PASSWORD)
-    press(page, "main form button[type=submit]")
+    press(page, "main button.primary")
 
 
 def press(page: Page, selector: str) -> None:

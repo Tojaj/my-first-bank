@@ -6,6 +6,7 @@ fields of a form are `{% include "web/parts/fields.html" %}`. The classes are ex
 """
 
 from django import template
+from django.conf import settings
 from django.template.loader import render_to_string
 from django.utils.html import format_html
 from django.utils.safestring import SafeString
@@ -30,6 +31,12 @@ def icon(name: str) -> SafeString:
     # The arrow at the end of a card or a row has a color of its own and moves on hover.
     look = "icon next" if name == "next" else "icon"
     return format_html('<svg class="{}" aria-hidden="true"><use href="#i-{}"/></svg>', look, name)
+
+
+@register.simple_tag
+def languages() -> list[tuple[str, str]]:
+    """Codes and names, each name in its own language; Django's own tag would translate them."""
+    return settings.LANGUAGES
 
 
 # The class and the icon of each kind of message.

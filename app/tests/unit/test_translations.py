@@ -40,10 +40,10 @@ def catalog(tmp_path: Path, entries: str) -> Path:
     return path
 
 
-def test_loc_003_czech_whatever_the_browser_asks_for() -> None:
-    assert settings.LANGUAGE_CODE == "cs"
+def test_loc_003_czech_and_english_with_english_for_everyone_else() -> None:
+    assert settings.LANGUAGES == [("cs", "Čeština"), ("en", "English")]
+    assert settings.LANGUAGE_CODE == "en"
     assert settings.LOCALE_PATHS == [settings.APP_DIR / "locale"]
-    assert not any("LocaleMiddleware" in name for name in settings.MIDDLEWARE)
     assert not getattr(settings, "USE_THOUSAND_SEPARATOR", False)
 
 

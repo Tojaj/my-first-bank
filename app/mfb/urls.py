@@ -35,6 +35,7 @@ urlpatterns = [
     path("envelopes/<uuid:envelope_id>/matching/end", matching.end_rule, name="end-matching"),
     path("matching-example", matching.example, name="matching-example"),
     path("interest-seen", views.interest_seen, name="interest-seen"),
+    path("language", views.choose_language, name="language"),
     path("header", views.header, name="header"),
     path("healthz", views.healthz, name="healthz"),
     path("settings", views.settings_page, name="settings"),

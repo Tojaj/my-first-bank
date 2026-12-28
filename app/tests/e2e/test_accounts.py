@@ -85,7 +85,9 @@ def field_errors(page: Any) -> dict[str, str]:
 def test_section_6_10_first_parent_without_a_code(client: Client, clock: FakeClock):
     page: Any = client.get("/", follow=True)
     assert [url for url, _ in page.redirect_chain] == ["/sign-in?next=/", "/setup"]
-    assert re.findall(r'<input[^>]* name="(\w+)"', page.text) == [
+    # Below the heading; the form that chooses the language is above it.
+    form = page.text.split("<h1>")[1]
+    assert re.findall(r'<input[^>]* name="(\w+)"', form) == [
         "csrfmiddlewaretoken",
         "sign_in_name",
         "display_name",

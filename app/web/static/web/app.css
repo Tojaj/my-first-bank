@@ -279,6 +279,7 @@ form:has([name=into]:checked):not(:has([name=into][value=parts]:checked)) .part-
   .years tbody td::before{content:attr(data-label);color:var(--quiet)}
 }
 .setting{display:flex;gap:.625rem;font-weight:600}.setting .icon{color:var(--action)}.setting.ok{color:var(--ok)}.setting.ok .icon{color:inherit}
+.languages,main>form.languages{display:flex;flex-flow:row wrap;gap:.5rem}.languages [aria-current]{background:var(--action-soft)}
 .plain li{font-weight:700}
 main.oops{align-items:center;padding-top:3rem;text-align:center}
 .dot.big{width:5rem;height:5rem;background:var(--glass);color:var(--action)}.dot.big .icon{width:2.25rem;height:2.25rem}

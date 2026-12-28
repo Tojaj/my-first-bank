@@ -92,8 +92,13 @@ logs=$(run_compose logs 2>&1)
 body=$(curl -fsS "http://127.0.0.1:$MFB_PORT/healthz")
 [ "$body" = ok ] || fail "/healthz returned '$body', expected 'ok'"
 # The fresh database has no account, so this is the setup page. Czech needs the compiled catalog.
-page=$(curl -fsS -H 'Host: localhost' -H 'Accept-Language: en' "http://127.0.0.1:$MFB_PORT/setup")
+setup_page() {
+  curl -fsS -H 'Host: localhost' -H "Accept-Language: $1" "http://127.0.0.1:$MFB_PORT/setup"
+}
+page=$(setup_page cs)
 [[ "$page" == *'Vytvoření prvního rodičovského účtu'* ]] || fail "/setup is not in Czech"
+page=$(setup_page en)
+[[ "$page" == *'Create the first parent account'* ]] || fail "/setup is not in English"
 # Static files need collectstatic in the image; the compressed copy proves that it ran.
 encoding=$(curl -fsS -o /dev/null -w '%header{content-encoding}' -H 'Host: localhost' -H 'Accept-Encoding: gzip' "http://127.0.0.1:$MFB_PORT/static/web/app.css") ||
   fail "/static/web/app.css is missing"

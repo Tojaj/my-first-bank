@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 22:31+0000\n"
+"POT-Creation-Date: 2026-12-28 08:09+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -1650,6 +1650,9 @@ msgstr "Opravit"
 
 msgid "History"
 msgstr "Historie"
+
+msgid "Language"
+msgstr "Jazyk"
 
 msgid "Last day"
 msgstr "Poslední den"

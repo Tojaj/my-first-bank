@@ -32,6 +32,7 @@ NOT_A_PAGE = {
     "/sign-out",
     "/lock",
     "/interest-seen",
+    "/language",
 }
 
 
@@ -218,7 +219,7 @@ def tour(page: Page, bank: Bank, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     yield show(page, "/sign-in")
     page.fill("#id_sign_in_name", "eva")
     page.fill("#id_password", "wrong password")
-    press(page, "main button[type=submit]")
+    press(page, "main button.primary")
     yield "a refused sign-in"
     sign_in(page)
     for url in addresses(bank):

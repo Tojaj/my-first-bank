@@ -3,6 +3,7 @@
 {% block title %}{% translate "Create the first parent account" %}{% endblock %}
 {% block heading %}{% translate "Create the first parent account" %}{% endblock %}
 {% block header %}{% include "web/parts/header.html" with without_button=True %}{% endblock %}
+{% block back %}{% include "web/parts/language.html" %}{% endblock %}
 {% block content %}
 <p>{% translate "Parents sign in with this account. You can add another parent later." %}</p>
 {% if form.errors or code_form.errors %}{% warning %}{% translate "Nothing was saved. Correct the marked fields and enter the passwords again." %}{% endwarning %}{% endif %}

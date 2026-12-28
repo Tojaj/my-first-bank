@@ -1,0 +1,7 @@
+{# Only for pages where little is lost: after a choice, the page `next` opens again. #}
+{% load i18n parts %}{% get_current_language as current %}{% languages as languages %}<form method="post" action="{% url 'language' %}" class="languages" aria-label="{% translate "Language" %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {% for code, name in languages %}<button type="submit" name="language" value="{{ code }}" lang="{{ code }}" class="btn secondary"{% if code == current %} aria-current="true"{% endif %}>{% if code == current %}{% icon "check" %}{% endif %}{{ name }}</button>
+  {% endfor %}
+</form>

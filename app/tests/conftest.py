@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from django.test import override_settings
+from django.utils import translation
 
 from domain.clock import FakeClock
 from domain.gateway import WriteGateway
@@ -70,15 +71,16 @@ def static_files() -> Iterator[None]:
         yield
 
 
-@pytest.fixture(scope="session", autouse=True)
-def english_texts() -> Iterator[None]:
-    """Tests expect the English source texts; `czech` switches one test to what users see."""
-    with override_settings(LANGUAGE_CODE="en"):
-        yield
+@pytest.fixture(autouse=True)
+def no_language_of_another_test() -> Iterator[None]:
+    """A request leaves its language active in the thread, where only another request changes it."""
+    yield
+    translation.deactivate()
 
 
 @pytest.fixture
 def czech() -> Iterator[None]:
+    """For a browser that asks for no language, as that of the tests; otherwise it is English."""
     with override_settings(LANGUAGE_CODE="cs"):
         yield
 
