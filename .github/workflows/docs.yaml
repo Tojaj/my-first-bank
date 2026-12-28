@@ -1,0 +1,62 @@
+name: Website
+
+on:
+  pull_request:
+    paths: &sources
+      - docs/**
+      - README.md
+      - site/**
+      - tools/build_site.py
+      - Makefile
+      - app/pyproject.toml
+      - app/uv.lock
+      - .github/workflows/docs.yaml
+  push:
+    branches: [main]
+    paths: *sources
+  # To publish again by hand, for example after Pages was switched on in the settings.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Build the website, fail on a broken link
+        run: make site
+      - name: Keep the website, to look at it or to deploy it
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: build/site
+          retention-days: 7
+
+  deploy:
+    name: deploy
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write # to publish the website
+      id-token: write # to prove to Pages where the website comes from
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

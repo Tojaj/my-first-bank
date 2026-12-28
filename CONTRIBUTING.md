@@ -49,6 +49,21 @@ of a page that is in a picture, look at the results and commit them. The sample 
 of pictures are in `app/tests/browser/guide_pictures.py`. `make browser-test` only checks that every
 picture can still be made; it does not compare them with the committed ones.
 
+## The website
+
+<https://tojaj.github.io/my-first-bank/> is built by [Zensical](https://zensical.org/) from the
+guides and the runbook in `docs/`, two sections of `README.md`, and the home pages in `site/`.
+`make site` builds it into `build/site/` and fails on a broken link. To look at it:
+
+```bash
+python3 -m http.server --directory build/site 8080    # then open http://localhost:8080/en/
+```
+
+A link to a file that is not on the site leads to GitHub by itself. A new page needs an entry in
+`PAGES` in `tools/build_site.py` and in `nav` in `site/en/zensical.toml` or `site/cs/zensical.toml`.
+`.github/workflows/docs.yaml` builds the site for a PR that touches its sources and keeps the result
+for 7 days as the artifact `github-pages`; after the merge it publishes the site.
+
 ## Changing the tables
 
 Every migration is tested on databases that older versions left behind, in

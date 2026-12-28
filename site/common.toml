@@ -1,0 +1,28 @@
+# Settings of the website in both languages. tools/build_site.py puts them after zensical.toml of
+# the language and fills in @language@.
+
+[project.theme]
+language = "@language@"
+custom_dir = "theme"
+# Fonts come from docs/design; without this the pages would load Google Fonts.
+font = false
+favicon = "assets/icon.svg"
+logo = "assets/icon.svg"
+features = ["content.code.copy", "navigation.footer", "navigation.tabs", "navigation.top"]
+palette = { scheme = "default" }
+
+[project.extra]
+# Turns on theme/partials/alternate.html. The addresses are in the front matter of each page.
+alternate = true
+generator = false
+
+[project.markdown_extensions]
+attr_list = {}
+md_in_html = {}
+sane_lists = {}
+tables = {}
+toc.permalink = true
+# The same addresses of headings as on GitHub, with diacritics.
+toc.slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
+pymdownx.highlight = {}
+pymdownx.superfences = {}

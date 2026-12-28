@@ -61,4 +61,6 @@ To run an image that you build from a clone, set `MFB_IMAGE=mfb:local` in `deplo
 podman compose -f compose.yaml -f compose.build.yaml up -d --build
 ```
 
-License: GPL-3.0.
+## License
+
+GPL-3.0.

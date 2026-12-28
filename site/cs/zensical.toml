@@ -1,0 +1,11 @@
+[project]
+site_name = "Dětská Rodičovská Banka"
+site_url = "https://tojaj.github.io/my-first-bank/cs/"
+# No repo_url: with it, every visit asks the API of GitHub for the stars of the project.
+copyright = '<a href="https://github.com/Tojaj/my-first-bank">Zdrojový kód na GitHubu</a>'
+extra_css = ["assets/site.css"]
+nav = [
+  { "Úvod" = "index.md" },
+  { "Průvodce pro rodiče" = "pruvodce.md" },
+  { "Instalace (anglicky)" = "https://tojaj.github.io/my-first-bank/en/install/" },
+]

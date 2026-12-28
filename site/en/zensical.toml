@@ -1,0 +1,12 @@
+[project]
+site_name = "My First Bank"
+site_url = "https://tojaj.github.io/my-first-bank/en/"
+# No repo_url: with it, every visit asks the API of GitHub for the stars of the project.
+copyright = '<a href="https://github.com/Tojaj/my-first-bank">Source code on GitHub</a>'
+extra_css = ["assets/site.css"]
+nav = [
+  { "Home" = "index.md" },
+  { "Guide for parents" = "parents-guide.md" },
+  { "Install and run" = "install.md" },
+  { "Runbook" = "runbook.md" },
+]

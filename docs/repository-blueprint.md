@@ -34,17 +34,17 @@ Stored in `docs/` as plain Markdown next to the code, so agents read it without 
 | `docs/spec/` | The normative spec, schema, fixtures (moved from `web-spec/` or kept in place) | as is |
 | `docs/runbook.md` | Run a server: install, update, go back to a pinned digest, back up, restore, forgotten password, troubleshooting | M6 |
 | `docs/GLOSSARY.md` | Terminology | exists |
-| `docs/` user guide | Get started, daily use, reference; becomes the site | M6 |
+| `docs/parents-guide.md`, `docs/pruvodce.md` | Guide for parents in English and Czech; on the website | M8 |
 
 Threat model and architecture are written as short living documents and updated in
 the same PR as the change they describe; reviewers check that box in the PR template.
 
-**Documentation site (M6).** Zensical: `zensical.toml`, version pinned in
-`requirements-docs.txt`, `zensical build --clean --strict` in CI, published to
-GitHub Pages through `actions/deploy-pages`; pull requests upload the built site as
-a 7-day preview artifact. Zensical is pre-1.0 (built by the Material for MkDocs
-team), so content stays plain Markdown. The site holds the user guide and the
-reference; the ~310 KB spec stays in the repo, not the site. The repository and the Pages
+**Website (M8).** Zensical, pinned in the dependency group `site` of `app/pyproject.toml`.
+`make site` (`tools/build_site.py`) builds `site/` and the pages of `docs/` once per language, in
+strict mode; `docs.yaml` publishes the result to GitHub Pages through `actions/deploy-pages`, and
+pull requests upload it as a 7-day preview artifact. Zensical is pre-1.0 (built by the Material for
+MkDocs team), so content stays plain Markdown. The site holds the guides for parents and the
+runbook; the ~310 KB spec stays in the repo, not the site. The repository and the Pages
 site are public, so the threat model and runbook are published; write them
 accordingly (no private infrastructure details, reserved example domains).
 
@@ -58,7 +58,7 @@ Workflows (actions pinned by commit SHA with version comment, `permissions: {}` 
 | CodeQL | repository setting | CodeQL for Python through GitHub default setup; no workflow file |
 | `nightly.yaml` | cron | Mutation tests on `domain/`, rule coverage report, Grype scan of the image `latest` |
 | `image.yaml` | push to `main` | Build ARM64 and AMD64 on native runners, push each to GHCR by digest, pull it and run `make container-smoke` on it; only when both passed, join them as `sha-<12>`, with SBOM and signed provenance. Grype scans the image for High and Critical vulnerabilities that have a fix; a finding makes the run red but blocks nothing. No tag `main`, no build cache. When the commit changes the version in `app/pyproject.toml`, the job `release` waits for `CI`, verifies the provenance, tags the same image `X.Y.Z` and `latest` (only for the trial command in `README.md`) and creates the git tag and GitHub Release, which are the list of changes; there is no `CHANGELOG.md` |
-| `docs.yaml` | docs paths (M6) | Strict build on PRs with preview artifact; deploy to Pages from `main` |
+| `docs.yaml` | PR and push to `main` that touch the sources of the website | Strict build with a 7-day preview artifact; deploy to Pages from `main` |
 
 The default branch is `main`. The specification was imported at the handover (see the strategy).
 
