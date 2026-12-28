@@ -23,10 +23,10 @@ from domain.requests import FormKind
 from mfb import services
 from persistence.overview import EnvelopeRow
 from web.changes import (
+    AmountField,
     Changed,
     ChangeForm,
     ChangePage,
-    HundredthsField,
     NoteField,
     Review,
     ReviewPart,
@@ -123,7 +123,7 @@ class DepositForm(ChangeForm):
     because it would otherwise go into the default envelope (DAT-011 point 4).
     """
 
-    total = HundredthsField(label=_("Whole deposit in Kč"), check=require_positive_amount)
+    total = AmountField(label=_("Whole deposit in Kč"), check=require_positive_amount)
     into = _IntoField(
         label=_("Where to put the deposit"), required=False, widget=forms.RadioSelect()
     )
@@ -195,7 +195,7 @@ class DepositForm(ChangeForm):
         super().refuse(error, kind)
 
 
-class _PartField(HundredthsField):
+class _PartField(AmountField):
     """`look` is the color of the envelope, read by parts/field.html."""
 
     def __init__(self, *, look: str, **options: Any) -> None:

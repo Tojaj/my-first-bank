@@ -91,11 +91,27 @@ def test_tim_025_weeks_are_whole(parent: Client, typed: str):
 def test_section_5_2_comma_and_spaces(parent: Client):
     page = ask(parent, question="weeks", balance=" 1\u00a0000,50 ", weeks="1 0")
     assert result(page) == f"After 10 weeks you will have 1,100.50 Kč. {ESTIMATE}"
-    page = ask(parent, balance="1,234", goal="5")
+    page = ask(parent, balance="1,00,000", goal="5")
     assert result(page) == ""
     assert field_errors(page) == {
         "balance": "Write a number with at most 2 decimal places, for example 50 or 12.50."
     }
+
+
+@pytest.mark.parametrize("name", ["balance", "deposit", "goal"])
+def test_section_5_2_commas_between_thousands(parent: Client, settings: Any, name: str):
+    typed = {"goal": "5,000", name: "1,000"}
+    assert not field_errors(ask(parent, **typed))
+    # In Czech the comma is only a decimal one.
+    settings.LANGUAGE_CODE = "cs"
+    page = ask(parent, **{"goal": "5000", name: "1,000"})
+    assert list(field_errors(page)) == [name]
+    assert result(page) == ""
+
+
+def test_section_5_2_a_rate_has_no_commas_between_thousands(parent: Client):
+    page = ask(parent, rate="1,000", goal="5")
+    assert list(field_errors(page)) == ["rate"]
 
 
 @pytest.mark.parametrize("name", ["balance", "deposit", "goal"])
@@ -109,7 +125,7 @@ def test_tim_025_amounts_outside_the_range(parent: Client, name: str, typed: str
 @pytest.mark.parametrize("typed", ["-1", "100,01", "9" * 100])
 def test_tim_025_rate_outside_the_range(parent: Client, typed: str):
     page = ask(parent, rate=typed, goal="5")
-    assert field_errors(page) == {"rate": "Write a rate from 0 % to 100 %."}
+    assert field_errors(page) == {"rate": "Write a rate from 0% to 100%."}
     assert result(page) == ""
 
 
@@ -165,7 +181,7 @@ def test_us_2_5_uses_the_own_rate(parent: Client):
     url = simulator_url("Kolo")
     page = main(parent.get(url))
     text = words(page)
-    for value in ("Balance 10 Kč", "Goal 40 Kč", "Interest 100 % per week"):
+    for value in ("Balance 10 Kč", "Goal 40 Kč", "Interest 100% per week"):
         assert value in text
     assert re.findall(r'<input[^>]* name="(\w+)"', page) == ["deposit"]
     assert result(page) == ""

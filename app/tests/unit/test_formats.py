@@ -1,13 +1,19 @@
-"""Czech display of amounts, rates and times (issue #148)."""
+"""Display of amounts, rates and times in both languages (LOC-006)."""
+
+from datetime import date
+from typing import Any
 
 import pytest
+from django.utils.translation import override
 
 from web.templatetags.bank import (
     day,
     local_date,
     local_time,
     money,
+    percent,
     percent_of,
+    plain_number,
     rate,
     signed_money,
 )
@@ -56,8 +62,6 @@ def test_loc_006_local_date() -> None:
 
 
 def test_loc_006_day() -> None:
-    from datetime import date
-
     assert day(date(2026, 7, 19)) == "19. července 2026"
 
 
@@ -75,3 +79,38 @@ def test_fr_7_4_signed_money(halers: int, text: str) -> None:
 )
 def test_opr_023_percent_is_rounded_down(part: int, whole: int, percent: int) -> None:
     assert percent_of(part, whole) == percent
+
+
+def test_loc_006_percent() -> None:
+    assert percent(25) == f"25{NB}%"
+
+
+# English
+
+
+@pytest.mark.parametrize(
+    ("shown", "text"),
+    [
+        (lambda: money(100_000), "1,000 Kč"),
+        (lambda: money(123_450), "1,234.50 Kč"),
+        (lambda: money(9_999_999_999), "99,999,999.99 Kč"),
+        (lambda: money(50), "0.50 Kč"),
+        (lambda: signed_money(-100_001), "\N{MINUS SIGN}1,000.01 Kč"),
+        (lambda: rate(125), "1.25%"),
+        (lambda: rate(20), "0.2%"),
+        (lambda: rate(520_000), "5,200%"),
+        (lambda: percent(25), "25%"),
+        (lambda: plain_number(123_450), "1234.50"),
+    ],
+)
+def test_loc_006_english_numbers(shown: Any, text: str) -> None:
+    with override("en"):
+        assert shown() == text.replace(" ", NB)
+
+
+def test_loc_006_english_dates() -> None:
+    with override("en"):
+        assert local_time(SUMMER, PRAGUE) == "19 July 2026, 18:00"
+        assert local_time(WINTER, PRAGUE) == "5 January 2026, 00:05"
+        assert local_date(WINTER, "UTC") == "4 January 2026"
+        assert day(date(2026, 12, 27)) == "27 December 2026"

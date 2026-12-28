@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 20:14+0000\n"
+"POT-Creation-Date: 2026-12-27 22:31+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -893,8 +893,8 @@ msgstr "Po vyplnění sazby tu uvidíte, kolik bude za rok z %(start)s."
 
 #, python-format
 msgid ""
-"Attention: %(rate)s ≈ %(yield)s per year (1 %% per week ≈ 68 %% per year; "
-"banks give ~2 %% per year)."
+"Attention: %(rate)s ≈ %(yield)s per year (1%% per week ≈ 68%% per year; "
+"banks give ~2%% per year)."
 msgstr ""
 "Pozor: %(rate)s ≈ %(yield)s ročně (1 %% týdně ≈ 68 %% ročně; banky dávají ~2 "
 "%% ročně)."
@@ -948,7 +948,7 @@ msgid "50 or 12.50"
 msgstr "50 nebo 12,50"
 
 #, python-format
-msgid "Write a rate from 0 %% to %(maximum)s."
+msgid "Write a rate from 0%% to %(maximum)s."
 msgstr "Zadejte úrok od 0 %% do %(maximum)s."
 
 #, python-format
@@ -1590,7 +1590,7 @@ msgid "Missing <strong>%(amount)s</strong>"
 msgstr "Chybí <strong>%(amount)s</strong>"
 
 #, python-format
-msgid "%(name)s: %(balance)s / %(goal)s, %(percent)s %%"
+msgid "%(name)s: %(balance)s / %(goal)s, %(percent)s%%"
 msgstr "%(name)s: %(balance)s / %(goal)s, %(percent)s %%"
 
 msgid "Lock"
@@ -1789,6 +1789,10 @@ msgid ""
 msgstr ""
 "Banku lze obnovit dvěma způsoby: rodič může nahrát zálohu, nebo správce "
 "serveru může vrátit kopii databáze, například z adresáře „snapshots“."
+
+#, python-format
+msgid "%(number)s%%"
+msgstr "%(number)s %%"
 
 #, python-format
 msgid "%(rate)s per week"

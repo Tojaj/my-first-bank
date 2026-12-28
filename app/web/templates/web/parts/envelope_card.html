@@ -5,7 +5,7 @@
   {% if not envelope.archived %}
   {% if envelope.goal_halers %}
   {% with percent=envelope.balance_halers|percent_of:envelope.goal_halers %}
-  <div>{% include "web/parts/goal_bar.html" %}<p class="ends"><strong>{{ percent }}&nbsp;%</strong>{% if percent >= 100 %}<strong class="done">{% icon "check" %}{% translate "The goal is reached." %}</strong>{% else %}<span>{% blocktranslate with goal=envelope.goal_halers|money %}Goal: {{ goal }}{% endblocktranslate %}</span>{% endif %}</p></div>
+  <div>{% include "web/parts/goal_bar.html" %}<p class="ends"><strong>{{ percent|percent }}</strong>{% if percent >= 100 %}<strong class="done">{% icon "check" %}{% translate "The goal is reached." %}</strong>{% else %}<span>{% blocktranslate with goal=envelope.goal_halers|money %}Goal: {{ goal }}{% endblocktranslate %}</span>{% endif %}</p></div>
   {% endwith %}
   {% endif %}
   <div class="notes">

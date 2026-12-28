@@ -14,7 +14,7 @@ from domain.interest import RatePeriod, require_rate_units
 from domain.money import MAX_MONEY_HALERS, parse_hundredths
 from domain.rates import annual_yield_percent, is_unusual
 from domain.simulator import BalanceAfter, LimitReached, balance_after
-from web.templatetags.bank import money, rate_per
+from web.templatetags.bank import money, percent, rate_per
 
 RATE_LABELS = {
     RatePeriod.WEEK: _("Interest in % per week"),
@@ -104,8 +104,8 @@ def rate_warnings(units: int, period: RatePeriod, *, is_late: bool = False) -> l
     warnings = []
     if is_unusual(units, period):
         text = gettext(
-            "Attention: %(rate)s ≈ %(yield)s per year (1 %% per week ≈ 68 %% per year; banks "
-            "give ~2 %% per year)."
+            "Attention: %(rate)s ≈ %(yield)s per year (1%% per week ≈ 68%% per year; banks "
+            "give ~2%% per year)."
         )
         warnings.append(
             text % {"rate": rate_per(units, period), "yield": annual_percent(units, period)}
@@ -131,7 +131,7 @@ def annual_percent(units: int, period: RatePeriod) -> str:
     """The effective annual yield, already rounded to two digits: `68 %`."""
     # Without the exponent that a large yield has.
     value = Decimal(f"{annual_yield_percent(units, period):f}")
-    return f"{number_format(value, force_grouping=True)}\u00a0%"
+    return percent(number_format(value, force_grouping=True))
 
 
 @require_safe

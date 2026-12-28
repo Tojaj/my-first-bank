@@ -70,7 +70,7 @@ def test_section_7_1_home_page(parent: Client):
     assert words(card_of(active, child_url("Eva"))) == "Eva Total balance: 934.12 Kč"
     assert "Jan" not in active
     assert words(card_of(archive, child_url("Jan"))) == "Jan Total balance: 0 Kč"
-    assert "Interest for the whole bank: 1 % per week" in words(page)
+    assert "Interest for the whole bank: 1% per week" in words(page)
     assert 'href="/settings"' in page
 
 
@@ -127,14 +127,14 @@ def test_fr_7_2_child_page(parent: Client):
     castle, bike = (card_of(active, envelope_url(name)) for name in ("Hrad", "Kolo"))
     assert words(castle).startswith("Hrad ")
     assert "Balance: 13.18 Kč" in words(castle)
-    assert "Interest: 1 % per week (same as the whole bank)" in words(castle)
+    assert "Interest: 1% per week (same as the whole bank)" in words(castle)
     assert "Parent adds 1 Kč for every 1 Kč of the child" in words(castle)
     assert "Goal" not in castle
     assert "Balance: 10 Kč" in words(bike)
-    assert "Interest: 0 % per week (only this envelope)" in words(bike)
+    assert "Interest: 0% per week (only this envelope)" in words(bike)
     assert "Parent adds" not in bike
-    assert "25 % Goal: 40 Kč" in words(bike)
-    assert '<progress max="100" value="25" aria-label="Kolo: 10 Kč / 40 Kč, 25 %">' in (
+    assert "25% Goal: 40 Kč" in words(bike)
+    assert '<progress max="100" value="25" aria-label="Kolo: 10 Kč / 40 Kč, 25%">' in (
         bike.replace("\xa0", " ")
     )
 
@@ -157,7 +157,7 @@ def test_section_7_1_envelope_page(parent: Client):
     for value in (
         "Velký hrad",
         "Balance: 13.18 Kč Of that, interest: 0.25 Kč",
-        "Interest: 1.25 % per week Only this envelope",
+        "Interest: 1.25% per week Only this envelope",
         "Own deposits 7.90 Kč",
         "Bonuses 5 Kč",
         "Interest earned 0.25 Kč",
@@ -166,7 +166,7 @@ def test_section_7_1_envelope_page(parent: Client):
         "Unclassified corrections (total) +0.03 Kč",
         "Parent adds 1 Kč for every 1 Kč of the child",
         "Smallest deposit 0.05 Kč",
-        "Last day July 11, 2027",
+        "Last day 11 July 2027",
         "Parent can still add no limit",
     ):
         assert value in text
@@ -212,13 +212,13 @@ def test_opr_013_exact_end_after_a_change_of_the_zone(parent: Client):
     BankConfiguration.objects.update(bank_zone_id="America/New_York")
     text = words(main(parent.get(envelope_url("Hrad"))))
     # The start of 12 July in Prague.
-    assert "Last day July 11, 2027" in text
-    assert "it ends on July 11, 2027, 6 p.m." in text
+    assert "Last day 11 July 2027" in text
+    assert "it ends on 11 July 2027, 18:00" in text
 
 
 @pytest.mark.parametrize(
     ("period", "english", "in_czech"),
-    [("month", "1 % per month", "1 % měsíčně"), ("year", "1 % per year", "1 % ročně")],
+    [("month", "1% per month", "1 % měsíčně"), ("year", "1% per year", "1 % ročně")],
 )
 def test_tim_022_rate_has_the_period_of_the_bank(
     parent: Client, settings: Any, period: str, english: str, in_czech: str
@@ -252,7 +252,7 @@ def test_opr_023_goal_reached(parent: Client, goal: int, percent: int, bar: int,
     set_goal("Hrad", goal)
     for url in (child_url("Eva"), envelope_url("Hrad")):
         page = main(parent.get(url))
-        assert f"{percent} %" in words(page)
+        assert f"{percent}%" in words(page)
         assert f'<progress max="100" value="{bar}"' in page
         assert ("The goal is reached." in page) == reached
 
@@ -269,8 +269,8 @@ def test_opr_023_almost_reached_goal_is_not_100_percent(parent: Client, bank: Ba
     # 910.94 Kč of 911.03 Kč is 99.99 %.
     Envelope.objects.filter(id=bank.savings).update(target_amount_halers=91_103)
     page = words(main(parent.get(f"/envelopes/{bank.savings}")))
-    assert "99 %" in page
-    assert "100 %" not in page
+    assert "99%" in page
+    assert "100%" not in page
     assert "reached" not in page
 
 

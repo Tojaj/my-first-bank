@@ -175,7 +175,7 @@ def test_spr_001_replaces_the_current_bank(parent: Client, backup: bytes, clock:
     assert "Eva, Jan (archived)" in " ".join(current.split())
     balance = Item.objects.aggregate(total=Sum("balance_delta_halers"))["total"]
     assert f"{balance / 100:,.2f}".replace(",", "\u00a0") + "\u00a0Kč" in current
-    assert "July 19, 2026" in current
+    assert "19 July 2026" in current
     for profile in CANDIDATE.profiles:
         assert profile.name in candidate
         assert profile.name not in current

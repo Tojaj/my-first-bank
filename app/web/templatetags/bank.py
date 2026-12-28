@@ -1,6 +1,7 @@
 """How pages show amounts, rates and times: the only place that formats values (LOC-006).
 
-The formats follow the active language, which outside the tests is always Czech.
+The formats follow the active language, and so does the reading of a typed amount. The examples
+below are Czech. The formats of English dates are in mfb/formats/.
 """
 
 from datetime import date
@@ -8,13 +9,14 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from django import template
-from django.utils.formats import date_format, number_format
+from django.utils.formats import date_format, get_format, number_format
 from django.utils.html import format_html
 from django.utils.safestring import SafeString
 from django.utils.translation import gettext
 
 from domain.clock import utc_ms_to_datetime
 from domain.interest import RatePeriod
+from domain.money import parse_amount
 
 register = template.Library()
 
@@ -32,6 +34,15 @@ def _number(hundredths: int, places: int) -> str:
 def plain_number(hundredths: int) -> str:
     """`1000,50`: a value inside a form field, as a parent would type it."""
     return number_format(Decimal(hundredths).scaleb(-2), 2 if hundredths % 100 else 0)
+
+
+def parse_typed_amount(text: str) -> int:
+    """Halers of an amount typed on a page in the active language (section 5 point 2).
+
+    It reads whatever `crowns` and `plain_number` write. Only for money: a rate or a coefficient
+    never has commas between thousands, so it is read by `parse_hundredths`.
+    """
+    return parse_amount(text, thousands_commas=get_format("THOUSAND_SEPARATOR") == ",")
 
 
 @register.filter
@@ -91,7 +102,13 @@ def old_and_new(old: str, new: str) -> SafeString:
 def rate(units: int) -> str:
     """A rate in units of 0.01 percentage point as `0,2 %`, without trailing zeros."""
     places = 0 if units % 100 == 0 else 1 if units % 10 == 0 else 2
-    return f"{_number(units, places)}{_NB}%"
+    return percent(_number(units, places))
+
+
+@register.filter
+def percent(number: int | str) -> str:
+    """A number that is already formatted, with its sign: `25 %`, in English `25%`."""
+    return gettext("%(number)s%%") % {"number": number}
 
 
 @register.filter

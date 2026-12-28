@@ -36,7 +36,7 @@ from mfb import services
 from web.decorators import settles_due_interest
 from web.looks import look_of
 from web.rates import RATE_LABELS, WEEKS_PER_YEAR
-from web.templatetags.bank import money, rate
+from web.templatetags.bank import money, parse_typed_amount, plain_number, rate
 
 _LABELS = {
     "balance": _("Money at the start (Kč)"),
@@ -88,9 +88,7 @@ class EstimateForm(forms.Form):
                 label=label, required=False, widget=forms.TextInput(attrs=attrs)
             )
         if initial_rate_units is not None:
-            places = 0 if initial_rate_units % 100 == 0 else 2
-            value = Decimal(initial_rate_units).scaleb(-2)
-            self.fields["rate"].initial = number_format(value, decimal_pos=places)
+            self.fields["rate"].initial = plain_number(initial_rate_units)
 
     def clean(self) -> dict[str, Any]:
         data = self.cleaned_data
@@ -119,10 +117,9 @@ class EstimateForm(forms.Form):
             message = gettext("Write a whole number of weeks from 0 to %(maximum)s.")
             raise forms.ValidationError(message % {"maximum": _whole(MAX_SIMULATED_WEEKS)})
         try:
-            hundredths = parse_hundredths(text)
             if name == "rate":
-                return require_rate_units(hundredths, self.period)
-            return require_non_negative_amount(hundredths)
+                return require_rate_units(parse_hundredths(text), self.period)
+            return require_non_negative_amount(parse_typed_amount(text))
         except InvalidNumberError:
             message = gettext(
                 "Write a number with at most 2 decimal places, for example %(example)s."
@@ -131,7 +128,7 @@ class EstimateForm(forms.Form):
             raise forms.ValidationError(message % {"example": example}) from None
         except DomainError:
             if name == "rate":
-                message = gettext("Write a rate from 0 %% to %(maximum)s.")
+                message = gettext("Write a rate from 0%% to %(maximum)s.")
                 maximum = rate(self.period.max_rate_units)
             else:
                 message = gettext("Write an amount from 0 to %(maximum)s.")

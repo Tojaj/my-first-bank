@@ -84,7 +84,7 @@ def test_spr_032_page_says_what_will_be_lost(parent: Client):
 def test_spr_032_after_a_saved_export(parent: Client):
     save_export(parent)
     text = page(parent)
-    assert "Backup of July 19, 2026, 6 p.m." in text
+    assert "Backup of 19 July 2026, 18:00" in text
     assert 'href="/import"' not in text
     text = send(parent, fields(text, WITH_BACKUP))
     assert DELETED in text

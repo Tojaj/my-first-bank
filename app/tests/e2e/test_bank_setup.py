@@ -94,10 +94,10 @@ def test_spr_030_from_first_account_to_first_child(
     fields |= {"day": "7", "zone": "Europe/Prague"}
     page = main(post(client, WEEKLY, fields, "review"))
     text = words(page)
-    assert "Interest 0.2 % per week" in text
+    assert "Interest 0.2% per week" in text
     assert "Day of the interest Sunday" in text
     assert "Time of the interest 18:00" in text
-    assert "First interest July 12, 2026, 6 p.m." in text
+    assert "First interest 12 July 2026, 18:00" in text
     assert "The bank will run on the time of Europe/Prague." in text
     assert "With this rate 1,000 Kč becomes 1,109.48 Kč in one year. You add 109.48 Kč." in text
     assert FULL_WEEK in text
@@ -151,11 +151,11 @@ def test_spr_030_rate_is_prefilled_only_for_the_week(
 
 def test_tim_022_range_depends_on_the_period(new_parent: Client):
     page = main(post(new_parent, WEEKLY, entries(rate="100,01"), "review"))
-    assert "The rate must be from 0 % to 100 %." in words(page)
+    assert "The rate must be from 0% to 100%." in words(page)
     assert 'id="id_rate_error"' in page
     url = f"{URL}?period=year"
     page = main(post(new_parent, url, entries(period="year", rate="100,01"), "review"))
-    assert "Interest 100.01 % per year" in words(page)
+    assert "Interest 100.01% per year" in words(page)
     post(new_parent, url, inputs(page), "confirm")
     stored = BankConfiguration.objects.get()
     assert (stored.rate_period, stored.global_rate_units) == ("year", 10_001)
@@ -167,10 +167,10 @@ def test_tim_022_table_of_the_periods(new_parent: Client):
     rows = [words(row) for row in re.findall(r"<tr>.*?</tr>", page, re.S)]
     assert rows == [
         "Rate per week per month per year",
-        "0.2 % 1,109.48 Kč 1,024.28 Kč 1,002 Kč",
-        "1 % 1,677.68 Kč 1,127.34 Kč 1,010.04 Kč",
-        "2 % 2,800.32 Kč 1,270.54 Kč 1,020.19 Kč",
-        "5 % 12,642.76 Kč 1,815.86 Kč 1,051.24 Kč",
+        "0.2% 1,109.48 Kč 1,024.28 Kč 1,002 Kč",
+        "1% 1,677.68 Kč 1,127.34 Kč 1,010.04 Kč",
+        "2% 2,800.32 Kč 1,270.54 Kč 1,020.19 Kč",
+        "5% 12,642.76 Kč 1,815.86 Kč 1,051.24 Kč",
     ]
     assert "The interest is money that you will pay to the child." in page
 
@@ -323,8 +323,8 @@ def test_tim_007_first_instant_passed_during_the_setup(new_parent: Client, clock
     clock.set(FIRST)
     page = main(post(new_parent, WEEKLY, fields, "confirm"))
     text = words(page)
-    assert "The first interest will be later than shown: July 19, 2026, 6 p.m." in text
-    assert "First interest July 19, 2026, 6 p.m." in text
+    assert "The first interest will be later than shown: 19 July 2026, 18:00" in text
+    assert "First interest 19 July 2026, 18:00" in text
     assert not BankConfiguration.objects.exists()
     post(new_parent, WEEKLY, inputs(page), "confirm")
     assert BankConfiguration.objects.get().next_cycle_scheduled_for == FIRST + WEEK

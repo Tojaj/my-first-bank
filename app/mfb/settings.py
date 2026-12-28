@@ -154,6 +154,7 @@ LOCALE_PATHS = [APP_DIR / "locale"]
 TIME_ZONE = "UTC"
 USE_TZ = True
 USE_I18N = True
+FORMAT_MODULE_PATH = "mfb.formats"
 
 STATIC_URL = "static/"
 # Filled by collectstatic in the image. With MFB_DEBUG=1 the files come straight from the apps.

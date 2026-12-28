@@ -105,6 +105,16 @@ def anna(parent: Client, bank: Bank) -> Anna:
     return Anna(parent, bank)
 
 
+def test_section_5_2_commas_between_thousands(anna: Anna, settings: Any):
+    text = words(anna.review("1,234.50", lego="1,000"))
+    assert "Whole deposit 1,234.50 Kč" in text
+    assert "Lego +1,000 Kč" in text
+    settings.LANGUAGE_CODE = "cs"
+    page = anna.review("1,000", lego="1,000")
+    assert 'id="id_total_error"' in page
+    assert f'id="id_part_{anna.lego}_error"' in page
+
+
 # The form
 
 

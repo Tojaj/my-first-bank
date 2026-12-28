@@ -12,6 +12,7 @@ from domain.errors import (
 )
 from domain.money import (
     MAX_MONEY_HALERS,
+    parse_amount,
     parse_hundredths,
     require_non_negative_amount,
     require_positive_amount,
@@ -79,6 +80,62 @@ def test_dat_015_parse_hundredths_roundtrip_property(n: int) -> None:
     whole, cents = divmod(abs(n), 100)
     sign = "-" if n < 0 else ""
     assert parse_hundredths(f"{sign}{whole},{cents:02d}") == n
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("1,000", 100_000),
+        ("1,234.50", 123_450),
+        ("1,234.5", 123_450),
+        ("12,345,678", 1_234_567_800),
+        ("99,999,999.99", 9_999_999_999),
+        ("-1,000", -100_000),
+        (" 1,\u00a0000 ", 100_000),
+        # Anything else is read as everywhere.
+        ("1,50", 150),
+        ("1,5", 150),
+        ("1.50", 150),
+        ("1 000,50", 100_050),
+        ("1000", 100_000),
+    ],
+)
+def test_section_5_2_commas_between_thousands(text: str, expected: int) -> None:
+    assert parse_amount(text, thousands_commas=True) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "1,00,000",
+        "1000,000",
+        "0,500",
+        "0,000",
+        "01,000",
+        ",000",
+        "1,000,",
+        "1,000,5",
+        "1,000.",
+        "1,000.500",
+        "1.000",
+        "1.000,50",
+        "1,0000",
+        "1,,000",
+    ],
+)
+def test_section_5_2_other_commas_are_refused(text: str) -> None:
+    for thousands_commas in (True, False):
+        with pytest.raises(InvalidNumberError):
+            parse_amount(text, thousands_commas=thousands_commas)
+
+
+@pytest.mark.parametrize("text", ["1,000", "1,234.50", "12,345,678"])
+def test_section_5_2_without_commas_between_thousands(text: str) -> None:
+    with pytest.raises(InvalidNumberError):
+        parse_amount(text, thousands_commas=False)
+    with pytest.raises(InvalidNumberError):
+        parse_hundredths(text)
+    assert parse_amount("1,50", thousands_commas=False) == 150
 
 
 def test_dat_015_max_money() -> None:
