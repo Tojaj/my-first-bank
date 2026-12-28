@@ -13,7 +13,7 @@
 {% if children.active %}<div class="cards">
 {% for child in children.active %}{% include "web/parts/child_card.html" %}{% endfor %}
 </div>
-{% else %}<section class="sheet stack">{% if children.archived %}<p class="empty">{% translate "All children are archived." %}</p>{% elif can_change_bank %}<p class="empty">{% translate "There is no child yet." %}</p>
+{% else %}<section class="sheet stack">{% if children.archived %}<p class="empty">{% translate "All children are archived." %}</p>{% elif can_change_bank %}<p class="empty">{% translate "There are no children yet." %}</p>
 <a href="{% url 'new-child' %}" class="btn primary big">{% icon "add" %}{% translate "Create the first child" %}</a>{% else %}<p class="empty">{% translate "Create the first child" %}</p>{% endif %}</section>
 {% endif %}
 {% if can_change_bank %}{# Buttons for changes: only if the bank can be changed, otherwise not even disabled. #}

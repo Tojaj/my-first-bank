@@ -5,13 +5,13 @@
   {% if condition == "checking" %}
   <p>{% translate "Checking data" %} <span>{% translate "Unverified data: nothing can be changed until the check is done. Wait for its completion." %}</span></p>
   {% elif condition == "damaged" %}
-  <p>{% translate "Unverified data" %} <span>{% translate "The stored data contradict each other, so the amounts may be wrong. The bank can only be viewed: nothing can be changed or backed up. Whoever runs the server finds the reason in its log." %}</span>
+  <p>{% translate "Unverified data" %} <span>{% translate "The stored data contradict each other, so the amounts may be wrong. The bank can only be viewed: nothing can be changed or backed up. Whoever runs the server can find the reason in its log." %}</span>
   <span>{% blocktranslate with count=bank_state.failed_checks|length names=bank_state.failed_checks|join:", " %}Failed checks ({{ count }}): {{ names }}{% endblocktranslate %}</span></p>
   <a href="{% url 'import' %}" class="btn secondary">{% translate "Restore from backup" %}</a>
   {% elif condition == "unfinished" %}
   <p>{% translate "Unverified data" %} <span>{% translate "The check of the data did not finish, so nothing can be changed or backed up yet. The server tries again every minute. Wait for its completion." %}</span></p>
   {% elif condition == "clockBehind" %}
-  <p>{% translate "The clock of the server is behind the last entry in the bank, so new interest waits. Everything else works." %} <span>{% translate "Check the clock of the server." %}</span></p>
+  <p>{% translate "The clock of the server is behind the last entry in the bank, so new interest has to wait. Everything else works." %} <span>{% translate "Check the clock of the server." %}</span></p>
   {% elif condition == "interestLimited" %}
   <p>{% translate "Numerical limit" %} <span>{% translate "The last interest was reduced, because these envelopes reached the largest amount that an envelope can hold. Nothing is blocked." %}</span></p>
   <ul>

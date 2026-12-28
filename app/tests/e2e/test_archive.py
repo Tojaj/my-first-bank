@@ -132,8 +132,8 @@ def test_opr_025_matching_ends_with_a_warning(anna: Anna):
     url = f"{envelope}/archive"
     summary = page(anna, url)
     warning = (
-        "What the parent adds to deposits into the envelope Lego (0.50 Kč for every 1 Kč of the "
-        "child) ends for good. It does not come back when restored."
+        "The parent stops adding to deposits into the envelope Lego (0.50 Kč for every 1 Kč of "
+        "the child) for good. Restoring does not bring this back."
     )
     assert warning in words(summary)
 
@@ -164,7 +164,7 @@ def test_opr_025_expired_rule_without_a_recorded_end(anna: Anna, of_child: bool)
     assert rules(anna.lego)[0].termination_reason is None
     url = f"{anna.page}/archive" if of_child else f"/envelopes/{anna.lego}/archive"
     summary = page(anna, url)
-    assert "ends for good" not in words(summary)
+    assert "for good" not in words(summary)
     assert confirm(anna, url, summary).status_code == 302
     assert rules(anna.lego)[0].termination_reason == TerminationReason.EXPIRED
     assert child_archived(anna) if of_child else archived(anna.lego)
@@ -188,14 +188,14 @@ def test_tim_018_the_same_summary_confirmed_twice(anna: Anna, of_child: bool):
 def test_opr_029_new_matching_before_the_confirmation(anna: Anna, of_child: bool):
     url = f"{anna.page}/archive" if of_child else f"/envelopes/{anna.lego}/archive"
     summary = page(anna, url)
-    assert "ends for good" not in words(summary)
+    assert "for good" not in words(summary)
     anna.add_rule(anna.lego, 50)  # by the other parent
 
     again = main(confirm(anna, url, summary))
     text = words(again)
-    assert "What the parent adds to deposits changed meanwhile." in text
-    assert "Nothing was saved. Check it and confirm again." in text
-    assert "ends for good" in text
+    assert "What the parent adds to deposits has changed in the meantime." in text
+    assert "Nothing was saved. Check the summary and confirm it again." in text
+    assert "for good" in text
     assert not child_archived(anna)
     assert not archived(anna.lego)
     assert rules(anna.lego)[0].termination_reason is None
@@ -209,12 +209,12 @@ def test_opr_022_default_envelope(anna: Anna):
     url = f"{envelope}/archive"
     assert f'href="{url}"' not in page(anna, envelope)
     shown = page(anna, url)
-    assert "The first envelope of a child cannot be archived." in words(shown)
+    assert "The default envelope of a child cannot be archived." in words(shown)
     assert f'href="{anna.page}/archive"' in shown
     assert 'value="confirm"' not in shown
 
     text = words(forged(anna, url, FormKind.ARCHIVE_ENVELOPE, seen_rules=""))
-    assert "The first envelope of a child cannot be archived." in text
+    assert "The default envelope of a child cannot be archived." in text
     assert not archived(anna.savings)
 
 
@@ -246,8 +246,8 @@ def test_opr_027_envelopes_keep_their_own_state(anna: Anna):
 
     text = saved(anna, f"{anna.page}/restore", anna.page)
     assert "The child was restored." in text
-    assert "Envelopes that were archived on their own stay archived." in text
-    assert "A rule that ended at archiving stays ended." in text
+    assert "Envelopes that were archived separately stay archived." in text
+    assert "A rule that ended when the child was archived stays ended." in text
     assert not child_archived(anna)
     assert (archived(anna.lego), archived(anna.bike)) == (True, False)
     response = anna.browser.get(f"{anna.page}/restore")

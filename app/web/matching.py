@@ -70,8 +70,8 @@ class _BudgetField(AmountField):
             return super().checked(text)
         except AmountOutOfRangeError as error:
             message = gettext(
-                "The limit must be from %(minimum)s to %(maximum)s. Nothing was saved. For no "
-                "limit leave the field empty."
+                "The limit must be from %(minimum)s to %(maximum)s. Nothing was saved. Leave "
+                "the field empty for no limit."
             )
             raise forms.ValidationError(
                 message % {"minimum": money(error.minimum), "maximum": money(error.maximum)}
@@ -114,7 +114,7 @@ class NewRuleForm(ChangeForm):
     last_day = DateField(
         label=_("Last day (optional)"),
         required=False,
-        help_text=_("The rule holds for the whole of this day. Empty means no end."),
+        help_text=_("The rule still applies on this day. Empty means no end."),
     )
 
     def __init__(self, data: QueryDict | None = None, *, initial: dict[str, Any] | None = None):
@@ -166,7 +166,7 @@ def _example_text(typed: str | int | None) -> str:
         coefficient = typed if isinstance(typed, int) else parse_hundredths(typed or "")
         added = _EXAMPLE_HALERS * _require_coefficient(coefficient) // 100
     except DomainError:
-        text = gettext("Write the amount to see what the parent adds to a deposit of %(deposit)s.")
+        text = gettext("Enter the amount to see what the parent adds to a deposit of %(deposit)s.")
         return text % deposit
     text = gettext("For a deposit of %(deposit)s the parent adds %(added)s.")
     return text % {**deposit, "added": money(added)}
@@ -304,7 +304,7 @@ def edit_rule(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         return reverse("envelope", args=[envelope_id])
 
     def changed(current: MatchingRule) -> Changed:
-        text = gettext("The rule was changed or used meanwhile. Added so far: %(drawn)s.")
+        text = gettext("The rule was changed or used in the meantime. Added so far: %(drawn)s.")
         return Changed(text % {"drawn": money(current.drawn_halers)})
 
     page = ChangePage(
@@ -346,8 +346,8 @@ def end_rule(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
             notes=[gettext("What the parent has already added stays in the envelope.")],
             warnings=[
                 gettext(
-                    "This is final: the rule cannot be started again. After it only a new rule can "
-                    "follow."
+                    "This is final: the rule cannot be started again. You can only create a new "
+                    "one."
                 )
             ],
         )
@@ -358,7 +358,7 @@ def end_rule(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
 
     page = ChangePage(
         kind=FormKind.END_MATCHING,
-        title=gettext("End what the parent adds (envelope: %(name)s)")
+        title=gettext("Stop adding to deposits (envelope: %(name)s)")
         % {"name": found.envelope.name},
         button=gettext("End the rule"),
         done=gettext("The rule was ended."),
@@ -392,8 +392,8 @@ def _title(found: EnvelopeOverview) -> str:
 
 def _only_deposits() -> str:
     return gettext(
-        "This applies only to the child's own deposits: a bonus from the parent, a transfer or a "
-        "correction adds nothing."
+        "This applies only to the child's own deposits: the parent adds nothing to a bonus, a "
+        "transfer or a correction."
     )
 
 
@@ -410,7 +410,7 @@ def _facts(terms: MatchingTerms) -> list[tuple[str, str]]:
             gettext("Valid"),
             gettext("no end")
             if last_day is None
-            else gettext("until %(day)s inclusive") % {"day": day(last_day)},
+            else gettext("until the end of %(day)s") % {"day": day(last_day)},
         ),
         (gettext("Parent adds at most"), _limit_text(terms.budget_halers)),
     ]
@@ -435,7 +435,7 @@ def _other_end(rehearsed: _Rehearsed) -> str:
     if end is None or not ends_otherwise(rule, zone_id):
         return ""
     text = gettext(
-        "The time zone of the bank has changed since the last day was chosen, so it ends on "
-        "%(time)s."
+        "The time zone of the bank has changed since the last day was chosen, so the rule "
+        "ends on %(time)s."
     )
     return text % {"time": local_time(end, zone_id)}

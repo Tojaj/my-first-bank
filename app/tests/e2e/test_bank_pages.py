@@ -213,7 +213,7 @@ def test_opr_013_exact_end_after_a_change_of_the_zone(parent: Client):
     text = words(main(parent.get(envelope_url("Hrad"))))
     # The start of 12 July in Prague.
     assert "Last day 11 July 2027" in text
-    assert "it ends on 11 July 2027, 18:00" in text
+    assert "the rule ends on 11 July 2027, 18:00" in text
 
 
 @pytest.mark.parametrize(
@@ -260,7 +260,7 @@ def test_opr_023_goal_reached(parent: Client, goal: int, percent: int, bar: int,
 def test_fr_2_1_missing_amount(parent: Client):
     # The balance is 13.18 Kč.
     set_goal("Hrad", 4_000)
-    assert "Missing 26.82 Kč Goal: 40 Kč" in words(main(parent.get(envelope_url("Hrad"))))
+    assert "26.82 Kč to go Goal: 40 Kč" in words(main(parent.get(envelope_url("Hrad"))))
     set_goal("Hrad", 1_318)
     assert "Missing" not in main(parent.get(envelope_url("Hrad")))
 

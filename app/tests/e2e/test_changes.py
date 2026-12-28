@@ -41,7 +41,7 @@ from web.templatetags.bank import money
 
 pytestmark = [pytest.mark.django_db, pytest.mark.urls(__name__)]
 
-ENTRIES_KEPT = "Nothing was saved yet. Your entries are still in the form."
+ENTRIES_KEPT = "Nothing was saved yet. What you entered is still in the form."
 
 
 class WithdrawalForm(ChangeForm):
@@ -197,7 +197,7 @@ def test_opr_029_changed_summary_is_shown_again(parent: Client, bank: Bank, lego
     page = main(post(parent, review_url(lego), fields, "confirm"))
     text = words(page)
     assert "The balance is now 950 Kč." in text
-    assert "Nothing was saved. Check it and confirm again." in text
+    assert "Nothing was saved. Check the summary and confirm it again." in text
     assert "Balance after 850 Kč" in text
     again = inputs(page)
     assert again["seen_balance"] == "95000"

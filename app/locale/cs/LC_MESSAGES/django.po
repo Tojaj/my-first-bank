@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 08:09+0000\n"
+"POT-Creation-Date: 2026-12-28 08:51+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -86,16 +86,16 @@ msgid "Restore the child"
 msgstr "Obnovit dítě"
 
 msgid ""
-"The child was restored. Envelopes that were archived on their own stay "
-"archived. A rule that ended at archiving stays ended."
+"The child was restored. Envelopes that were archived separately stay "
+"archived. A rule that ended when the child was archived stays ended."
 msgstr ""
 "Dítě je obnovené. Obálky archivované samostatně zůstávají v archivu. "
 "Pravidlo, které skončilo archivací, zůstává ukončené."
 
 #, python-format
 msgid ""
-"What the parent adds to deposits into the envelope %(name)s (%(amount)s for "
-"every 1 Kč of the child) ends for good. It does not come back when restored."
+"The parent stops adding to deposits into the envelope %(name)s (%(amount)s "
+"for every 1 Kč of the child) for good. Restoring does not bring this back."
 msgstr ""
 "Přidávání rodiče ke vkladům do obálky %(name)s (%(amount)s za každou 1 Kč "
 "dítěte) natrvalo skončí. Obnovením se nevrátí."
@@ -103,7 +103,7 @@ msgstr ""
 msgid "A child or an envelope cannot be deleted, only the whole bank can."
 msgstr "Dítě ani obálku nelze smazat, smazat lze jen celou banku."
 
-msgid "What the parent adds to deposits changed meanwhile."
+msgid "What the parent adds to deposits has changed in the meantime."
 msgstr "Mezitím se změnilo, co rodič přidává ke vkladům."
 
 #, python-format
@@ -190,12 +190,12 @@ msgstr ""
 #, python-format
 msgid ""
 "This is not a number with at most two decimal places. Nothing was saved. "
-"Write it for example as %(example)s."
+"Enter it, for example, as %(example)s."
 msgstr ""
 "Tohle není číslo s nejvýše dvěma desetinnými místy. Nic se neuložilo. "
 "Napište ho třeba jako %(example)s."
 
-msgid "The number is too long. Nothing was saved. Write a smaller number."
+msgid "The number is too long. Nothing was saved. Enter a smaller number."
 msgstr "Číslo je příliš dlouhé. Nic se neuložilo. Napište menší číslo."
 
 msgid ""
@@ -249,8 +249,8 @@ msgstr ""
 "Obálka patří jinému dítěti. Nic se neuložilo. Vyberte obálku tohoto dítěte."
 
 msgid ""
-"The corrected entry belongs to another envelope. Nothing was saved. Select "
-"an entry of this envelope."
+"The corrected movement belongs to another envelope. Nothing was saved. "
+"Select a movement of this envelope."
 msgstr ""
 "Opravovaná položka patří do jiné obálky. Nic se neuložilo. Vyberte položku "
 "této obálky."
@@ -275,8 +275,8 @@ msgstr ""
 "V archivu to už není. Nic se neuložilo. Není potřeba nic dalšího dělat."
 
 msgid ""
-"The first envelope of a child cannot be archived. Nothing was saved. You can "
-"rename it, or archive the whole child."
+"The default envelope of a child cannot be archived. Nothing was saved. You "
+"can rename it, or archive the whole child."
 msgstr ""
 "První obálku dítěte archivovat nelze. Nic se neuložilo. Můžete ji "
 "přejmenovat, nebo archivovat celé dítě."
@@ -315,8 +315,8 @@ msgstr ""
 
 msgid ""
 "Nothing was saved, because the data of the bank have not been verified. The "
-"bank can only be viewed now. Whoever runs the server finds the reason in its "
-"log."
+"bank can only be viewed now. Whoever runs the server can find the reason in "
+"its log."
 msgstr ""
 "Nic se neuložilo, protože data banky nejsou ověřená. Banku teď lze jen "
 "prohlížet. Důvod najde správce serveru v jeho logu."
@@ -337,31 +337,33 @@ msgid "Choose"
 msgstr "Vyberte"
 
 msgid ""
-"Nothing was saved. Your entries are still in the form; save them again if "
-"they should replace it."
+"Nothing was saved. What you entered is still in the form. Save it again if "
+"it should replace this change."
 msgstr ""
 "Nic se neuložilo. Vaše údaje zůstaly ve formuláři. Pokud mají tuto změnu "
 "nahradit, uložte je znovu."
 
 msgid ""
-"The form has expired. Nothing was saved. Check your entries and save them "
+"The form has expired. Nothing was saved. Check what you entered and save it "
 "again."
 msgstr ""
 "Platnost formuláře vypršela. Nic se neuložilo. Zkontrolujte své údaje a "
 "uložte je znovu."
 
-msgid "Nothing was saved. Check it and confirm again."
+msgid "Nothing was saved. Check the summary and confirm it again."
 msgstr "Nic se neuložilo. Zkontrolujte shrnutí a potvrďte ho znovu."
 
-msgid "The form has expired. Nothing was saved. Check it and confirm again."
+msgid ""
+"The form has expired. Nothing was saved. Check the summary and confirm it "
+"again."
 msgstr ""
 "Platnost formuláře vypršela. Nic se neuložilo. Zkontrolujte shrnutí a "
 "potvrďte ho znovu."
 
-msgid "Evenly into all"
+msgid "Evenly between all"
 msgstr "Rovným dílem do všech"
 
-msgid "By amounts"
+msgid "Amounts you choose"
 msgstr "Podle částek"
 
 msgid "Whole deposit in Kč"
@@ -405,21 +407,21 @@ msgstr ""
 "vysvětlete to v poznámce."
 
 #, python-format
-msgid "Automatic rest to the default envelope: %(amount)s"
+msgid "The rest goes to the default envelope: %(amount)s"
 msgstr "Automatický zbytek do výchozí obálky: %(amount)s"
 
 #, python-format
 msgid "Parent adds %(amount)s for every 1 Kč of the child"
 msgstr "Rodič přidá %(amount)s za každou 1 Kč dítěte"
 
-msgid "The envelopes of the child changed meanwhile."
+msgid "The envelopes of this child have changed in the meantime."
 msgstr "Mezitím se změnily obálky dítěte."
 
 #, python-format
 msgid "Envelope %(name)s: before %(old)s, now %(new)s."
 msgstr "Obálka %(name)s: předtím %(old)s, teď %(new)s."
 
-msgid "What the parent adds changed meanwhile."
+msgid "What the parent adds has changed in the meantime."
 msgstr "Mezitím se změnilo, kolik rodič přidá."
 
 msgid "Remove the tab, line break or other control character."
@@ -435,8 +437,8 @@ msgid "Setup code"
 msgstr "Instalační kód"
 
 msgid ""
-"The installation showed it at its end. On the server it is in "
-"MFB_SETUP_CODE. Capitals and the dash do not matter."
+"The installer showed it at the end. On the server it is in MFB_SETUP_CODE. "
+"Capital letters and the dash do not matter."
 msgstr ""
 "Ukázal se na konci instalace. Na serveru je v MFB_SETUP_CODE. Na velikosti "
 "písmen a pomlčce nezáleží."
@@ -464,7 +466,7 @@ msgstr "Heslo je příliš krátké. Použijte alespoň %(minimum)d znaků."
 msgid "This password is too common and easy to guess. Choose another one."
 msgstr "Toto heslo je příliš běžné a snadno se uhodne. Zvolte jiné."
 
-msgid "Displayed name"
+msgid "Display name"
 msgstr "Zobrazované jméno"
 
 msgid "An account with this sign-in name already exists. Choose another name."
@@ -485,7 +487,7 @@ msgstr "Cíl v Kč (nepovinný)"
 msgid "Caption (optional)"
 msgstr "Popisek (nepovinný)"
 
-msgid "For example the address of a page in an e-shop."
+msgid "For example, a link to it in an online shop."
 msgstr "Například adresa stránky v e-shopu."
 
 #, python-format
@@ -501,10 +503,10 @@ msgstr "Vše"
 msgid "Text in the note"
 msgstr "Text v poznámce"
 
-msgid "Day of the interest"
+msgid "Day when interest is added"
 msgstr "Den připsání úroku"
 
-msgid "Time of the interest"
+msgid "Time when interest is added"
 msgstr "Čas připsání úroku"
 
 msgid "Time zone"
@@ -512,8 +514,8 @@ msgstr "Časové pásmo"
 
 #, python-format
 msgid ""
-"The limit must be from %(minimum)s to %(maximum)s. Nothing was saved. For no "
-"limit leave the field empty."
+"The limit must be from %(minimum)s to %(maximum)s. Nothing was saved. Leave "
+"the field empty for no limit."
 msgstr ""
 "Limit musí být od %(minimum)s do %(maximum)s. Nic se neuložilo. Pokud "
 "nechcete žádné omezení, nechte pole prázdné."
@@ -536,12 +538,12 @@ msgstr "Za všechny vklady dohromady. Prázdné pole znamená bez omezení."
 msgid "Last day (optional)"
 msgstr "Poslední den (nepovinný)"
 
-msgid "The rule holds for the whole of this day. Empty means no end."
+msgid "The rule still applies on this day. Empty means no end."
 msgstr "Pravidlo platí celý tento den. Prázdné pole znamená bez konce."
 
 #, python-format
 msgid ""
-"Write the amount to see what the parent adds to a deposit of %(deposit)s."
+"Enter the amount to see what the parent adds to a deposit of %(deposit)s."
 msgstr "Napište částku a uvidíte, kolik rodič přidá k vkladu %(deposit)s."
 
 #, python-format
@@ -568,7 +570,7 @@ msgid "Parent can still add"
 msgstr "Rodič může ještě přidat"
 
 #, python-format
-msgid "The rule was changed or used meanwhile. Added so far: %(drawn)s."
+msgid "The rule was changed or used in the meantime. Added so far: %(drawn)s."
 msgstr "Pravidlo se mezitím změnilo nebo použilo. Zatím přidáno: %(drawn)s."
 
 #, python-format
@@ -579,14 +581,14 @@ msgid "What the parent has already added stays in the envelope."
 msgstr "Co už rodič přidal, zůstane v obálce."
 
 msgid ""
-"This is final: the rule cannot be started again. After it only a new rule "
-"can follow."
+"This is final: the rule cannot be started again. You can only create a new "
+"one."
 msgstr ""
 "Je to konečné: pravidlo už nepůjde znovu spustit. Potom lze vytvořit jen "
 "nové."
 
 #, python-format
-msgid "End what the parent adds (envelope: %(name)s)"
+msgid "Stop adding to deposits (envelope: %(name)s)"
 msgstr "Ukončit přidávání ke vkladům (obálka: %(name)s)"
 
 msgid "End the rule"
@@ -600,8 +602,8 @@ msgid "What the parent adds to deposits (envelope: %(name)s)"
 msgstr "Co rodič přidává ke vkladům (obálka: %(name)s)"
 
 msgid ""
-"This applies only to the child's own deposits: a bonus from the parent, a "
-"transfer or a correction adds nothing."
+"This applies only to the child's own deposits: the parent adds nothing to a "
+"bonus, a transfer or a correction."
 msgstr ""
 "Platí to jen pro vlastní vklady dítěte: k bonusu od rodiče, převodu ani "
 "opravě se nic nepřidá."
@@ -622,7 +624,7 @@ msgid "no end"
 msgstr "bez konce"
 
 #, python-format
-msgid "until %(day)s inclusive"
+msgid "until the end of %(day)s"
 msgstr "do %(day)s včetně"
 
 msgid "Parent adds at most"
@@ -637,8 +639,8 @@ msgstr "bez omezení"
 
 #, python-format
 msgid ""
-"The time zone of the bank has changed since the last day was chosen, so it "
-"ends on %(time)s."
+"The time zone of the bank has changed since the last day was chosen, so the "
+"rule ends on %(time)s."
 msgstr ""
 "Po zvolení posledního dne se změnilo časové pásmo banky, takže přidávání "
 "skončí %(time)s."
@@ -672,13 +674,13 @@ msgid "Bonus saved."
 msgstr "Bonus je uložený."
 
 msgid ""
-"A bonus is money from the parent. It does not count as a deposit of the "
-"child, and matching adds nothing to it."
+"A bonus is money from the parent. It does not count as the child's own "
+"deposit, so the parent adds nothing more to it."
 msgstr ""
 "Bonus jsou peníze od rodiče. Nepočítá se jako vklad dítěte a rodič k němu "
 "nic dalšího nepřidá."
 
-msgid "Do not forget to hand over the money to the child."
+msgid "Do not forget to give the money to the child."
 msgstr "Nezapomeňte peníze předat dítěti."
 
 #, python-format
@@ -708,8 +710,8 @@ msgid "Transfer saved."
 msgstr "Převod je uložený."
 
 msgid ""
-"Matching and interest that were already added are not calculated again. If "
-"they should change too, enter another correction."
+"Matching bonuses and interest that were already added are not calculated "
+"again. If they should change too, enter another correction."
 msgstr ""
 "Peníze, které rodič přidal ke vkladům, ani připsané úroky se znovu "
 "nepočítají. Pokud se mají také změnit, zadejte další korekci."
@@ -763,7 +765,7 @@ msgstr "%(total)s se sníží o %(amount)s."
 msgid "Corrects: %(type)s %(amount)s, %(time)s"
 msgstr "Opravuje: %(type)s %(amount)s, %(time)s"
 
-msgid "Interest of the envelope"
+msgid "Interest for the envelope"
 msgstr "Úrok obálky"
 
 #, python-format
@@ -796,11 +798,12 @@ msgstr "Sazba je uložená."
 msgid "Interest"
 msgstr "Úrok"
 
-msgid "This envelope was changed meanwhile to the same rate as the whole bank."
+msgid "This envelope now has the same rate as the whole bank."
 msgstr "Obálka má mezitím stejnou sazbu jako celá banka."
 
 #, python-format
-msgid "The rate of this envelope was changed meanwhile. It is now: %(rate)s."
+msgid ""
+"The rate of this envelope has changed in the meantime. It is now: %(rate)s."
 msgstr "Sazba této obálky se mezitím změnila. Teď je: %(rate)s."
 
 #, python-format
@@ -809,8 +812,8 @@ msgstr "Změnit úrok (obálka: %(name)s)"
 
 #, python-format
 msgid ""
-"An own rate of %(rate)s means no interest, whatever the rate of the whole "
-"bank is."
+"A rate of %(rate)s only for this envelope means no interest, whatever the "
+"rate of the whole bank is."
 msgstr ""
 "Vlastní sazba %(rate)s znamená žádný úrok, ať má celá banka jakoukoli sazbu."
 
@@ -830,7 +833,8 @@ msgid "It is the same as before, so nothing changed."
 msgstr "Je stejná jako předtím, takže se nic nezměnilo."
 
 #, python-format
-msgid "The rate of the whole bank was changed meanwhile. It is now: %(rate)s."
+msgid ""
+"The rate of the whole bank has changed in the meantime. It is now: %(rate)s."
 msgstr "Sazba celé banky se mezitím změnila. Teď je: %(rate)s."
 
 #, python-format
@@ -888,7 +892,7 @@ msgid ""
 msgstr "Při této sazbě bude z %(start)s za rok %(end)s. Přidáte %(added)s."
 
 #, python-format
-msgid "Write the rate to see what %(start)s becomes in one year."
+msgid "Enter the rate to see what %(start)s becomes in one year."
 msgstr "Po vyplnění sazby tu uvidíte, kolik bude za rok z %(start)s."
 
 #, python-format
@@ -909,7 +913,7 @@ msgid ""
 "for a shorter period."
 msgstr "První úrok po této změně bude v plné týdenní výši i za kratší období."
 
-msgid "Nothing was saved yet. Your entries are still in the form."
+msgid "Nothing was saved yet. What you entered is still in the form."
 msgstr "Zatím se nic neuložilo. Vaše údaje zůstaly ve formuláři."
 
 msgid "Nothing was saved. Unlock, then repeat the step."
@@ -937,22 +941,22 @@ msgid "What do you want to know?"
 msgstr "Co chcete zjistit?"
 
 #, python-format
-msgid "Write a whole number of weeks from 0 to %(maximum)s."
+msgid "Enter a whole number of weeks from 0 to %(maximum)s."
 msgstr "Zadejte celý počet týdnů od 0 do %(maximum)s."
 
 #, python-format
-msgid "Write a number with at most 2 decimal places, for example %(example)s."
+msgid "Enter a number with at most 2 decimal places, for example %(example)s."
 msgstr "Zadejte číslo nejvýše se 2 desetinnými místy, například %(example)s."
 
 msgid "50 or 12.50"
 msgstr "50 nebo 12,50"
 
 #, python-format
-msgid "Write a rate from 0%% to %(maximum)s."
+msgid "Enter a rate from 0%% to %(maximum)s."
 msgstr "Zadejte úrok od 0 %% do %(maximum)s."
 
 #, python-format
-msgid "Write an amount from 0 to %(maximum)s."
+msgid "Enter an amount from 0 to %(maximum)s."
 msgstr "Zadejte částku od 0 do %(maximum)s."
 
 msgid "You already have enough."
@@ -1004,7 +1008,7 @@ msgstr ""
 #, python-brace-format
 msgid ""
 "In week {week} the amount would be higher than the app can count "
-"({maximum}). A week before you would have <strong>{amount}</strong>."
+"({maximum}). A week before that, you would have <strong>{amount}</strong>."
 msgstr ""
 "V týdnu {week} by částka byla vyšší, než aplikace umí spočítat ({maximum}). "
 "O týden dříve by bylo naspořeno <strong>{amount}</strong>."
@@ -1056,7 +1060,7 @@ msgstr ""
 "bance, jestli se neuložil."
 
 msgid ""
-"If it happens again, whoever runs the server finds the reason in its log."
+"If it happens again, whoever runs the server can find the reason in its log."
 msgstr "Pokud se to stane znovu, důvod najde správce serveru v jeho logu."
 
 msgid "Set up the bank"
@@ -1191,8 +1195,8 @@ msgid "Delete the entire bank"
 msgstr "Smazat celou banku"
 
 msgid ""
-"The bank was deleted. The accounts of the parents stay. Backups that you "
-"downloaded earlier are still where you saved them."
+"The bank was deleted. Parent accounts stay. Backups that you downloaded "
+"earlier are still where you saved them."
 msgstr ""
 "Banka je smazaná. Účty rodičů zůstávají. Dříve stažené zálohy jsou dál tam, "
 "kde jsou uložené."
@@ -1207,8 +1211,9 @@ msgstr ""
 "Server dělá jinou práci. Stránka se sama obnovuje, dokud nebude hotovo."
 
 msgid ""
-"This deletes all children, envelopes, amounts and the whole history, also "
-"the copies on the server. It is final: only a backup can bring the bank back."
+"This deletes all children, envelopes, amounts and the whole history, "
+"including the copies on the server. It is final: only a backup can bring the "
+"bank back."
 msgstr ""
 "Smažou se všechny děti, obálky, částky a celá historie, i kopie na serveru. "
 "Je to konečné: banku lze vrátit jen ze zálohy."
@@ -1216,7 +1221,7 @@ msgstr ""
 msgid "Children in the bank:"
 msgstr "Děti v bance:"
 
-msgid "There is no child yet."
+msgid "There are no children yet."
 msgstr "Zatím tu není žádné dítě."
 
 #, python-format
@@ -1224,8 +1229,8 @@ msgid "Operations in the history: %(count)s."
 msgstr "Počet operací v historii: %(count)s."
 
 msgid ""
-"The accounts of the parents stay. Backups downloaded earlier stay where you "
-"saved them; delete them yourself if you do not want them."
+"Parent accounts stay. Backups downloaded earlier stay where you saved them; "
+"delete them yourself if you do not want them."
 msgstr ""
 "Účty rodičů zůstanou. Dříve stažené zálohy zůstanou tam, kde jsou uložené. "
 "Pokud je nechcete, smažte je sami."
@@ -1242,7 +1247,7 @@ msgid "With a backup"
 msgstr "Se zálohou"
 
 #, python-format
-msgid "Backup of %(time)s, which you confirmed as saved on your device."
+msgid "Backup from %(time)s, which you confirmed as saved on your device."
 msgstr "Záloha z %(time)s, jejíž uložení ve vašem zařízení je potvrzeno."
 
 msgid "I have the backup, delete the entire bank"
@@ -1305,7 +1310,7 @@ msgstr ""
 "Kontroluji data. Stránka se sama obnovuje, dokud nebude záloha připravená."
 
 #, python-format
-msgid "Backup of %(time)s, %(size)s."
+msgid "Backup from %(time)s, %(size)s."
 msgstr "Záloha z %(time)s, %(size)s."
 
 msgid ""
@@ -1320,7 +1325,7 @@ msgstr "Stáhnout zálohu"
 
 msgid ""
 "The server sent the whole file. Look for it on your device. Then confirm, "
-"and the server deletes its copy."
+"and the server will delete its copy."
 msgstr ""
 "Server odeslal celý soubor. Vyhledejte ho ve svém zařízení. Potom to "
 "potvrďte a server svou kopii smaže."
@@ -1398,7 +1403,7 @@ msgstr ""
 msgid ""
 "Unverified data: the bank was replaced by the backup, but the check "
 "afterwards did not pass, so nothing can be changed in it now. Whoever runs "
-"the server finds the reason in its log and can put back the copy of the "
+"the server can find the reason in its log and put back the copy of the "
 "previous data from the directory “snapshots”."
 msgstr ""
 "Neověřená data: banku nahradila záloha, ale následná kontrola neprošla, "
@@ -1459,10 +1464,11 @@ msgstr ""
 "nejdřív zkontroluje a bez vašeho potvrzení se nic nezmění. Rodičovské účty "
 "zůstanou beze změny."
 
-msgid "Download the current bank first, so that you can return to it."
+msgid ""
+"Download a backup of the current bank first, so that you can return to it."
 msgstr "Nejdřív si stáhněte současnou banku, ať je možné se k ní vrátit."
 
-msgid "File with the backup"
+msgid "Backup file"
 msgstr "Soubor se zálohou"
 
 msgid "Check the file"
@@ -1506,7 +1512,7 @@ msgstr ""
 msgid ""
 "The stored data contradict each other, so the amounts may be wrong. The bank "
 "can only be viewed: nothing can be changed or backed up. Whoever runs the "
-"server finds the reason in its log."
+"server can find the reason in its log."
 msgstr ""
 "Uložená data si odporují, takže částky mohou být chybné. Banku lze jen "
 "prohlížet, nelze v ní nic změnit ani ji zálohovat. Důvod najde správce "
@@ -1528,7 +1534,7 @@ msgstr ""
 
 msgid ""
 "The clock of the server is behind the last entry in the bank, so new "
-"interest waits. Everything else works."
+"interest has to wait. Everything else works."
 msgstr ""
 "Hodiny serveru ukazují dřívější čas, než má poslední záznam v bance, proto "
 "nové úroky čekají. Všechno ostatní funguje."
@@ -1570,7 +1576,7 @@ msgstr "Cíl: %(goal)s"
 msgid "Interest: %(rate)s"
 msgstr "Úrok: %(rate)s"
 
-msgid "What helps the envelope"
+msgid "What helps the envelope grow"
 msgstr "Co obálce pomáhá"
 
 msgid "Same as the whole bank"
@@ -1586,7 +1592,7 @@ msgid "or split it"
 msgstr "nebo rozdělit"
 
 #, python-format
-msgid "Missing <strong>%(amount)s</strong>"
+msgid "<strong>%(amount)s</strong> to go"
 msgstr "Chybí <strong>%(amount)s</strong>"
 
 #, python-format
@@ -1765,7 +1771,7 @@ msgid "Calculate"
 msgstr "Spočítat"
 
 msgid ""
-"This is an estimate. It does not count what the parent adds to deposits."
+"This is an estimate. It does not include what the parent adds to deposits."
 msgstr "Je to jen odhad. Nepočítá s tím, co k vkladům přidá rodič."
 
 msgid "Unlock changes"
@@ -1779,8 +1785,8 @@ msgstr "Data nelze zobrazit"
 
 msgid ""
 "The stored data cannot be read, so no amounts are shown here. Open the page "
-"again in a while. If it does not help, whoever runs the server finds the "
-"reason in its log."
+"again in a while. If that does not help, whoever runs the server can find "
+"the reason in its log."
 msgstr ""
 "Uložená data nelze přečíst, proto tu nejsou žádné částky. Za chvíli stránku "
 "otevřete znovu. Pokud to nepomůže, důvod najde správce serveru v jeho logu."
@@ -1828,56 +1834,53 @@ msgctxt "correction category"
 msgid "None"
 msgstr "žádná"
 
-msgid "The parent added nothing: matching had been ended before."
+msgid "The parent added nothing: the rule had already ended."
 msgstr "Rodič nepřidal nic: přidávání ke vkladům už bylo ukončené."
 
-msgid "The parent added nothing: the last day of matching had passed."
+msgid "The parent added nothing: the last day of the rule had passed."
 msgstr "Rodič nepřidal nic: poslední den přidávání ke vkladům už uplynul."
 
 msgid ""
-"The parent added nothing: the deposit was smaller than the smallest one for "
-"matching."
+"The parent added nothing: the deposit was smaller than the rule requires."
 msgstr ""
 "Rodič nepřidal nic: vklad byl menší než nejmenší vklad, ke kterému přidává."
 
-msgid "The parent added nothing: there was nothing left to add."
+msgid "The parent added nothing: the limit had already been reached."
 msgstr "Rodič nepřidal nic: částka na přidávání už byla vyčerpaná."
 
-msgid ""
-"The parent added nothing: the bonus would have been less than the smallest "
-"amount."
+msgid "The parent added nothing: the bonus would have been too small to add."
 msgstr "Rodič nepřidal nic: vyšlo by to na méně než haléř."
 
 #, python-format
-msgid "The parent added %(bonus)s, which was all that was left to add."
+msgid ""
+"The parent added %(bonus)s, which was all that was left up to the limit."
 msgstr "Rodič přidal %(bonus)s, víc už z částky na přidávání nezbývalo."
 
 #, python-format
 msgid "The parent added %(bonus)s."
 msgstr "Rodič přidal %(bonus)s."
 
-msgid "The parent adds nothing: matching has ended."
+msgid "The parent adds nothing: the rule has ended."
 msgstr "Rodič nepřidá nic: přidávání ke vkladům už skončilo."
 
-msgid "The parent adds nothing: the last day of matching has passed."
+msgid "The parent adds nothing: the last day of the rule has passed."
 msgstr "Rodič nepřidá nic: poslední den přidávání ke vkladům už uplynul."
 
 #, python-format
 msgid ""
-"The parent adds nothing: the smallest deposit for matching is %(minimum)s."
+"The parent adds nothing: the smallest deposit for the rule is %(minimum)s."
 msgstr "Rodič nepřidá nic: přidává až ke vkladu od %(minimum)s."
 
-msgid "The parent adds nothing: there is nothing left to add."
+msgid "The parent adds nothing: the limit has already been reached."
 msgstr "Rodič nepřidá nic: částka na přidávání už je vyčerpaná."
 
-msgid ""
-"The parent adds nothing: the bonus would be less than the smallest amount."
+msgid "The parent adds nothing: the bonus would be too small to add."
 msgstr "Rodič nepřidá nic: vyšlo by to na méně než haléř."
 
 #, python-format
 msgid ""
-"The parent adds %(bonus)s. That is all that is left to add, so it is then "
-"used up."
+"The parent adds %(bonus)s. That is all that is left up to the limit, so the "
+"rule then ends."
 msgstr ""
 "Rodič přidá %(bonus)s. Víc už z částky na přidávání nezbývá, tím se vyčerpá."
 
@@ -1912,10 +1915,10 @@ msgid "First interest"
 msgstr "První úrok"
 
 #, python-format
-msgid "The bank will run on the time of %(zone)s."
+msgid "The bank will use the time zone %(zone)s."
 msgstr "Banka se bude řídit časem pásma %(zone)s."
 
-msgid "Whether rates are per week, month or year cannot be changed later."
+msgid "You cannot change later whether rates are per week, month or year."
 msgstr ""
 "Jestli se sazby uvádějí týdně, měsíčně, nebo ročně, už později nejde změnit."
 
@@ -1926,7 +1929,8 @@ msgstr "První úrok bude později, než bylo uvedeno: %(time)s."
 msgid "Choose the interest for the whole bank and when it is added every week."
 msgstr "Zvolte úrok pro celou banku a kdy se má každý týden připisovat."
 
-msgid "Check the time zone: the server does not know the one of your family."
+msgid ""
+"Check the time zone: the server does not know which one your family is in."
 msgstr "Zkontrolujte časové pásmo: server nezná to, ve kterém žijete."
 
 msgid "Start the bank"
@@ -1945,7 +1949,7 @@ msgid "The child was added."
 msgstr "Dítě je přidané."
 
 #, python-format
-msgid "The name was changed meanwhile. It is now: %(name)s."
+msgid "The name has changed in the meantime. It is now: %(name)s."
 msgstr "Jméno se mezitím změnilo. Teď je: %(name)s."
 
 msgid "Change the name of the child"
@@ -1972,8 +1976,8 @@ msgstr "žádný"
 
 #, python-format
 msgid ""
-"The envelope was changed meanwhile. Name: %(name)s. Goal: %(goal)s. Caption: "
-"%(caption)s."
+"The envelope has changed in the meantime. Name: %(name)s. Goal: %(goal)s. "
+"Caption: %(caption)s."
 msgstr ""
 "Obálka se mezitím změnila. Název: %(name)s. Cíl: %(goal)s. Popisek: "
 "%(caption)s."
@@ -1993,7 +1997,7 @@ msgstr "Úrok se připisuje"
 msgid "Next interest"
 msgstr "Další úrok"
 
-msgid "The day, time and zone are the same as now. Nothing will change."
+msgid "The day, time and time zone are the same as now. Nothing will change."
 msgstr "Den, čas i časové pásmo jsou stejné jako teď. Nic se nezmění."
 
 #, python-format
@@ -2018,7 +2022,7 @@ msgstr "To je méně než týden."
 msgid "This is longer than a week. No interest is added for the extra time."
 msgstr "To je víc než týden. Za čas navíc se žádný úrok nepřipíše."
 
-msgid "Next interest until now"
+msgid "Next interest before the change"
 msgstr "Další úrok doteď"
 
 msgid "Next interest after the change"
@@ -2028,13 +2032,13 @@ msgid "Nothing changed."
 msgstr "Nic se nezměnilo."
 
 #, python-format
-msgid "The schedule was changed meanwhile. It is now: %(schedule)s."
+msgid "The schedule has changed in the meantime. It is now: %(schedule)s."
 msgstr "Čas připsání úroku se mezitím změnil. Teď je: %(schedule)s."
 
 #, python-format
 msgid ""
-"The next interest with this change will be at another time than shown: "
-"%(time)s."
+"With this change, the next interest will come at a different time than "
+"shown: %(time)s."
 msgstr ""
 "Další úrok by po této změně byl v jiný čas, než bylo uvedeno: %(time)s."
 
@@ -2062,7 +2066,7 @@ msgstr "Heslo je změněné."
 
 msgid ""
 "The bank cannot be backed up now, because its data have not been verified. "
-"Whoever runs the server finds the reason in its log."
+"Whoever runs the server can find the reason in its log."
 msgstr ""
 "Banku teď nelze zálohovat, protože její data nejsou ověřená. Důvod najde "
 "správce serveru v jeho logu."
@@ -2079,7 +2083,7 @@ msgstr ""
 
 msgid ""
 "No backup was created: the file did not pass the check. Your bank did not "
-"change. Try again. If it happens again, whoever runs the server finds the "
+"change. Try again. If it happens again, whoever runs the server can find the "
 "reason in its log."
 msgstr ""
 "Záloha nevznikla: soubor neprošel kontrolou. Vaše banka se nezměnila. Zkuste "
@@ -2095,7 +2099,7 @@ msgstr ""
 
 msgid ""
 "No backup was created because of an unexpected error. Your bank did not "
-"change. Try again. If it happens again, whoever runs the server finds the "
+"change. Try again. If it happens again, whoever runs the server can find the "
 "reason in its log."
 msgstr ""
 "Záloha nevznikla kvůli neočekávané chybě. Vaše banka se nezměnila. Zkuste to "
@@ -2122,9 +2126,9 @@ msgstr ""
 "Vytvořte novou zálohu."
 
 msgid ""
-"The bank cannot be deleted now, because its data have not been verified. An "
-"import of a backup can replace it. Whoever runs the server finds the reason "
-"in its log."
+"The bank cannot be deleted now, because its data have not been verified. You "
+"can still replace it with a backup. Whoever runs the server can find the "
+"reason in its log."
 msgstr ""
 "Banku teď nelze smazat, protože její data nejsou ověřená. Může ji nahradit "
 "import zálohy. Důvod najde správce serveru v jeho logu."
@@ -2133,8 +2137,8 @@ msgid "The bank is not set up, so there is nothing to delete."
 msgstr "Banka není založená, takže není co mazat."
 
 msgid ""
-"Nothing was deleted: the bank changed after the backup, perhaps by interest "
-"that was added. Create and save a new backup first."
+"Nothing was deleted: the bank changed after the backup, perhaps because "
+"interest was added. Create and save a new backup first."
 msgstr ""
 "Nic se nesmazalo: banka se po záloze změnila, třeba připsáním úroků. Nejdřív "
 "vytvořte a uložte novou zálohu."
@@ -2155,8 +2159,8 @@ msgstr ""
 
 msgid ""
 "The bank was not deleted, because the server could not delete its copies of "
-"the bank. Some of the copies may be gone. Whoever runs the server finds the "
-"reason in its log. Then try again."
+"the bank. Some of the copies may be gone. Whoever runs the server can find "
+"the reason in its log. Then try again."
 msgstr ""
 "Banka se nesmazala, protože server nemohl smazat své kopie banky. Některé "
 "kopie už mohou být pryč. Důvod najde správce serveru v jeho logu. Potom to "
@@ -2164,7 +2168,7 @@ msgstr ""
 
 msgid ""
 "The bank was not deleted because of an unexpected error. Try again. If it "
-"happens again, whoever runs the server finds the reason in its log."
+"happens again, whoever runs the server can find the reason in its log."
 msgstr ""
 "Banka se kvůli neočekávané chybě nesmazala. Zkuste to znovu. Pokud se to "
 "stane znovu, důvod najde správce serveru v jeho logu."
@@ -2185,7 +2189,7 @@ msgstr ""
 
 msgid ""
 "Nothing was replaced, because the bank changed after the summary was shown. "
-"Your bank did not change by this import. Check the new summary below and "
+"This import did not change your bank. Check the new summary below and "
 "confirm it again."
 msgstr ""
 "Nic se nenahradilo, protože po zobrazení shrnutí se banka změnila. Tímto "
@@ -2209,13 +2213,13 @@ msgstr ""
 
 msgid ""
 "The import did not succeed because of an unexpected error. Your bank did not "
-"change. Try again. If it happens again, whoever runs the server finds the "
+"change. Try again. If it happens again, whoever runs the server can find the "
 "reason in its log."
 msgstr ""
 "Import se kvůli neočekávané chybě nepodařil. Vaše banka se nezměnila. Zkuste "
 "to znovu. Pokud se to stane znovu, důvod najde správce serveru v jeho logu."
 
-msgid "Choose a file with a backup first."
+msgid "Choose a backup file first."
 msgstr "Nejdřív vyberte soubor se zálohou."
 
 msgid ""
@@ -2263,8 +2267,8 @@ msgstr ""
 
 #, python-format
 msgid ""
-"The file has a text that is too long: at most %(maximum)s are allowed. Your "
-"bank did not change. Check that you chose the right file."
+"A text in the file is too long: at most %(maximum)s is allowed. Your bank "
+"did not change. Check that you chose the right file."
 msgstr ""
 "V souboru je příliš dlouhý text: povoleno je nejvýše %(maximum)s. Vaše banka "
 "se nezměnila. Zkontrolujte, že jde o správný soubor."
@@ -2286,16 +2290,16 @@ msgstr ""
 "nezměnila. Zkopírujte ho znovu z původního místa, nebo použijte jinou zálohu."
 
 msgid ""
-"The data in the file do not have the form of a backup. Your bank did not "
-"change. Use a file exactly as this app made it."
+"The data in the file do not look like a backup. Your bank did not change. "
+"Use a file exactly as this app made it."
 msgstr ""
 "Data v souboru nemají podobu zálohy. Vaše banka se nezměnila. Použijte "
 "soubor přesně tak, jak ho vytvořila tato aplikace."
 
 msgid ""
 "The records in the file contradict each other, so it cannot be used. Your "
-"bank did not change. Use another backup. Whoever runs the server finds the "
-"reason in its log."
+"bank did not change. Use another backup. Whoever runs the server can find "
+"the reason in its log."
 msgstr ""
 "Záznamy v souboru si odporují, takže ho nelze použít. Vaše banka se "
 "nezměnila. Použijte jinou zálohu. Důvod najde správce serveru v jeho logu."

@@ -32,7 +32,7 @@ def test_section_7_1_history_of_an_envelope(parent: Client):
     assert len(shown) == Item.objects.filter(envelope__name="Hrad").count()
     assert "Own deposit 12 July 2026, 17:58 Envelope: Lego Kapesné" in shown[-1]
     assert "+8 Kč" in shown[-1]
-    assert "The parent added 5 Kč, which was all that was left to add." in shown[-1]
+    assert "The parent added 5 Kč, which was all that was left up to the limit." in shown[-1]
     assert shown[-2].startswith("Matching bonus ")
     assert "+5 Kč" in shown[-2]
 

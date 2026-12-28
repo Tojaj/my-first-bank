@@ -297,15 +297,15 @@ def bank_setup(request: HttpRequest) -> HttpResponse:
         return Review(
             facts=[
                 (gettext("Interest"), rate_per(new.global_rate_units, new.rate_period)),
-                (gettext("Day of the interest"), str(WEEKDAYS[schedule.day - 1])),
-                (gettext("Time of the interest"), f"{schedule.local_time:%H:%M}"),
+                (gettext("Day when interest is added"), str(WEEKDAYS[schedule.day - 1])),
+                (gettext("Time when interest is added"), f"{schedule.local_time:%H:%M}"),
                 (gettext("First interest"), local_time(first_utc_ms, schedule.zone_id)),
             ],
             notes=[
-                gettext("The bank will run on the time of %(zone)s.") % {"zone": schedule.zone_id},
+                gettext("The bank will use the time zone %(zone)s.") % {"zone": schedule.zone_id},
                 full_first_interest(),
                 year_text(new.global_rate_units, new.rate_period),
-                gettext("Whether rates are per week, month or year cannot be changed later."),
+                gettext("You cannot change later whether rates are per week, month or year."),
             ],
             seen={"seen_first_cycle": first_utc_ms},
             warnings=rate_warnings(new.global_rate_units, new.rate_period),
@@ -321,7 +321,9 @@ def bank_setup(request: HttpRequest) -> HttpResponse:
 
     note = gettext("Choose the interest for the whole bank and when it is added every week.")
     if settings.DETECTED_ZONE == FALLBACK:
-        advice = gettext("Check the time zone: the server does not know the one of your family.")
+        advice = gettext(
+            "Check the time zone: the server does not know which one your family is in."
+        )
         note = f"{note} {advice}"
     page = ChangePage(
         kind=FormKind.ACTIVATE,
@@ -391,7 +393,8 @@ def rename_child(request: HttpRequest, profile_id: UUID) -> HttpResponse:
         return url
 
     def changed(name: str) -> Changed:
-        text = gettext("The name was changed meanwhile. It is now: %(name)s.") % {"name": name}
+        text = gettext("The name has changed in the meantime. It is now: %(name)s.")
+        text %= {"name": name}
         return Changed(text, seen={"seen_name": name})
 
     page = ChangePage(
@@ -447,7 +450,7 @@ def edit_envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
     def changed(current: EnvelopeSettings) -> Changed:
         none = gettext("none")
         text = gettext(
-            "The envelope was changed meanwhile. Name: %(name)s. Goal: %(goal)s. "
+            "The envelope has changed in the meantime. Name: %(name)s. Goal: %(goal)s. "
             "Caption: %(caption)s."
         ) % {
             "name": current.name,
@@ -509,7 +512,9 @@ def change_schedule(request: HttpRequest) -> HttpResponse:
                     (gettext("Interest is added"), _schedule_text(old)),
                     (gettext("Next interest"), _instant_text(planned, old.zone_id)),
                 ],
-                notes=[gettext("The day, time and zone are the same as now. Nothing will change.")],
+                notes=[
+                    gettext("The day, time and time zone are the same as now. Nothing will change.")
+                ],
                 seen={**seen, "seen_next_cycle": planned},
             )
 
@@ -540,7 +545,7 @@ def change_schedule(request: HttpRequest) -> HttpResponse:
                     gettext("Interest is added"),
                     old_and_new(_schedule_text(old), _schedule_text(new)),
                 ),
-                (gettext("Next interest until now"), _instant_text(planned, old.zone_id)),
+                (gettext("Next interest before the change"), _instant_text(planned, old.zone_id)),
                 (gettext("Next interest after the change"), _instant_text(upcoming, new.zone_id)),
             ],
             notes=[text % {"days": days}, full_first_interest()],
@@ -563,10 +568,11 @@ def change_schedule(request: HttpRequest) -> HttpResponse:
 
     def changed(current: Schedule | NextCycle) -> Changed:
         if isinstance(current, Schedule):
-            text = gettext("The schedule was changed meanwhile. It is now: %(schedule)s.")
+            text = gettext("The schedule has changed in the meantime. It is now: %(schedule)s.")
             return Changed(text % {"schedule": _schedule_text(current)})
         text = gettext(
-            "The next interest with this change will be at another time than shown: %(time)s."
+            "With this change, the next interest will come at a different time than shown: "
+            "%(time)s."
         )
         return Changed(
             text % {"time": _instant_text(current.scheduled_for_utc_ms, current.zone_id)}
@@ -771,7 +777,7 @@ def change_password(request: HttpRequest) -> HttpResponse:
 _EXPORT_PROBLEMS = {
     ExportProblem.NOT_READY: _(
         "The bank cannot be backed up now, because its data have not been verified. Whoever runs "
-        "the server finds the reason in its log."
+        "the server can find the reason in its log."
     ),
     ExportProblem.NOT_ACTIVATED: _(
         "The bank is not set up yet, so there is nothing to back up yet."
@@ -782,7 +788,7 @@ _EXPORT_PROBLEMS = {
     ),
     ExportProblem.CHECK_FAILED: _(
         "No backup was created: the file did not pass the check. Your bank did not change. Try "
-        "again. If it happens again, whoever runs the server finds the reason in its log."
+        "again. If it happens again, whoever runs the server can find the reason in its log."
     ),
     ExportProblem.NOT_STORED: _(
         "No backup was created: the server could not store the file, perhaps because its disk is "
@@ -790,7 +796,7 @@ _EXPORT_PROBLEMS = {
     ),
     ExportProblem.UNEXPECTED: _(
         "No backup was created because of an unexpected error. Your bank did not change. Try "
-        "again. If it happens again, whoever runs the server finds the reason in its log."
+        "again. If it happens again, whoever runs the server can find the reason in its log."
     ),
 }
 
@@ -878,12 +884,12 @@ def _file_gone() -> str:
 
 _DELETION_PROBLEMS = {
     DeletionProblem.NOT_READY: _(
-        "The bank cannot be deleted now, because its data have not been verified. An import of a "
-        "backup can replace it. Whoever runs the server finds the reason in its log."
+        "The bank cannot be deleted now, because its data have not been verified. You can still "
+        "replace it with a backup. Whoever runs the server can find the reason in its log."
     ),
     DeletionProblem.NOT_ACTIVATED: _("The bank is not set up, so there is nothing to delete."),
     DeletionProblem.OUTDATED: _(
-        "Nothing was deleted: the bank changed after the backup, perhaps by interest that was "
+        "Nothing was deleted: the bank changed after the backup, perhaps because interest was "
         "added. Create and save a new backup first."
     ),
     DeletionProblem.CHANGED: _(
@@ -895,12 +901,12 @@ _DELETION_PROBLEMS = {
     ),
     DeletionProblem.FILES_LEFT: _(
         "The bank was not deleted, because the server could not delete its copies of the bank. "
-        "Some of the copies may be gone. Whoever runs the server finds the reason in its log. "
+        "Some of the copies may be gone. Whoever runs the server can find the reason in its log. "
         "Then try again."
     ),
     DeletionProblem.UNEXPECTED: _(
         "The bank was not deleted because of an unexpected error. Try again. If it happens again, "
-        "whoever runs the server finds the reason in its log."
+        "whoever runs the server can find the reason in its log."
     ),
 }
 
@@ -955,8 +961,8 @@ def _delete_bank_page(request: HttpRequest, error: str | None = None) -> HttpRes
 
 _IMPORT_PROBLEMS = {
     ImportProblem.SUMMARY_CHANGED: _(
-        "Nothing was replaced, because the bank changed after the summary was shown. Your bank "
-        "did not change by this import. Check the new summary below and confirm it again."
+        "Nothing was replaced, because the bank changed after the summary was shown. This import "
+        "did not change your bank. Check the new summary below and confirm it again."
     ),
     ImportProblem.FORM_EXPIRED: _(
         "Nothing was replaced, because the form has expired. Your bank did not change. Check the "
@@ -968,7 +974,7 @@ _IMPORT_PROBLEMS = {
     ),
     ImportProblem.UNEXPECTED: _(
         "The import did not succeed because of an unexpected error. Your bank did not change. Try "
-        "again. If it happens again, whoever runs the server finds the reason in its log."
+        "again. If it happens again, whoever runs the server can find the reason in its log."
     ),
 }
 
@@ -993,7 +999,7 @@ def import_bank(request: HttpRequest) -> HttpResponse:
             case "check":
                 upload = request.FILES.get("file")
                 if not isinstance(upload, StoredUpload):
-                    return _import_page(request, gettext("Choose a file with a backup first."))
+                    return _import_page(request, gettext("Choose a backup file first."))
                 services.imports.check(upload.path)
             case "confirm":
                 return _confirm_import(request)
@@ -1101,7 +1107,7 @@ def _refused_file(error: BackupRefused) -> str:
             ) % {"maximum": filesizeformat(error.maximum)}
         case BackupTooLarge(limit=BackupLimit.STRING_BYTES):
             return gettext(
-                "The file has a text that is too long: at most %(maximum)s are allowed. Your bank "
+                "A text in the file is too long: at most %(maximum)s is allowed. Your bank "
                 "did not change. Check that you chose the right file."
             ) % {"maximum": filesizeformat(error.maximum)}
         case BackupTooLarge():
@@ -1116,14 +1122,14 @@ def _refused_file(error: BackupRefused) -> str:
             )
         case InvalidBackupData():
             return gettext(
-                "The data in the file do not have the form of a backup. Your bank did not change. "
+                "The data in the file do not look like a backup. Your bank did not change. "
                 "Use a file exactly as this app made it."
             )
         case InconsistentBackup():
             return gettext(
                 "The records in the file contradict each other, so it cannot be used. Your bank "
-                "did not change. Use another backup. Whoever runs the server finds the reason in "
-                "its log."
+                "did not change. Use another backup. Whoever runs the server can find the "
+                "reason in its log."
             )
         case _:
             return gettext(

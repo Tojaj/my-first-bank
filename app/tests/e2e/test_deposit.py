@@ -75,7 +75,7 @@ class Anna:
     def typed(self, total: str, note: str = "", **parts: str) -> dict[str, str]:
         """The fields of the form; `parts` by the names `savings`, `lego` and `bike`.
 
-        Amounts are typed after "By amounts" was selected, unless `into` says something else.
+        Amounts are typed after "Amounts you choose" was selected, unless `into` says otherwise.
         """
         into = parts.pop("into", "parts")
         typed = {f"part_{getattr(self, name)}": amount for name, amount in parts.items()}
@@ -184,7 +184,8 @@ def test_us_1_3_choices(anna: Anna):
     assert values == [anna.savings, anna.bike, anna.lego, "evenly", "parts"]
     text = words(page)
     assert (
-        "Where to put the deposit Savings Bike Lego or split it Evenly into all By amounts" in text
+        "Where to put the deposit Savings Bike Lego or split it "
+        "Evenly between all Amounts you choose" in text
     )
     assert selected(page) == anna.savings
     # The same color as on the page of the child, whatever the order of this list.
@@ -211,7 +212,7 @@ def test_opr_001_whole_deposit_into_one_envelope(anna: Anna, name: str):
     page = anna.review("200", into=into, bike="sto")
     text = words(page)
     assert f"{name.capitalize()} +200 Kč Balance: 0 Kč → 200 Kč" in text
-    assert "Automatic rest" not in text
+    assert "The rest goes to" not in text
     assert "Bike" not in text
     anna.saved(inputs(page))
     assert balance(into) == sum(anna.balances()) == 20_000
@@ -224,7 +225,7 @@ def test_opr_001_whole_deposit_into_one_envelope(anna: Anna, name: str):
 def test_opr_001_even_split(anna: Anna, total: str, savings: str, others: str, rest: str):
     page = anna.review(total, into="evenly")
     text = words(page)
-    automatic = f"Automatic rest to the default envelope: {rest} Kč " if rest else ""
+    automatic = f"The rest goes to the default envelope: {rest} Kč " if rest else ""
     assert f"Savings +{savings} Kč {automatic}Balance" in text
     assert f"Bike +{others} Kč Balance" in text
     assert f"Lego +{others} Kč Balance" in text
@@ -244,7 +245,7 @@ def test_dat_011_even_split_with_other_envelopes_than_in_the_summary(anna: Anna)
     anna.archive(anna.lego)
     page = anna.send(fields)
     text = words(page)
-    assert "The envelopes of the child changed meanwhile. Nothing was saved." in text
+    assert "The envelopes of this child have changed in the meantime. Nothing was saved." in text
     assert "What the parent adds" not in text
     assert "Savings +50 Kč" in text
     anna.add_envelope("Train")
@@ -260,7 +261,7 @@ def test_dat_011_even_split_left_with_the_default_envelope(anna: Anna):
     anna.archive(anna.lego)
     anna.archive(anna.bike)
     page = anna.send(fields)
-    assert "The envelopes of the child changed meanwhile." in page
+    assert "The envelopes of this child have changed in the meantime." in page
     anna.saved(inputs(page))
     assert balance(anna.savings) == 10_000
 
@@ -342,7 +343,7 @@ def test_opr_001_remainder_goes_to_the_default_envelope(anna: Anna):
     page = anna.review("1 000", savings="200", lego="300")
     text = words(page)
     assert "Whole deposit 1,000 Kč" in text
-    assert "Reserve +700 Kč Automatic rest to the default envelope: 500 Kč" in text
+    assert "Reserve +700 Kč The rest goes to the default envelope: 500 Kč" in text
     assert "Lego +300 Kč" in text
     assert "Bike" not in text
     assert anna.balances() == (0, 0, 0)
@@ -363,7 +364,7 @@ def test_opr_002_too_much_is_refused(anna: Anna):
 def test_opr_003_zero_and_empty_parts(anna: Anna):
     page = anna.review("10", savings="", lego="0", bike=" ")
     text = words(page)
-    assert "Savings +10 Kč Automatic rest to the default envelope: 10 Kč" in text
+    assert "Savings +10 Kč The rest goes to the default envelope: 10 Kč" in text
     assert "Lego" not in text
     anna.saved(inputs(page))
     assert anna.balances() == (1_000, 0, 0)
@@ -388,7 +389,8 @@ def test_opr_005_negative_part_is_refused(anna: Anna):
         (
             12_000,
             120,
-            "The parent adds 120 Kč. That is all that is left to add, so it is then used up.",
+            "The parent adds 120 Kč. "
+            "That is all that is left up to the limit, so the rule then ends.",
         ),
     ],
 )
@@ -399,7 +401,7 @@ def test_section_7_9_summary(anna: Anna, budget: int | None, bonus: int, outcome
     assert words(page.split("Check the summary.")[1].split("<form")[0]) == (
         "Whole deposit 1,000 Kč "
         "Savings +500 Kč "
-        "Automatic rest to the default envelope: 500 Kč "
+        "The rest goes to the default envelope: 500 Kč "
         "Balance: 1,000 Kč → 1,500 Kč "
         f"Bike +200 Kč {outcome} "
         "Parent adds 1 Kč for every 1 Kč of the child "
@@ -426,24 +428,24 @@ def test_opr_017_every_reason_in_the_summary(anna: Anna):
     assert "The parent adds" not in summary("10")
     anna.add_rule(anna.lego, 1, min_deposit_halers=20, budget_halers=10)
     text = summary("0,10")
-    assert "The parent adds nothing: the smallest deposit for matching is 0.20 Kč." in text
+    assert "The parent adds nothing: the smallest deposit for the rule is 0.20 Kč." in text
     assert "Parent adds 0.01 Kč for every 1 Kč of the child" in text
-    assert "The parent adds nothing: the bonus would be less than the smallest" in summary("0,20")
+    assert "The parent adds nothing: the bonus would be too small to add" in summary("0,20")
     assert "The parent adds 0.05 Kč." in summary("5")
-    assert "The parent adds 0.10 Kč. That is all that is left to add" in summary("20")
+    assert "The parent adds 0.10 Kč. That is all that is left up to the limit" in summary("20")
     anna.saved(inputs(anna.review("20", lego="20")))
     text = summary("20")
-    assert "The parent adds nothing: matching has ended." in text
+    assert "The parent adds nothing: the rule has ended." in text
     assert "for every 1 Kč" not in text
     rule = anna.add_rule(anna.lego, expires_date=TODAY)
     # No page can bring a rule into this state, but an import could.
     anna.deposit(anna.lego, 100)
     MatchingRule.objects.filter(matching_id=rule).update(total_budget_halers=100)
-    assert "The parent adds nothing: there is nothing left to add." in summary("20")
+    assert "The parent adds nothing: the limit has already been reached." in summary("20")
     MatchingRule.objects.filter(matching_id=rule).update(total_budget_halers=None)
     anna.later(end_of_day(TODAY, "Europe/Prague"))
     text = summary("20")
-    assert "The parent adds nothing: the last day of matching has passed." in text
+    assert "The parent adds nothing: the last day of the rule has passed." in text
     assert "for every 1 Kč" not in text
 
 
@@ -468,8 +470,9 @@ def test_dat_011_budget_used_by_the_other_parent(anna: Anna):
     page = anna.send(first)
     text = words(page)
     assert (
-        "What the parent adds changed meanwhile. Envelope Lego: before 200 Kč, now 150 Kč. "
-        "Nothing was saved. Check it and confirm again." in text
+        "What the parent adds has changed in the meantime. "
+        "Envelope Lego: before 200 Kč, now 150 Kč. "
+        "Nothing was saved. Check the summary and confirm it again." in text
     )
     assert "Balance: 200 Kč → 550 Kč" in text
     assert balance(anna.lego) == 20_000
@@ -496,7 +499,7 @@ def test_dat_011_rule_expired_during_the_confirmation(anna: Anna):
     page = anna.send(fields)
     text = words(page)
     assert "Envelope Lego: before 200 Kč, now 0 Kč. Nothing was saved." in text
-    assert "The parent adds nothing: the last day of matching has passed." in text
+    assert "The parent adds nothing: the last day of the rule has passed." in text
     assert balance(anna.lego) == 0
     text = anna.saved(inputs(page))
     assert "Deposit saved." in text

@@ -1,4 +1,4 @@
-"""The running app in Chromium: a real server with the filled bank, in Czech (issue #164)."""
+"""The running app in Chromium: a real server with the filled bank (issue #164)."""
 
 import os
 from collections.abc import Callable, Iterator

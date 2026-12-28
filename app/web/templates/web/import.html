@@ -15,7 +15,7 @@
 {% if state.imported == "passed" %}
 {% message %}{% translate "The bank from the backup is now in use. Interest that was due has been added. A copy of the previous data is on the server; whoever runs it can put the copy back." %}{% endmessage %}
 {% elif state.imported %}
-{% warning %}{% translate "Unverified data: the bank was replaced by the backup, but the check afterwards did not pass, so nothing can be changed in it now. Whoever runs the server finds the reason in its log and can put back the copy of the previous data from the directory “snapshots”." %}{% endwarning %}
+{% warning %}{% translate "Unverified data: the bank was replaced by the backup, but the check afterwards did not pass, so nothing can be changed in it now. Whoever runs the server can find the reason in its log and put back the copy of the previous data from the directory “snapshots”." %}{% endwarning %}
 {% endif %}
 {% if state.candidate %}
 {% message %}{% translate "The file passed the check. Nothing has been replaced yet." %}{% endmessage %}
@@ -67,13 +67,13 @@
 </section>
 {% else %}
 <p>{% translate "A backup replaces the whole bank: all children, envelopes and operations. The file is checked first, and nothing changes before you confirm it. Parent accounts stay as they are." %}</p>
-{% if can_export %}<section class="sheet stack"><p>{% translate "Download the current bank first, so that you can return to it." %}</p>
+{% if can_export %}<section class="sheet stack"><p>{% translate "Download a backup of the current bank first, so that you can return to it." %}</p>
 <a href="{% url 'export' %}" class="btn secondary">{% icon "download" %}{% translate "Back up the bank" %}</a></section>{% endif %}
 <form method="post" action="{% url 'import' %}" enctype="multipart/form-data" class="sheet stack">
   {# The file comes last: if it is too large, the fields after it are lost. #}
   {% csrf_token %}
   <input type="hidden" name="action" value="check">
-  <div class="field"><label for="id_file">{% translate "File with the backup" %}</label><input type="file" name="file" id="id_file" accept=".zip,application/zip" required></div>
+  <div class="field"><label for="id_file">{% translate "Backup file" %}</label><input type="file" name="file" id="id_file" accept=".zip,application/zip" required></div>
   {% buttons %}<button type="submit" class="btn primary big">{% translate "Check the file" %}</button>{% endbuttons %}
 </form>
 {% endif %}

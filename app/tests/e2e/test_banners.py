@@ -283,7 +283,7 @@ def test_tim_010_clock_behind(parent: Client, bank: Bank, column: str):
     model.objects.filter(pk=newest.pk).update(**{column: now + 5 * MINUTE + 1})
     page: Any = parent.get("/")
     text = words(banner(page))
-    assert "new interest waits" in text
+    assert "new interest has to wait" in text
     assert "Check the clock" in text
     assert 'role="status"' in banner(page)
     assert "Unverified data" not in page.text

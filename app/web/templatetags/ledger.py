@@ -54,32 +54,33 @@ CORRECTION_CATEGORIES = {
 
 # `%(bonus)s` is the amount that the parent added.
 MATCHING_REASONS = {
-    MatchingReason.INACTIVE: _("The parent added nothing: matching had been ended before."),
-    MatchingReason.EXPIRED: _("The parent added nothing: the last day of matching had passed."),
+    MatchingReason.INACTIVE: _("The parent added nothing: the rule had already ended."),
+    MatchingReason.EXPIRED: _("The parent added nothing: the last day of the rule had passed."),
     MatchingReason.BELOW_MINIMUM: _(
-        "The parent added nothing: the deposit was smaller than the smallest one for matching."
+        "The parent added nothing: the deposit was smaller than the rule requires."
     ),
-    MatchingReason.EXHAUSTED: _("The parent added nothing: there was nothing left to add."),
+    MatchingReason.EXHAUSTED: _("The parent added nothing: the limit had already been reached."),
     MatchingReason.ZERO_NO_ITEM: _(
-        "The parent added nothing: the bonus would have been less than the smallest amount."
+        "The parent added nothing: the bonus would have been too small to add."
     ),
-    MatchingReason.CAPPED: _("The parent added %(bonus)s, which was all that was left to add."),
+    MatchingReason.CAPPED: _(
+        "The parent added %(bonus)s, which was all that was left up to the limit."
+    ),
     MatchingReason.APPLIED: _("The parent added %(bonus)s."),
 }
 
 # The same before the deposit is saved. `%(minimum)s` is the smallest deposit of the rule.
 PLANNED_MATCHING_REASONS = {
-    MatchingReason.INACTIVE: _("The parent adds nothing: matching has ended."),
-    MatchingReason.EXPIRED: _("The parent adds nothing: the last day of matching has passed."),
+    MatchingReason.INACTIVE: _("The parent adds nothing: the rule has ended."),
+    MatchingReason.EXPIRED: _("The parent adds nothing: the last day of the rule has passed."),
     MatchingReason.BELOW_MINIMUM: _(
-        "The parent adds nothing: the smallest deposit for matching is %(minimum)s."
+        "The parent adds nothing: the smallest deposit for the rule is %(minimum)s."
     ),
-    MatchingReason.EXHAUSTED: _("The parent adds nothing: there is nothing left to add."),
-    MatchingReason.ZERO_NO_ITEM: _(
-        "The parent adds nothing: the bonus would be less than the smallest amount."
-    ),
+    MatchingReason.EXHAUSTED: _("The parent adds nothing: the limit has already been reached."),
+    MatchingReason.ZERO_NO_ITEM: _("The parent adds nothing: the bonus would be too small to add."),
     MatchingReason.CAPPED: _(
-        "The parent adds %(bonus)s. That is all that is left to add, so it is then used up."
+        "The parent adds %(bonus)s. That is all that is left up to the limit, "
+        "so the rule then ends."
     ),
     MatchingReason.APPLIED: _("The parent adds %(bonus)s."),
 }

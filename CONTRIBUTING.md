@@ -27,10 +27,11 @@ mark is missing. A push to `main` always runs everything.
 
 ## Checks in a browser
 
-`make browser-test` opens every page in Chromium on a narrow phone, in Czech, and checks what
-only a browser can tell: that nothing is wider than the screen, also with large text, that
-buttons are large enough, named and readable, and that the content security policy blocks
-nothing. `make test` leaves these tests out. Install the browser once:
+`make browser-test` opens every page in Chromium on a narrow phone, in Czech and in English, and
+checks what only a browser can tell: that nothing is wider than the screen, also with large text,
+that buttons are large enough, named and readable, that no Czech is left on an English page, and
+that the content security policy blocks nothing. `make test` leaves these tests out. Install the
+browser once:
 
 ```bash
 cd app && uv run --group browser playwright install --with-deps --only-shell chromium

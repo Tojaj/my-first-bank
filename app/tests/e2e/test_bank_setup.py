@@ -95,10 +95,10 @@ def test_spr_030_from_first_account_to_first_child(
     page = main(post(client, WEEKLY, fields, "review"))
     text = words(page)
     assert "Interest 0.2% per week" in text
-    assert "Day of the interest Sunday" in text
-    assert "Time of the interest 18:00" in text
+    assert "Day when interest is added Sunday" in text
+    assert "Time when interest is added 18:00" in text
     assert "First interest 12 July 2026, 18:00" in text
-    assert "The bank will run on the time of Europe/Prague." in text
+    assert "The bank will use the time zone Europe/Prague." in text
     assert "With this rate 1,000 Kč becomes 1,109.48 Kč in one year. You add 109.48 Kč." in text
     assert FULL_WEEK in text
     assert "Attention" not in text
@@ -197,7 +197,7 @@ def test_tim_022_sentence_beside_the_rate(new_parent: Client):
 
     answer: Any = new_parent.get("/rate-in-a-year?period=month&rate=1")
     assert "becomes 1,127.34\u00a0Kč in one year" in answer.text
-    empty = "Write the rate to see what 1,000\u00a0Kč becomes in one year."
+    empty = "Enter the rate to see what 1,000\u00a0Kč becomes in one year."
     page = main(new_parent.get(f"{URL}?period=month"))
     assert empty in page
     assert 'hx-get="/rate-in-a-year?period=month"' in page
@@ -261,7 +261,7 @@ def test_tim_001_every_zone_can_be_chosen(new_parent: Client):
         assert "Nothing was saved." in page
     # New York is six hours behind Prague.
     page = main(post(new_parent, WEEKLY, entries(zone="America/New_York"), "review"))
-    assert "The bank will run on the time of America/New_York." in page
+    assert "The bank will use the time zone America/New_York." in page
     assert inputs(page)["seen_first_cycle"] == str(FIRST + 6 * 60 * MINUTE)
 
 

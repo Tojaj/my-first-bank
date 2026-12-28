@@ -92,7 +92,7 @@ def typed_year_text(typed: str | int | None, period: RatePeriod) -> str:
         units = typed if isinstance(typed, int) else parse_hundredths(typed or "")
         return year_text(require_rate_units(units, period), period)
     except DomainError:
-        text = gettext("Write the rate to see what %(start)s becomes in one year.")
+        text = gettext("Enter the rate to see what %(start)s becomes in one year.")
         return text % {"start": money(EXAMPLE_HALERS)}
 
 

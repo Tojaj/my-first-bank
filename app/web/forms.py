@@ -83,8 +83,8 @@ class SetupCodeForm(forms.Form):
     setup_code = forms.CharField(
         label=_("Setup code"),
         help_text=_(
-            "The installation showed it at its end. On the server it is in MFB_SETUP_CODE. "
-            "Capitals and the dash do not matter."
+            "The installer showed it at the end. On the server it is in MFB_SETUP_CODE. "
+            "Capital letters and the dash do not matter."
         ),
         # Visible and kept after an error: it is typed once, often on a phone, and is worth
         # nothing after that.
@@ -138,7 +138,7 @@ class NewAccountForm(_NewPasswordForm):
     # Not stripped, so that the domain rules see what was typed.
     sign_in_name = _sign_in_name(strip=False)
     display_name = forms.CharField(
-        label=_("Displayed name"),
+        label=_("Display name"),
         strip=False,
         widget=forms.TextInput(attrs={"autocomplete": "name"}),
     )
@@ -209,7 +209,7 @@ class NewEnvelopeForm(ChangeForm):
     description = NoteField(
         label=_("Caption (optional)"),
         required=False,
-        help_text=_("For example the address of a page in an e-shop."),
+        help_text=_("For example, a link to it in an online shop."),
     )
 
 
@@ -283,7 +283,7 @@ class HistoryForm(forms.Form):
 
 def _day_field() -> forms.TypedChoiceField:
     return forms.TypedChoiceField(
-        label=_("Day of the interest"),
+        label=_("Day when interest is added"),
         # Django counts from 0 (Monday), the bank from 1.
         choices=[(number + 1, name) for number, name in WEEKDAYS.items()],
         coerce=int,
@@ -291,7 +291,7 @@ def _day_field() -> forms.TypedChoiceField:
 
 
 def _time_field() -> LocalTimeField:
-    return LocalTimeField(label=_("Time of the interest"))
+    return LocalTimeField(label=_("Time when interest is added"))
 
 
 def _zone_field() -> ZoneField:

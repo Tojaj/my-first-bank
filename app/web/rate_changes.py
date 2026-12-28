@@ -66,7 +66,7 @@ class EnvelopeRateForm(SharedRateForm):
     # The browser cannot know that the rate is only needed beside the second choice.
     use_required_attribute = False
 
-    source = forms.ChoiceField(label=_("Interest of the envelope"), widget=forms.RadioSelect)
+    source = forms.ChoiceField(label=_("Interest for the envelope"), widget=forms.RadioSelect)
     seen_shared_rate = _seen_number()
 
     def __init__(
@@ -200,18 +200,14 @@ def envelope_rate(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
     def changed(current: int | NextCycle | BankConfiguration | None) -> Changed:
         match current:
             case None:
-                return Changed(
-                    gettext(
-                        "This envelope was changed meanwhile to the same rate as the whole bank."
-                    )
-                )
+                return Changed(gettext("This envelope now has the same rate as the whole bank."))
             case NextCycle():
                 return _next_cycle_changed(current)
             case BankConfiguration():
                 return _shared_rate_changed(current.global_rate_units, period)
             case _:
                 text = gettext(
-                    "The rate of this envelope was changed meanwhile. It is now: %(rate)s."
+                    "The rate of this envelope has changed in the meantime. It is now: %(rate)s."
                 )
                 return Changed(text % {"rate": rate_per(current, period)})
 
@@ -223,7 +219,8 @@ def envelope_rate(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         back=url,
         look=look_of(found),
         note=gettext(
-            "An own rate of %(rate)s means no interest, whatever the rate of the whole bank is."
+            "A rate of %(rate)s only for this envelope means no interest, whatever "
+            "the rate of the whole bank is."
         )
         % {"rate": rate_per(0, period)},
         changed=changed,
@@ -302,7 +299,7 @@ def _nothing_changed(*, is_same: bool) -> str:
 
 
 def _shared_rate_changed(units: int, period: RatePeriod) -> Changed:
-    text = gettext("The rate of the whole bank was changed meanwhile. It is now: %(rate)s.")
+    text = gettext("The rate of the whole bank has changed in the meantime. It is now: %(rate)s.")
     return Changed(text % {"rate": rate_per(units, period)})
 
 

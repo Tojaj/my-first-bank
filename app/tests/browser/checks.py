@@ -1,6 +1,12 @@
 """What only a browser can tell about the page that it shows. Each returns what is wrong."""
 
+import re
+from functools import cache
+from pathlib import Path
+
 from playwright.sync_api import Page
+
+CATALOG = Path(__file__).parents[2] / "locale/cs/LC_MESSAGES/django.po"
 
 # Menus and closed parts are pages too: their content must fit and be large enough.
 OPEN_EVERYTHING = """() => {
@@ -195,4 +201,56 @@ def _nameless(page: Page) -> list[str]:
             shown = session.send("DOM.describeNode", {"backendNodeId": node["backendDOMNodeId"]})
             found.append(f"{role} without a name: {shown['node'].get('attributes')}")
     session.detach()
+    return found
+
+
+# What the family typed in the banks of these tests, and the name of Czech in the switch.
+_NOT_ENGLISH_ON_PURPOSE = {
+    "čeština", "hrad", "kolo", "staré", "nález", "kapesné", "nejneobhospodařovávatelnější", "nová",
+}  # fmt: skip
+
+_WORD = re.compile(r"[^\W\d_]+")
+
+# A time zone of the list; "Antarctica/South_Pole" happens to hold a Czech word.
+_ZONE = re.compile(r"[A-Za-z]+(/[\w+-]+)+")
+
+# Everything that is written in the page, also what is closed or only for a screen reader.
+_WRITTEN = """() => {
+  const found = [document.title];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) found.push(walker.currentNode.textContent);
+  for (const element of document.querySelectorAll('*'))
+    for (const name of ['aria-label', 'title', 'alt', 'placeholder', 'data-label'])
+      if (element.hasAttribute(name)) found.push(element.getAttribute(name));
+  return found;
+}"""
+
+
+@cache
+def _czech_words() -> frozenset[str]:
+    """The words of the Czech translations that no English text has."""
+    english, czech = set[str](), set[str]()
+    target = english
+    for line in CATALOG.read_text().splitlines():
+        if line.startswith("msg"):
+            target = czech if line.startswith("msgstr") else english
+        if not line.startswith("#"):
+            target.update(_words(line.partition('"')[2]))
+    return frozenset(czech - english)
+
+
+def _words(text: str) -> list[str]:
+    return [word.lower() for word in _WORD.findall(text)]
+
+
+def czech_text(page: Page) -> list[str]:
+    """The Czech words on a page that should be English, with the text around them."""
+    found = []
+    for text in page.evaluate(_WRITTEN):
+        if _ZONE.fullmatch(text.strip()):
+            continue
+        for word in _words(text):
+            czech = word in _czech_words() or (not word.isascii() and word != "kč")
+            if czech and word not in _NOT_ENGLISH_ON_PURPOSE:
+                found.append(f'"{word}" in "{" ".join(text.split())[:80]}"')
     return found

@@ -97,8 +97,8 @@ class _IntoField(SelectField):
                     (row.id, _choice("envelope", _shown_name(row), looks.get(row.id, ARCHIVED)))
                     for row in envelopes
                 ),
-                (_EVENLY, _choice("split-evenly", gettext("Evenly into all"))),
-                (_BY_AMOUNTS, _choice("split-by-amounts", gettext("By amounts"))),
+                (_EVENLY, _choice("split-evenly", gettext("Evenly between all"))),
+                (_BY_AMOUNTS, _choice("split-by-amounts", gettext("Amounts you choose"))),
             ]
         )
         self.separate_after = len(envelopes)
@@ -318,7 +318,7 @@ def _review_parts(
 def _review_part(name: str, look: str, each: DepositPreviewLine) -> ReviewPart:
     rest = ""
     if each.line.remainder_halers:
-        text = gettext("Automatic rest to the default envelope: %(amount)s")
+        text = gettext("The rest goes to the default envelope: %(amount)s")
         rest = text % {"amount": money(each.line.remainder_halers)}
     matching = []
     if each.rule is not None and each.outcome is not None:
@@ -350,7 +350,7 @@ def _changed_lines(
     The amounts follow from the input alone, except for an even split among other envelopes.
     """
     if _amounts(confirmed) != _amounts(current):
-        return gettext("The envelopes of the child changed meanwhile.")
+        return gettext("The envelopes of this child have changed in the meantime.")
     old = {line.envelope_id: line.bonus_halers for line in confirmed}
     new = {line.envelope_id: line.bonus_halers for line in current}
     changes = [
@@ -359,7 +359,7 @@ def _changed_lines(
         for row in envelopes
         if row.id in new and new[row.id] != old.get(row.id, 0)
     ]
-    return " ".join([gettext("What the parent adds changed meanwhile."), *changes])
+    return " ".join([gettext("What the parent adds has changed in the meantime."), *changes])
 
 
 def _amounts(lines: Sequence[DepositLine]) -> dict[str, tuple[int, int]]:
