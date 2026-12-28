@@ -533,6 +533,14 @@ class Review:
 
 
 @dataclass(frozen=True)
+class NoChange:
+    """Instead of a summary: the entered values are those that the bank already has."""
+
+    # Whole sentences: that nothing was saved, and what applies.
+    text: str
+
+
+@dataclass(frozen=True)
 class Saved:
     """Where to go after a change was saved, and what to say beside `ChangePage.done`.
 
@@ -617,12 +625,13 @@ def confirmed_form(
     page: ChangePage,
     *,
     initial: Mapping[str, Any] | None = None,
-    review: Callable[[dict[str, Any]], Review],
+    review: Callable[[dict[str, Any]], Review | NoChange],
     save: Save,
 ) -> HttpResponse:
     """Answer a form with a summary: whatever moves money or changes a rule.
 
     `review` checks the values like the change itself, so it reads the bank in `gateway.preview`.
+    If it finds nothing to confirm, the form stays open and says so.
     A form with only hidden fields has nothing to fill in, so its page is already the summary.
     """
     data, action = request.POST, request.POST.get("action")
@@ -636,25 +645,30 @@ def confirmed_form(
     form = _form(request, page, data)
     form.require_hidden_values(seen=action == "confirm")
     ways_out: Sequence[tuple[str, str]] = ()
+    warning = ""
     if action != "edit" and form.is_valid():
-        warning = ""
+        meanwhile = advice = ""
         try:
             if action == "confirm":
                 try:
                     return _saved(request, page, save(_token(request), form.cleaned_data))
                 except SummaryChanged as error:
+                    meanwhile = _explained(page, error).text
                     advice = gettext("Nothing was saved. Check the summary and confirm it again.")
-                    warning = f"{_explained(page, error).text} {advice}"
                 except InvalidRequestToken:
-                    warning = gettext(
+                    advice = gettext(
                         "The form has expired. Nothing was saved. Check the summary and confirm "
                         "it again."
                     )
-            return _summary_page(request, page, form, review(form.cleaned_data), warning)
+            result = review(form.cleaned_data)
+            if isinstance(result, Review):
+                warning = f"{meanwhile} {advice}".strip()
+                return _summary_page(request, page, form, result, warning)
+            warning = f"{meanwhile} {result.text}".strip()
         except DomainError as error:
             form.refuse(error, page.kind)
             ways_out = page.ways_out(error)
-    return _form_page(request, page, form, ways_out=ways_out)
+    return _form_page(request, page, form, warning=warning, ways_out=ways_out)
 
 
 def _form_class(request: HttpRequest) -> type[ChangeForm]:

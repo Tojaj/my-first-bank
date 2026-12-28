@@ -24,6 +24,7 @@ from web.changes import (
     ChangeForm,
     ChangePage,
     HundredthsField,
+    NoChange,
     Review,
     Saved,
     change_form,
@@ -77,10 +78,6 @@ class EnvelopeRateForm(SharedRateForm):
         period: RatePeriod,
         shared_units: int,
     ) -> None:
-        if data is not None and data.get("source") == _SHARED:
-            # Whatever is left in the field has no meaning then.
-            data = data.copy()
-            data["rate"] = ""
         super().__init__(data, initial=initial, period=period)
         self.fields["rate"].required = self.data.get("source") != _SHARED
         same = gettext("Same as the whole bank (%(rate)s)")
@@ -88,6 +85,21 @@ class EnvelopeRateForm(SharedRateForm):
             (_SHARED, same % {"rate": rate_per(shared_units, period)}),
             (_OWN, gettext("Only this envelope")),
         ]
+
+    def clean(self) -> dict[str, Any]:
+        """Ignore the rate beside the shared one, where it is not visible, and neither is an error.
+
+        It stays as it was typed, for a parent who returns to the form and selects the other choice.
+        """
+        if self.cleaned_data.get("source") == _SHARED:
+            self.errors.pop("rate", None)
+            self.cleaned_data["rate"] = self.data.get("rate", "")
+        return self.cleaned_data
+
+
+def _own_units(values: dict[str, Any]) -> int | None:
+    """The rate that only the envelope gets, or None for that of the whole bank."""
+    return values["rate"] if values["source"] == _OWN else None
 
 
 @change_form(SharedRateForm)
@@ -99,12 +111,16 @@ def shared_rate(request: HttpRequest) -> HttpResponse:
         return redirect("home")
     period = bank.rate_period
 
-    def review(values: dict[str, Any]) -> Review:
+    def review(values: dict[str, Any]) -> Review | NoChange:
         def read(context: WriteContext) -> tuple[BankConfiguration, int]:
             return require_configuration(context), context.now_utc_ms
 
         stored, now_utc_ms = services.gateway.preview(read)
         old, new = stored.global_rate_units, values["rate"]
+        if old == new:
+            return _no_change(
+                gettext("The rate of the whole bank is already %(rate)s."), rate_per(old, period)
+            )
         return _review(
             stored,
             now_utc_ms,
@@ -114,14 +130,14 @@ def shared_rate(request: HttpRequest) -> HttpResponse:
             ),
             old_units=old,
             new_units=new,
-            is_same=old == new,
             seen={"seen_rate": old},
         )
 
     def save(token: str, values: dict[str, Any]) -> Saved:
-        seen, new = values["seen_rate"], values["rate"]
-        services.configuration.change_global_rate(token, seen, new, values["seen_next_cycle"])
-        return Saved(reverse("settings"), _nothing_changed(is_same=seen == new))
+        services.configuration.change_global_rate(
+            token, values["seen_rate"], values["rate"], values["seen_next_cycle"]
+        )
+        return Saved(reverse("settings"))
 
     def changed(current: int | NextCycle) -> Changed:
         if isinstance(current, NextCycle):
@@ -160,7 +176,7 @@ def envelope_rate(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         return redirect("home")
     period = bank.rate_period
 
-    def review(values: dict[str, Any]) -> Review:
+    def review(values: dict[str, Any]) -> Review | NoChange:
         def read(context: WriteContext) -> tuple[BankConfiguration, int, int | None, int]:
             stored = require_configuration(context)
             state = require_active_envelope(context, envelope.id)
@@ -168,8 +184,16 @@ def envelope_rate(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
             return stored, context.now_utc_ms, own_units, state.balance_halers
 
         stored, now_utc_ms, old, balance_halers = services.gateway.preview(read)
-        new = values["rate"]
+        new = _own_units(values)
         shared_units = stored.global_rate_units
+        if old == new:
+            if old is None:
+                text = gettext(
+                    "This envelope already has the same rate as the whole bank: %(rate)s."
+                )
+                return _no_change(text, rate_per(shared_units, period))
+            text = gettext("This envelope already has a rate of its own: %(rate)s.")
+            return _no_change(text, rate_per(old, period))
         old_text = _effective_text(old, shared_units, period)
         new_text = _effective_text(new, shared_units, period)
         return _review(
@@ -179,23 +203,21 @@ def envelope_rate(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
             # What the envelope really gets, so that the warnings compare the same thing.
             old_units=shared_units if old is None else old,
             new_units=shared_units if new is None else new,
-            is_same=old == new,
             seen={"seen_rate": old, "seen_shared_rate": shared_units},
             envelope_name=envelope.name,
             balance_halers=balance_halers,
         )
 
     def save(token: str, values: dict[str, Any]) -> Saved:
-        seen, new = values["seen_rate"], values["rate"]
         services.bank.change_envelope_rate(
             token,
             envelope.id,
-            seen,
-            new,
+            values["seen_rate"],
+            _own_units(values),
             values["seen_next_cycle"],
             seen_global_units=values["seen_shared_rate"],
         )
-        return Saved(url, _nothing_changed(is_same=seen == new))
+        return Saved(url)
 
     def changed(current: int | NextCycle | BankConfiguration | None) -> Changed:
         match current:
@@ -231,7 +253,8 @@ def envelope_rate(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         form_options={"period": period, "shared_units": bank.global_rate_units},
     )
     initial = {
-        "source": _OWN if envelope.has_own_rate else _SHARED,
+        # Also if it follows the bank: whoever comes here usually wants another rate for it.
+        "source": _OWN,
         "rate": envelope.rate_units if envelope.has_own_rate else None,
     }
     return confirmed_form(request, page, initial=initial, review=review, save=save)
@@ -244,7 +267,6 @@ def _review(
     change: tuple[str, str],
     old_units: int,
     new_units: int,
-    is_same: bool,
     seen: dict[str, Any],
     envelope_name: str | None = None,
     balance_halers: int = 0,
@@ -262,8 +284,6 @@ def _review(
         )
     )
     notes = [full_first_interest()]
-    if is_same:
-        notes = [gettext("This is the rate that is already set, so nothing will change.")]
     # What each rate makes of the example, then of the money in the envelope.
     for halers in (None, balance_halers) if balance_halers else (None,):
         if old_units != new_units:
@@ -298,8 +318,9 @@ def _envelopes_with_own_rate(period: RatePeriod) -> list[str]:
     ]
 
 
-def _nothing_changed(*, is_same: bool) -> str:
-    return gettext("It is the same as before, so nothing changed.") if is_same else ""
+def _no_change(what_applies: str, rate: str) -> NoChange:
+    start = gettext("Nothing was saved, because nothing would change.")
+    return NoChange(f"{start} {what_applies % {'rate': rate}}")
 
 
 def _shared_rate_changed(units: int, period: RatePeriod) -> Changed:

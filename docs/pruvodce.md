@@ -60,7 +60,8 @@ Co přibude, zaplatíte vy, proto úrok volte s rozmyslem. Když ho měníte, ap
 kolik vás bude za rok stát.
 
 - Pro všechny obálky: **Nastavení** → **Změnit úrok celé banky**.
-- Pro jednu obálku: na její stránce **Další** → **Změnit úrok**.
+- Pro jednu obálku: na její stránce **Další** → **Změnit úrok**. Napište sazbu jen pro tuto obálku.
+  Má-li se zase řídit celou bankou, zvolte **Jako celá banka**.
 
 ## Když chcete ke vkladům přidávat
 

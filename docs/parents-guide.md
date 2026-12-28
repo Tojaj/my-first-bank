@@ -63,7 +63,8 @@ You are the one who pays for this growth, so choose the interest carefully. When
 the app first shows you how much it will cost you in a year.
 
 - For all envelopes: **Settings** → **Change the interest of the whole bank**.
-- For one envelope: on its page, **More** → **Change the interest**.
+- For one envelope: on its page, **More** → **Change the interest**. Enter the rate just for this
+  envelope. To make it follow the whole bank again, choose **Same as the whole bank**.
 
 ## Adding something to your child's deposits
 

@@ -1,5 +1,6 @@
 """The pages on which a parent changes the interest rates (issue #158)."""
 
+import re
 from typing import Any
 
 import pytest
@@ -48,9 +49,19 @@ SAME = {"source": "shared", "rate": ""}
 
 def review(browser: Client, url: str, typed: dict[str, str]) -> str:
     page = main(post(browser, url, typed, "review"))
-    # In every language.
-    assert 'name="action" value="confirm"' in page, words(page)
+    assert is_summary(page), words(page)
     return page
+
+
+def is_summary(page: str) -> bool:
+    # In every language.
+    return 'name="action" value="confirm"' in page
+
+
+def selected(page: str) -> str:
+    """Whose rate is selected on the page of an envelope."""
+    [source] = re.findall(r'name="source" value="(\w+)"[^>]* checked', page)
+    return source
 
 
 def confirm(browser: Client, url: str, summary: str) -> Any:
@@ -130,7 +141,9 @@ def test_fr_4_3_envelope_gets_its_own_rate_and_loses_it(parent: Client):
     page = main(parent.get(url))
     assert "Same as the whole bank (1% per week)" in words(page)
     assert "Only this envelope" in page
-    assert 'value="shared"' in page.split(" checked")[0].rsplit("<input", 1)[1]
+    # Whoever types a rate means it for this envelope (issue #254).
+    assert selected(page) == "own"
+    assert 'name="rate" value' not in page
     # The browser must accept an empty rate beside the first choice.
     assert " required" not in page
 
@@ -149,7 +162,7 @@ def test_fr_4_3_envelope_gets_its_own_rate_and_loses_it(parent: Client):
     assert own_rate() == 200
 
     page = main(parent.get(url))
-    assert 'value="own"' in page.split(" checked")[0].rsplit("<input", 1)[1]
+    assert selected(page) == "own"
     assert 'name="rate" value="2"' in page
     # What is left in the field has no meaning beside the first choice.
     summary = review(parent, url, SAME | {"rate": "abc"})
@@ -291,21 +304,83 @@ def test_section_5_2_imprecise_rate_is_refused(parent: Client, typed: str, reaso
     assert (shared_rate(), own_rate()) == (100, None)
 
 
-def test_opr_029_same_rate_changes_nothing(parent: Client):
+NOTHING = "Nothing was saved, because nothing would change."
+
+
+@pytest.mark.parametrize(
+    ("name", "typed", "reason"),
+    [
+        (None, {"rate": "1,00"}, "The rate of the whole bank is already 1% per week."),
+        (
+            "Hrad",
+            {"source": "shared", "rate": "12"},
+            "This envelope already has the same rate as the whole bank: 1% per week.",
+        ),
+        ("Kolo", own("2.0"), "This envelope already has a rate of its own: 2% per week."),
+    ],
+)
+def test_opr_029_no_summary_if_nothing_would_change(
+    parent: Client, name: str | None, typed: dict[str, str], reason: str
+):
     set_own_rate("Kolo", 200)
-    for url, typed in ((SHARED, {"rate": "1"}), (own_url(), SAME), (own_url("Kolo"), own("2"))):
-        summary = review(parent, url, typed)
-        text = words(summary)
-        assert "This is the rate that is already set, so nothing will change." in text
-        assert "With the current rate" not in text
-        for _ in range(2):
-            # Sent twice, it gives the same answer.
-            response = confirm(parent, url, summary)
-            text = words(main(parent.get(response["Location"])))
-            assert "The rate was saved. It is the same as before, so nothing changed." in text
+    url = own_url(name) if name else SHARED
+    page = main(post(parent, url, typed, "review"))
+    assert not is_summary(page)
+    assert f"{NOTHING} {reason}" in words(page)
+    # What was entered stays, also in the field that is not visible now.
+    assert inputs(page)["rate"] == typed["rate"]
+    if name:
+        assert selected(page) == typed["source"]
     assert (shared_rate(), own_rate(), own_rate("Kolo")) == (100, None, 200)
-    # Its own rate is not the shared one, even if both are 1 %.
-    assert "nothing will change" not in words(review(parent, own_url(), own("1")))
+
+
+def test_fr_4_3_own_rate_equal_to_the_shared_one_is_a_change(parent: Client):
+    change(parent, own_url(), own("1"))
+    assert own_rate() == 100
+    # It does not follow the bank any more, and may again.
+    change(parent, own_url(), SAME)
+    assert own_rate() is None
+
+
+@pytest.mark.parametrize("name", [None, "Hrad"])
+def test_opr_028_repeated_confirmation_gives_the_same_answer(parent: Client, name: str | None):
+    url = own_url(name) if name else SHARED
+    summary = review(parent, url, own("2") if name else {"rate": "2"})
+    for _ in range(2):
+        response = confirm(parent, url, summary)
+        assert response.status_code == 302
+        text = words(main(parent.get(response["Location"])))
+        assert "The rate was saved." in text
+        assert "nothing" not in text
+
+
+def test_opr_029_other_parent_made_the_same_change(parent: Client):
+    url = own_url()
+    summary = review(parent, url, own("5"))
+    set_own_rate("Hrad", 500)
+    page = main(confirm(parent, url, summary))
+    assert not is_summary(page)
+    assert (
+        "The rate of this envelope has changed in the meantime. It is now: 5% per week. "
+        f"{NOTHING} This envelope already has a rate of its own: 5% per week."
+    ) in words(page)
+    # The form continues from the new state.
+    assert "5% per week (only this envelope) → 6% per week" in words(
+        review(parent, url, inputs(page) | own("6"))
+    )
+
+
+@pytest.mark.parametrize("typed", ["7", "abc"])
+def test_fr_4_3_rate_beside_the_shared_one_is_ignored_but_kept(parent: Client, typed: str):
+    url = own_url()
+    set_own_rate("Hrad", 200)
+    summary = review(parent, url, {"source": "shared", "rate": typed})
+    page = main(post(parent, url, inputs(summary), "edit"))
+    assert selected(page) == "shared"
+    assert inputs(page)["rate"] == typed
+    assert "field-error" not in page
+    assert confirm(parent, url, summary).status_code == 302
+    assert own_rate() is None
 
 
 def test_section_6_4_entries_survive_unlocking(parent: Client):
@@ -317,7 +392,7 @@ def test_section_6_4_entries_survive_unlocking(parent: Client):
     page = main(parent.get(url))
     assert ENTRIES_KEPT in page
     assert 'name="rate" value="7"' in page
-    assert 'value="own"' in page.split(" checked")[0].rsplit("<input", 1)[1]
+    assert selected(page) == "own"
 
 
 # Changes made meanwhile
