@@ -123,7 +123,10 @@ def summaries(page: Page, bank: Bank) -> Iterator[str]:
 
 
 def refusals(page: Page) -> Iterator[str]:
-    """Not enough money: the page then offers the other envelopes, here with long names."""
+    """Not enough money: the page then offers the other envelopes, here with long names.
+
+    Also a change that would change nothing.
+    """
     long = Profile.objects.get(name=LONG_NAME).id
     target = Envelope.objects.get(profile_id=long, name=LONG_NAME).id
     source = Envelope.objects.exclude(name=LONG_NAME).get(profile_id=long).id
@@ -135,6 +138,11 @@ def refusals(page: Page) -> Iterator[str]:
         press(page, "main button[value=review]")
         assert page.locator(f"main a.btn[href*='{target}']").count() == 1, f"no way out: {kind}"
         yield f"a refused {kind}"
+    show(page, f"/envelopes/{target}/rate")
+    page.check("main [name=source][value=shared]")
+    press(page, "main button[value=review]")
+    assert page.locator("main .banner").count() == 1
+    yield "a rate that changes nothing"
 
 
 def jobs_of_backups(page: Page, tmp_path: Path) -> Iterator[str]:

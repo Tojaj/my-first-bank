@@ -126,6 +126,7 @@ The currency is 58 % of the number's size and lighter. Put a non-breaking space 
 - **Filter.** A native `<details>`. The server adds `open` when a filter is on. It works with the HTMX swap of `#history` as it is.
 - **Two questions in the simulator.** CSS `:has()` hides the field that the chosen question does not use. Wrap the fields in `.ask-goal` and `.ask-weeks`.
 - **Where a deposit goes.** One list of radio buttons (`.choices`): the envelopes, a separator (`.or`), then the two ways to split. `.mark` holds the icon; with a class `env-…` the icon takes the colour of the envelope. CSS `:has()` hides the `.part-row` fields until "Podle částek" is selected.
+- **Interest of one envelope.** "Jen tato obálka" is always selected at first, with the rate visible. CSS `:has()` hides the rate, its sentence about a year and the note below the form when "Jako celá banka" is selected.
 - **"Další".** A `popover` that slides over the bottom of the page, opened by `popovertarget`, without a script. A browser without popover support would show it always open, which still works.
 - **Explanation.** The info button opens a `popover`, which needs no script.
 - **Saving.** HTMX adds `.htmx-request`; the button then shows "Ukládám…".

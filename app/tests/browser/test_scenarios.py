@@ -91,6 +91,31 @@ def test_section_6_4_deposit_after_unlocking(page: Page, filled_bank: Bank, cloc
     assert balance(castle) == before + 14_000
 
 
+def test_fr_4_3_own_rate_is_asked_only_for_this_envelope(page: Page, filled_bank: Bank):
+    castle = Envelope.objects.get(name="Hrad").id
+    sign_in(page)
+    page.goto(f"/envelopes/{castle}/rate")
+    # The field, the sentence about a year and the note about 0 % (issue #254).
+    parts = [
+        page.locator("#id_rate"),
+        page.locator("#id_rate_helptext"),
+        page.locator("form>.help"),
+    ]
+    for part in parts:
+        expect(part).to_be_visible()
+    page.fill("#id_rate", "12")
+    page.check("[name=source][value=shared]")
+    for part in parts:
+        expect(part).to_be_hidden()
+    page.check("[name=source][value=own]")
+    for part in parts:
+        expect(part).to_be_visible()
+    assert page.input_value("#id_rate") == "12"
+    press(page, "main button[value=review]")
+    press(page, "main button[value=confirm]")
+    assert Envelope.objects.get(id=castle).custom_rate_units == 1_200
+
+
 def test_spr_030_first_day(server: None, page: Page):
     page.goto("/")
     assert page.url.endswith("/setup")

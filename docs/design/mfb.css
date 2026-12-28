@@ -251,6 +251,8 @@ form:has([value=goal]:checked) .ask-weeks,form:has([value=weeks]:checked) .ask-g
 .or{display:flex;align-items:center;gap:.75rem;margin-block:.5rem .25rem;color:var(--quiet);font-weight:600}
 .or::before,.or::after{content:"";flex:1;border-top:.09375rem solid #cfc6da}
 form:has([name=into]:checked):not(:has([name=into][value=parts]:checked)) .part-row{display:none}
+/* The rate of one envelope is asked for only if it does not follow the bank. The note below the form is about that rate too */
+form:has([name=source][value=shared]:checked) :is(.field:has([name=rate]),form>.help){display:none}
 /* A part of a deposit wears the colour of its envelope */
 .part-row{padding:.875rem min(1rem,4vw) 1rem;border-radius:1.25rem;background:linear-gradient(180deg,var(--top),var(--mid))}
 .part-row .help{color:var(--e-quiet)}

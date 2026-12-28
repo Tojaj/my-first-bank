@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 08:51+0000\n"
+"POT-Creation-Date: 2026-12-28 18:43+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -775,6 +775,10 @@ msgstr "Jako celá banka (%(rate)s)"
 msgid "Only this envelope"
 msgstr "Jen tato obálka"
 
+#, python-format
+msgid "The rate of the whole bank is already %(rate)s."
+msgstr "Sazba celé banky už je %(rate)s."
+
 msgid "Interest for the whole bank"
 msgstr "Úrok pro celou banku"
 
@@ -794,6 +798,14 @@ msgstr "Uložit sazbu"
 
 msgid "The rate was saved."
 msgstr "Sazba je uložená."
+
+#, python-format
+msgid "This envelope already has the same rate as the whole bank: %(rate)s."
+msgstr "Tato obálka už má stejnou sazbu jako celá banka: %(rate)s."
+
+#, python-format
+msgid "This envelope already has a rate of its own: %(rate)s."
+msgstr "Tato obálka už má vlastní sazbu: %(rate)s."
 
 msgid "Interest"
 msgstr "Úrok"
@@ -822,17 +834,14 @@ msgstr ""
 msgid "First interest with the new rate"
 msgstr "První úrok s novou sazbou"
 
-msgid "This is the rate that is already set, so nothing will change."
-msgstr "Tato sazba už platí, takže se nic nezmění."
-
 msgid "same as the whole bank"
 msgstr "jako celá banka"
 
 msgid "only this envelope"
 msgstr "jen tato obálka"
 
-msgid "It is the same as before, so nothing changed."
-msgstr "Je stejná jako předtím, takže se nic nezměnilo."
+msgid "Nothing was saved, because nothing would change."
+msgstr "Nic se neuložilo, protože by se nic nezměnilo."
 
 #, python-format
 msgid ""
