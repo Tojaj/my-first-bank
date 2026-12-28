@@ -1,0 +1,4 @@
+{# A plain link to the other language, in place of the menu of the theme. #}
+{% if page.meta and page.meta.alternate_link %}
+  <a class="language" href="{{ page.meta.alternate_link }}" hreflang="{{ page.meta.alternate_language }}" lang="{{ page.meta.alternate_language }}">{{ page.meta.alternate_name }}</a>
+{% endif %}

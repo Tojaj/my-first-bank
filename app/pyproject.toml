@@ -28,6 +28,10 @@ dev = [
 browser = [
     "playwright>=1.63,<2",
 ]
+# Builds the project website (make site). A group of its own too: only `make site` installs it.
+site = [
+    "zensical==0.1.7",
+]
 
 [tool.uv]
 package = false

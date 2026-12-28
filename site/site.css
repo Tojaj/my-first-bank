@@ -1,0 +1,43 @@
+/* The look of the website: the colours and the font of docs/design/mfb.css on the theme of Zensical. */
+@font-face{font-family:"Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2") format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:"Plus Jakarta Sans";src:url("fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212}
+
+:root{
+  --md-text-font:"Plus Jakarta Sans"; --md-code-font:ui-monospace;
+  --action:#6a2c91; --action-hover:#5a237d; --action-line:#a07fb8; --action-soft:#f3ebf8;
+}
+[data-md-color-scheme="default"]{
+  --md-default-fg-color:#2b1a3d; --md-default-fg-color--light:#66577a;
+  --md-default-bg-color:#fff;
+  --md-typeset-color:#2b1a3d; --md-typeset-a-color:var(--action);
+  --md-primary-fg-color:var(--action); --md-accent-fg-color:var(--action-hover);
+  --md-code-bg-color:#f7f4fd; --md-code-fg-color:#2b1a3d;
+}
+
+.md-typeset{line-height:1.6}
+.md-typeset h1,.md-typeset h2,.md-typeset h3{color:#2b1a3d;font-weight:800;letter-spacing:-.02em}
+.md-typeset :is(p,li) a{text-decoration:underline}
+.md-typeset img{border-radius:.8rem}
+:focus-visible{outline:.15rem solid #2b1a3d;outline-offset:.15rem}
+
+.language{display:inline-flex;align-items:center;min-height:2.4rem;padding-inline:.6rem;color:var(--action);font-size:.7rem;font-weight:700}
+.language:hover{text-decoration:underline}
+/* Without repo_url the theme leaves an empty place there */
+.md-header__source{display:none}
+
+/* The home page: on a wide screen the picture stands beside the text, on a phone below the links */
+.home{display:flex;flex-direction:column}
+.home>*{margin-block:0 1rem}
+.md-typeset .home>h2{margin-top:0}
+.home>p:has(img){order:1;text-align:center}
+.md-typeset .choices p{margin:0 0 .6rem}
+.md-typeset .choices a{display:flex;align-items:center;justify-content:center;min-height:2.6rem;padding:.4rem 1rem;border:.075rem solid var(--action-line);border-radius:5rem;background:#fff;color:var(--action);font-weight:700;text-align:center;text-decoration:none}
+.md-typeset .choices a:hover{background:var(--action-soft)}
+.md-typeset .choices p:first-child a{background:var(--action);border-color:var(--action);color:#fff}
+.md-typeset .choices p:first-child a:hover{background:var(--action-hover)}
+@media (min-width:48em){
+  .home{display:grid;grid-template-columns:minmax(0,1fr) 16rem;grid-template-rows:repeat(5,auto) 1fr;column-gap:2.5rem}
+  .home>*{grid-column:1}
+  .home>p:has(img){grid-column:2;grid-row:1/7}
+  .choices{max-width:18rem}
+}
