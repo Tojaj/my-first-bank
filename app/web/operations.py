@@ -144,8 +144,8 @@ def bonus(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         back=_url(found),
         look=look_of(found),
         note=gettext(
-            "A bonus is money from the parent. It does not count as a deposit of the child, and "
-            "matching adds nothing to it."
+            "A bonus is money from the parent. It does not count as the child's own deposit, so "
+            "the parent adds nothing more to it."
         ),
     )
     return confirmed_form(request, page, review=review, save=save)
@@ -163,7 +163,7 @@ def withdrawal(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
         )
         return Review(
             facts=_facts(values, _balance(found.envelope, change)),
-            notes=[gettext("Do not forget to hand over the money to the child.")],
+            notes=[gettext("Do not forget to give the money to the child.")],
         )
 
     def save(token: str, values: dict[str, Any]) -> str:
@@ -265,8 +265,8 @@ def correction(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
     note = [
         _available(found),
         gettext(
-            "Matching and interest that were already added are not calculated again. If they "
-            "should change too, enter another correction."
+            "Matching bonuses and interest that were already added are not calculated again. "
+            "If they should change too, enter another correction."
         ),
     ]
     if corrected is not None:

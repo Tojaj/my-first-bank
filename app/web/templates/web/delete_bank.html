@@ -6,7 +6,7 @@
 {% block back %}<a href="{% url 'home' %}" class="back">{% icon "back" %}{% translate "Back to the home page" %}</a>{% endblock %}
 {% block content %}
 {% if error %}{% warning %}{{ error }}{% endwarning %}{% endif %}
-{% if state.deleted %}{% message %}{% translate "The bank was deleted. The accounts of the parents stay. Backups that you downloaded earlier are still where you saved them." %}{% endmessage %}{% endif %}
+{% if state.deleted %}{% message %}{% translate "The bank was deleted. Parent accounts stay. Backups that you downloaded earlier are still where you saved them." %}{% endmessage %}{% endif %}
 {% if problem %}{% warning %}{{ problem }}{% endwarning %}{% endif %}
 {% if state.problem == "notReady" %}<a href="{% url 'import' %}" class="btn secondary">{% icon "upload" %}{% translate "Restore the bank from a backup" %}</a>{% endif %}
 {% if is_deleting %}
@@ -15,7 +15,7 @@
 {% message "wait" %}{% translate "The server is busy with other work. This page reloads by itself until it is done." %}{% endmessage %}
 {% elif state.form %}
 {% with form=state.form %}
-{% warning %}{% translate "This deletes all children, envelopes, amounts and the whole history, also the copies on the server. It is final: only a backup can bring the bank back." %}{% endwarning %}
+{% warning %}{% translate "This deletes all children, envelopes, amounts and the whole history, including the copies on the server. It is final: only a backup can bring the bank back." %}{% endwarning %}
 <section class="sheet stack">
 {% if form.children %}
 <p>{% translate "Children in the bank:" %}</p>
@@ -24,15 +24,15 @@
   {% endfor %}
 </ul>
 {% else %}
-<p>{% translate "There is no child yet." %}</p>
+<p>{% translate "There are no children yet." %}</p>
 {% endif %}
 <p>{% blocktranslate with count=form.operations %}Operations in the history: {{ count }}.{% endblocktranslate %}</p>
-<p class="help">{% translate "The accounts of the parents stay. Backups downloaded earlier stay where you saved them; delete them yourself if you do not want them." %}</p>
+<p class="help">{% translate "Parent accounts stay. Backups downloaded earlier stay where you saved them; delete them yourself if you do not want them." %}</p>
 <p class="help">{% translate "One child, one envelope or a part of the history cannot be deleted, because the rest would no longer add up. An envelope or a child without money can be archived instead." %}</p>
 </section>
 <section class="sheet stack"><h2>{% translate "With a backup" %}</h2>
 {% if form.backup %}
-<p>{% blocktranslate with time=form.backup.captured_at_utc_ms|local_time:form.backup.zone_id %}Backup of {{ time }}, which you confirmed as saved on your device.{% endblocktranslate %}</p>
+<p>{% blocktranslate with time=form.backup.captured_at_utc_ms|local_time:form.backup.zone_id %}Backup from {{ time }}, which you confirmed as saved on your device.{% endblocktranslate %}</p>
 <form class="stack" method="post" action="{% url 'delete-bank' %}">
   {% csrf_token %}
   <input type="hidden" name="action" value="with-backup">

@@ -129,11 +129,11 @@ def refusal_text(error: DomainError, kind: FormKind | None = None) -> str:
             ) % {"minimum": money(error.minimum), "maximum": money(error.maximum)}
         case InvalidNumberError():
             return gettext(
-                "This is not a number with at most two decimal places. Nothing was saved. Write "
-                "it for example as %(example)s."
+                "This is not a number with at most two decimal places. Nothing was saved. Enter "
+                "it, for example, as %(example)s."
             ) % {"example": plain_number(1250)}
         case NumberTooLongError():
-            return gettext("The number is too long. Nothing was saved. Write a smaller number.")
+            return gettext("The number is too long. Nothing was saved. Enter a smaller number.")
         case ControlCharacterError():
             return gettext(
                 "The text contains a tab, line break or other control character. Nothing was "
@@ -174,8 +174,8 @@ def refusal_text(error: DomainError, kind: FormKind | None = None) -> str:
             )
         case ReferenceToAnotherEnvelope():
             return gettext(
-                "The corrected entry belongs to another envelope. Nothing was saved. Select an "
-                "entry of this envelope."
+                "The corrected movement belongs to another envelope. Nothing was saved. Select a "
+                "movement of this envelope."
             )
         case EnvelopeArchived():
             return gettext(
@@ -193,7 +193,7 @@ def refusal_text(error: DomainError, kind: FormKind | None = None) -> str:
             )
         case DefaultEnvelopeProtected():
             return gettext(
-                "The first envelope of a child cannot be archived. Nothing was saved. You can "
+                "The default envelope of a child cannot be archived. Nothing was saved. You can "
                 "rename it, or archive the whole child."
             )
         case BalanceNotZero():
@@ -221,7 +221,7 @@ def refusal_text(error: DomainError, kind: FormKind | None = None) -> str:
         case BankNotReady():
             return gettext(
                 "Nothing was saved, because the data of the bank have not been verified. The bank "
-                "can only be viewed now. Whoever runs the server finds the reason in its log."
+                "can only be viewed now. Whoever runs the server can find the reason in its log."
             )
         case BankNotActivated():
             return gettext("The bank is not set up yet. Nothing was saved. Set up the bank first.")
@@ -595,8 +595,8 @@ def direct_form(
         except SummaryChanged as error:
             changed = _explained(page, error)
             advice = gettext(
-                "Nothing was saved. Your entries are still in the form; save them again if they "
-                "should replace it."
+                "Nothing was saved. What you entered is still in the form. Save it again if it "
+                "should replace this change."
             )
             warning = f"{changed.text} {advice}"
             data = request.POST.copy()
@@ -605,7 +605,7 @@ def direct_form(
             form = _form(request, page, data)
         except InvalidRequestToken:
             warning = gettext(
-                "The form has expired. Nothing was saved. Check your entries and save them again."
+                "The form has expired. Nothing was saved. Check what you entered and save it again."
             )
         except DomainError as error:
             form.refuse(error, page.kind)
@@ -643,11 +643,12 @@ def confirmed_form(
                 try:
                     return _saved(request, page, save(_token(request), form.cleaned_data))
                 except SummaryChanged as error:
-                    advice = gettext("Nothing was saved. Check it and confirm again.")
+                    advice = gettext("Nothing was saved. Check the summary and confirm it again.")
                     warning = f"{_explained(page, error).text} {advice}"
                 except InvalidRequestToken:
                     warning = gettext(
-                        "The form has expired. Nothing was saved. Check it and confirm again."
+                        "The form has expired. Nothing was saved. Check the summary and confirm "
+                        "it again."
                     )
             return _summary_page(request, page, form, review(form.cleaned_data), warning)
         except DomainError as error:

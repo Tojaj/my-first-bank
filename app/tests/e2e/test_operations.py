@@ -108,7 +108,7 @@ def test_fr_5_1_withdrawal(anna: Family):
     assert "Available balance: 1,000 Kč." in words(page)
     page = anna.summary("withdrawal", amount="300,50", note="Kino")
     assert facts(page) == "Amount 300.50 Kč Lego: balance 1,000 Kč → 699.50 Kč Note Kino"
-    assert "Do not forget to hand over the money to the child." in words(page)
+    assert "Do not forget to give the money to the child." in words(page)
     assert balance(anna.lego) == 100_000
     text = anna.confirm(url, page)
     assert "Withdrawal saved." in text
@@ -170,7 +170,7 @@ def test_opr_006_bonus_adds_no_matching(anna: Family):
     anna.add_rule(anna.lego)
     url = anna.address("bonus")
     text = words(main(anna.browser.get(url)))
-    assert "does not count as a deposit of the child, and matching adds nothing to it." in text
+    assert "so the parent adds nothing more to it." in text
     page = anna.summary("bonus", amount="50", note="Vysvědčení")
     assert facts(page) == "Amount 50 Kč Lego: balance 1,000 Kč → 1,050 Kč Note Vysvědčení"
     assert "Bonus saved." in anna.confirm(url, page)

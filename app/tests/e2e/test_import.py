@@ -643,7 +643,7 @@ def test_spr_025_file_name_is_ignored(
 def test_spr_001_upload_without_a_file(parent: Client):
     response: Any = parent.post("/import", {"action": "check"})
     assert response.status_code == 200
-    assert "Choose a file" in response.text
+    assert "Choose a backup file" in response.text
     assert services.jobs.current is None
 
 

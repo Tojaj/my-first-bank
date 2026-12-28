@@ -163,7 +163,8 @@ def test_fr_4_3_envelope_gets_its_own_rate_and_loses_it(parent: Client):
 
 def test_tim_022_own_zero_is_not_inherited(parent: Client):
     url = own_url()
-    assert "An own rate of 0% per week means no interest" in words(main(parent.get(url)))
+    text = words(main(parent.get(url)))
+    assert "A rate of 0% per week only for this envelope means no interest" in text
     summary = review(parent, url, own("0"))
     text = words(summary)
     assert "→ 0% per week (only this envelope)" in text
@@ -327,8 +328,8 @@ def test_opr_029_rate_changed_by_the_other_parent(parent: Client):
     BankConfiguration.objects.update(global_rate_units=300)
     page = main(confirm(parent, SHARED, summary))
     text = words(page)
-    assert "The rate of the whole bank was changed meanwhile. It is now: 3% per week." in text
-    assert "Nothing was saved. Check it and confirm again." in text
+    assert "The rate of the whole bank has changed in the meantime. It is now: 3% per week." in text
+    assert "Nothing was saved. Check the summary and confirm it again." in text
     assert "Interest for the whole bank 3% per week → 2% per week" in text
     assert shared_rate() == 300
     assert confirm(parent, SHARED, page).status_code == 302
@@ -338,11 +339,14 @@ def test_opr_029_rate_changed_by_the_other_parent(parent: Client):
     page = review(parent, url, own("5"))
     set_own_rate("Hrad", 400)
     page = main(confirm(parent, url, page))
-    assert "The rate of this envelope was changed meanwhile. It is now: 4% per week." in words(page)
+    assert (
+        "The rate of this envelope has changed in the meantime. It is now: 4% per week."
+        in words(page)
+    )
     assert "4% per week (only this envelope) → 5% per week" in words(page)
     set_own_rate("Hrad", None)
     page = main(confirm(parent, url, page))
-    assert "This envelope was changed meanwhile to the same rate as the whole bank." in page
+    assert "This envelope now has the same rate as the whole bank." in page
     assert own_rate() is None
     assert confirm(parent, url, page).status_code == 302
     assert own_rate() == 500
@@ -353,8 +357,9 @@ def test_opr_029_shared_rate_changed_meanwhile(parent: Client):
     summary = review(parent, url, own("2"))
     BankConfiguration.objects.update(global_rate_units=300)
     page = main(confirm(parent, url, summary))
-    assert "The rate of the whole bank was changed meanwhile. It is now: 3% per week." in words(
-        page
+    assert (
+        "The rate of the whole bank has changed in the meantime. It is now: 3% per week."
+        in words(page)
     )
     assert "3% per week (same as the whole bank) → 2% per week" in words(page)
     assert own_rate() is None

@@ -197,8 +197,8 @@ def restore_child(request: HttpRequest, profile_id: UUID) -> HttpResponse:
         button=gettext("Restore the child"),
         icon="restore",
         done=gettext(
-            "The child was restored. Envelopes that were archived on their own stay archived. "
-            "A rule that ended at archiving stays ended."
+            "The child was restored. Envelopes that were archived separately stay archived. "
+            "A rule that ended when the child was archived stays ended."
         ),
         back=url,
     )
@@ -242,8 +242,8 @@ def _rehearse_archiving(
 
 def _archive_review(*, facts: list[tuple[str, str]], stays: str, rules: list[_Ending]) -> Review:
     warning = gettext(
-        "What the parent adds to deposits into the envelope %(name)s (%(amount)s for every 1 Kč "
-        "of the child) ends for good. It does not come back when restored."
+        "The parent stops adding to deposits into the envelope %(name)s (%(amount)s for every 1 "
+        "Kč of the child) for good. Restoring does not bring this back."
     )
     return Review(
         facts=facts,
@@ -269,7 +269,7 @@ def _confirmed(values: dict[str, str]) -> frozenset[str]:
 
 
 def _rules_changed(_current: frozenset[str]) -> Changed:
-    return Changed(gettext("What the parent adds to deposits changed meanwhile."))
+    return Changed(gettext("What the parent adds to deposits has changed in the meantime."))
 
 
 def _emptying_links(child_id: str, error: DomainError) -> Sequence[tuple[str, str]]:

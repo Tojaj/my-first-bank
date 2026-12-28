@@ -14,12 +14,12 @@
 {% else %}
 {% with export=state.export %}
 {% if export %}
-<section class="sheet stack"><h2>{% blocktranslate with time=export.captured_at_utc_ms|local_time:export.zone_id size=export.size|filesizeformat %}Backup of {{ time }}, {{ size }}.{% endblocktranslate %}</h2>
+<section class="sheet stack"><h2>{% blocktranslate with time=export.captured_at_utc_ms|local_time:export.zone_id size=export.size|filesizeformat %}Backup from {{ time }}, {{ size }}.{% endblocktranslate %}</h2>
 {% if export.saved %}<p>{% translate "You confirmed that it is saved on your device. It is no longer on the server." %}</p>
 {% else %}<p class="setting ok">{% icon "check" %}<span>{% translate "It passed the check." %}</span></p>
 <a href="{% url 'export-file' %}?id={{ export.id }}" class="btn primary big">{% icon "download" %}{% translate "Download the backup" %}</a>
 {% if export.sent %}
-<p>{% translate "The server sent the whole file. Look for it on your device. Then confirm, and the server deletes its copy." %}</p>
+<p>{% translate "The server sent the whole file. Look for it on your device. Then confirm, and the server will delete its copy." %}</p>
 <form method="post" action="{% url 'export' %}">
   {% csrf_token %}
   <input type="hidden" name="action" value="saved">

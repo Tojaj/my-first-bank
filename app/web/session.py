@@ -93,7 +93,7 @@ def take_typed_values(request: HttpRequest) -> dict[str, list[str]] | None:
 
 
 def entries_kept_message() -> str:
-    return gettext("Nothing was saved yet. Your entries are still in the form.")
+    return gettext("Nothing was saved yet. What you entered is still in the form.")
 
 
 def has_write_mode(request: HttpRequest) -> bool:

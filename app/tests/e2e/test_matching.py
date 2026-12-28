@@ -22,7 +22,7 @@ from tests.integration.test_settlement import MINUTE, Bank, balance
 pytestmark = pytest.mark.django_db
 
 PRAGUE = "Europe/Prague"
-ONLY_DEPOSITS = "a bonus from the parent, a transfer or a correction adds nothing."
+ONLY_DEPOSITS = "the parent adds nothing to a bonus, a transfer or a correction."
 
 
 class Lego:
@@ -107,7 +107,7 @@ def test_us_1_7_new_rule(lego: Lego):
         "Envelope Lego "
         "For every 1 Kč of the child the parent adds 1 Kč "
         "Smallest deposit 50 Kč "
-        "Valid until 30 June 2027 inclusive "
+        "Valid until the end of 30 June 2027 "
         "Parent adds at most 1,000 Kč"
     )
     assert rules(lego.id) == []
@@ -148,7 +148,7 @@ def test_opr_011_example_starts_with_the_same_amount_and_follows_the_field(lego:
     for wrong in ("", "x", "0", "10,01"):
         answer: Any = lego.browser.get("/matching-example", {"coefficient": wrong})
         assert words(answer.text) == (
-            "Write the amount to see what the parent adds to a deposit of 100 Kč."
+            "Enter the amount to see what the parent adds to a deposit of 100 Kč."
         )
 
 
@@ -169,7 +169,7 @@ def test_opr_012_limits(lego: Lego):
 
 def test_opr_014_no_budget_is_not_zero(lego: Lego):
     page = lego.review("1", budget="0")
-    assert "For no limit leave the field empty." in words(page)
+    assert "Leave the field empty for no limit." in words(page)
     assert 'id="id_budget_error"' in page
     page = lego.review("1")
     assert "Smallest deposit any Valid no end Parent adds at most no limit" in facts(page)
@@ -199,7 +199,7 @@ def test_opr_020_today_is_allowed_and_yesterday_is_not(lego: Lego):
     assert "The end must be in the future. Nothing was saved. Choose a later day." in page
     assert 'id="id_last_day_error"' in page
     page = lego.review("1", last_day="2026-07-21")
-    assert "Valid until 21 July 2026 inclusive" in facts(page)
+    assert "Valid until the end of 21 July 2026" in facts(page)
     lego.saved(lego.url, inputs(page))
 
 
@@ -263,7 +263,7 @@ def test_opr_018_edit_keeps_what_was_paid(lego: Lego):
         "Envelope Lego "
         "For every 1 Kč of the child the parent adds 1 Kč → 2 Kč "
         "Smallest deposit 10 Kč (no change) "
-        "Valid no end → until 31 October 2026 inclusive "
+        "Valid no end → until the end of 31 October 2026 "
         "Parent adds at most 500 Kč → 400 Kč "
         "Added so far 120 Kč "
         "Parent can still add 280 Kč"
@@ -318,8 +318,8 @@ def test_opr_018_deposit_during_the_edit(lego: Lego):
     lego.anna.deposit(lego.id, 12_000)
     page = main(lego.answer(lego.edit_url, first))
     assert (
-        "The rule was changed or used meanwhile. Added so far: 120 Kč. "
-        "Nothing was saved. Check it and confirm again." in words(page)
+        "The rule was changed or used in the meantime. Added so far: 120 Kč. "
+        "Nothing was saved. Check the summary and confirm it again." in words(page)
     )
     assert "Parent can still add 380 Kč" in facts(page)
     assert rules(lego.id)[0].terms.coefficient_hundredths == 100
@@ -332,7 +332,7 @@ def test_opr_029_another_edit_during_the_edit(lego: Lego):
     first = inputs(lego.review_edit(coefficient="2"))
     lego.saved(lego.edit_url, inputs(lego.review_edit(coefficient="3", minimum="5")))
     page = main(lego.answer(lego.edit_url, first))
-    assert "The rule was changed or used meanwhile." in words(page)
+    assert "The rule was changed or used in the meantime." in words(page)
     assert "the parent adds 3 Kč → 2 Kč Smallest deposit 5 Kč → any" in facts(page)
 
 
@@ -341,10 +341,10 @@ def test_opr_018_date_kept_after_a_change_of_zone(lego: Lego):
     end = end_of_day(date(2027, 6, 30), PRAGUE)
     BankConfiguration.objects.update(bank_zone_id="America/New_York")
     page = lego.review_edit(coefficient="2")
-    assert "Valid until 30 June 2027 inclusive (no change)" in facts(page)
+    assert "Valid until the end of 30 June 2027 (no change)" in facts(page)
     otherwise = (
         "The time zone of the bank has changed since the last day was chosen, "
-        "so it ends on 30 June 2027, 18:00"
+        "so the rule ends on 30 June 2027, 18:00"
     )
     assert otherwise in words(page)
     assert otherwise in words(main(lego.browser.get(lego.url)))
@@ -367,7 +367,7 @@ def test_opr_019_end_is_final(lego: Lego):
     page = main(lego.browser.get(lego.end_url))
     text = words(page)
     assert "This is final: the rule cannot be started again." in text
-    assert "only a new rule can follow" in text
+    assert "You can only create a new one" in text
     assert "the parent adds 1 Kč" in facts(page)
     assert "Added so far 120 Kč" in facts(page)
     assert 'value="edit"' not in page

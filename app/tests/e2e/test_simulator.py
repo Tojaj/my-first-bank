@@ -12,7 +12,7 @@ from tests.e2e.test_bank_pages import child_url, envelope_url, main, words
 
 pytestmark = pytest.mark.django_db
 
-ESTIMATE = "This is an estimate. It does not count what the parent adds to deposits."
+ESTIMATE = "This is an estimate. It does not include what the parent adds to deposits."
 HTMX = {"HX-Request": "true"}
 
 
@@ -55,7 +55,7 @@ def field_errors(page: str) -> dict[str, str]:
         (
             {"balance": "99999999", "goal": "99999999,99"},
             "In week 1 the amount would be higher than the app can count (99,999,999.99 Kč). "
-            "A week before you would have 99,999,999 Kč.",
+            "A week before that, you would have 99,999,999 Kč.",
         ),
         ({"question": "weeks", "weeks": "5"}, "After 5 weeks you will have 50 Kč."),
         ({"question": "weeks", "weeks": "1"}, "After 1 week you will have 10 Kč."),
@@ -63,7 +63,7 @@ def field_errors(page: str) -> dict[str, str]:
         (
             {"question": "weeks", "weeks": "3", "balance": "99999999"},
             "In week 1 the amount would be higher than the app can count (99,999,999.99 Kč). "
-            "A week before you would have 99,999,999 Kč.",
+            "A week before that, you would have 99,999,999 Kč.",
         ),
     ],
 )
@@ -79,13 +79,13 @@ def test_tim_025_5200_and_5201_weeks(parent: Client):
     for typed in ("5201", "9" * 5000):
         page = ask(parent, question="weeks", weeks=typed)
         assert result(page) == ""
-        assert field_errors(page) == {"weeks": "Write a whole number of weeks from 0 to 5,200."}
+        assert field_errors(page) == {"weeks": "Enter a whole number of weeks from 0 to 5,200."}
 
 
 @pytest.mark.parametrize("typed", ["12,5", "12.0", "-1", "a", "١٢"])
 def test_tim_025_weeks_are_whole(parent: Client, typed: str):
     page = ask(parent, question="weeks", weeks=typed)
-    assert field_errors(page) == {"weeks": "Write a whole number of weeks from 0 to 5,200."}
+    assert field_errors(page) == {"weeks": "Enter a whole number of weeks from 0 to 5,200."}
 
 
 def test_section_5_2_comma_and_spaces(parent: Client):
@@ -94,7 +94,7 @@ def test_section_5_2_comma_and_spaces(parent: Client):
     page = ask(parent, balance="1,00,000", goal="5")
     assert result(page) == ""
     assert field_errors(page) == {
-        "balance": "Write a number with at most 2 decimal places, for example 50 or 12.50."
+        "balance": "Enter a number with at most 2 decimal places, for example 50 or 12.50."
     }
 
 
@@ -113,7 +113,7 @@ def test_section_5_2_a_rate_has_no_commas_between_thousands(parent: Client):
     page = ask(parent, rate="1,000", goal="5")
     # Not "out of range", which would mean that it was read as a thousand.
     assert field_errors(page) == {
-        "rate": "Write a number with at most 2 decimal places, for example 50 or 12.50."
+        "rate": "Enter a number with at most 2 decimal places, for example 50 or 12.50."
     }
 
 
@@ -121,14 +121,14 @@ def test_section_5_2_a_rate_has_no_commas_between_thousands(parent: Client):
 @pytest.mark.parametrize("typed", ["-1", "100000000", "9" * 100])
 def test_tim_025_amounts_outside_the_range(parent: Client, name: str, typed: str):
     page = ask(parent, **{"goal": "5", name: typed})
-    assert field_errors(page) == {name: "Write an amount from 0 to 99,999,999.99 Kč."}
+    assert field_errors(page) == {name: "Enter an amount from 0 to 99,999,999.99 Kč."}
     assert result(page) == ""
 
 
 @pytest.mark.parametrize("typed", ["-1", "100,01", "9" * 100])
 def test_tim_025_rate_outside_the_range(parent: Client, typed: str):
     page = ask(parent, rate=typed, goal="5")
-    assert field_errors(page) == {"rate": "Write a rate from 0% to 100%."}
+    assert field_errors(page) == {"rate": "Enter a rate from 0% to 100%."}
     assert result(page) == ""
 
 

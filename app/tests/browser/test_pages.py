@@ -17,6 +17,17 @@ pytestmark = pytest.mark.django_db(transaction=True)
 Check = Callable[[Page], list[str]]
 
 
+@pytest.fixture(params=["cs-CZ", "en-GB"], ids=["czech", "english"])
+def locale(request: pytest.FixtureRequest) -> str:
+    """The language that the browser asks for."""
+    return request.param
+
+
+@pytest.fixture
+def page(new_context: NewContext, locale: str) -> Page:
+    return new_context(locale=locale).new_page()
+
+
 def assert_every_page(
     check: Check,
     page: Page,
@@ -25,8 +36,10 @@ def assert_every_page(
     tmp_path: Path,
 ) -> None:
     wrong, shown = [], 0
+    language = page.evaluate("navigator.language")[:2]
     for name in tour(page, bank, monkeypatch, tmp_path):
         shown += 1
+        assert page.locator("html").get_attribute("lang") == language, name
         wrong += [f"{name}: {finding}" for finding in check(page)]
     # A tour that stops early would pass every check.
     assert shown > 50
@@ -43,8 +56,9 @@ def test_section_7_7_fits_a_phone(
     tmp_path: Path,
     width: int,
     font_size: int,
+    locale: str,
 ):
-    context = new_context(viewport={"width": width, "height": 640})
+    context = new_context(viewport={"width": width, "height": 640}, locale=locale)
     page = context.new_page()
     # The setting of the browser, not a style of the page.
     session = context.new_cdp_session(page)
@@ -86,6 +100,31 @@ def test_section_7_7_before_there_is_a_bank(server: None, page: Page):
         ):
             wrong += [f"{name}: {finding}" for finding in found(page)]
     assert not wrong, "\n" + "\n".join(wrong)
+
+
+def test_loc_003_no_czech_on_an_english_page(
+    new_context: NewContext, filled_bank: Bank, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+):
+    page = new_context(locale="en-GB").new_page()
+    assert_every_page(checks.czech_text, page, filled_bank, monkeypatch, tmp_path)
+
+
+def test_loc_003_no_czech_before_there_is_a_bank(server: None, new_context: NewContext):
+    page = new_context(locale="en-GB").new_page()
+    wrong = [
+        f"{name}: {found}" for name in first_screens(page) for found in checks.czech_text(page)
+    ]
+    assert not wrong, "\n" + "\n".join(wrong)
+
+
+def test_loc_003_czech_is_seen(new_context: NewContext, eva: ParentAccount):
+    """The two checks above would be worth nothing if they found nothing."""
+    page = new_context(locale="cs-CZ").new_page()
+    page.goto("/sign-in")
+    found = " ".join(checks.czech_text(page))
+    # With accents and without them.
+    assert '"přihlásit"' in found
+    assert '"heslo"' in found
 
 
 def test_nfr_1_1_no_policy_violation(

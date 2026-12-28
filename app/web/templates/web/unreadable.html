@@ -7,7 +7,7 @@
 {% block main_class %} class="oops"{% endblock %}
 {% block back %}<span class="dot big">{% icon "warn" %}</span>{% endblock %}
 {% block content %}
-<p>{% translate "The stored data cannot be read, so no amounts are shown here. Open the page again in a while. If it does not help, whoever runs the server finds the reason in its log." %}</p>
+<p>{% translate "The stored data cannot be read, so no amounts are shown here. Open the page again in a while. If that does not help, whoever runs the server can find the reason in its log." %}</p>
 <p>{% translate "There are two ways to restore the bank: a parent can upload a backup, or whoever runs the server can put back a copy of the database, such as one from the directory “snapshots”." %}</p>
 <a href="{% url 'import' %}" class="btn primary big">{% translate "Restore from backup" %}</a>
 <a href="{% url 'home' %}" class="btn secondary">{% translate "Back to the home page" %}</a>

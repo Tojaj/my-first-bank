@@ -114,7 +114,7 @@ class EstimateForm(forms.Form):
             # The length first: `int` refuses a very long text with an error of its own.
             if re.fullmatch("[0-9]{1,9}", digits) and int(digits) <= MAX_SIMULATED_WEEKS:
                 return int(digits)
-            message = gettext("Write a whole number of weeks from 0 to %(maximum)s.")
+            message = gettext("Enter a whole number of weeks from 0 to %(maximum)s.")
             raise forms.ValidationError(message % {"maximum": _whole(MAX_SIMULATED_WEEKS)})
         try:
             if name == "rate":
@@ -122,16 +122,16 @@ class EstimateForm(forms.Form):
             return require_non_negative_amount(parse_typed_amount(text))
         except InvalidNumberError:
             message = gettext(
-                "Write a number with at most 2 decimal places, for example %(example)s."
+                "Enter a number with at most 2 decimal places, for example %(example)s."
             )
             example = gettext("50 or 12.50")
             raise forms.ValidationError(message % {"example": example}) from None
         except DomainError:
             if name == "rate":
-                message = gettext("Write a rate from 0%% to %(maximum)s.")
+                message = gettext("Enter a rate from 0%% to %(maximum)s.")
                 maximum = rate(self.period.max_rate_units)
             else:
-                message = gettext("Write an amount from 0 to %(maximum)s.")
+                message = gettext("Enter an amount from 0 to %(maximum)s.")
                 maximum = money(MAX_MONEY_HALERS)
             raise forms.ValidationError(message % {"maximum": maximum}) from None
 
@@ -269,7 +269,7 @@ def _sentence(
         case LimitReached():
             text = gettext(
                 "In week {week} the amount would be higher than the app can count "
-                "({maximum}). A week before you would have <strong>{amount}</strong>."
+                "({maximum}). A week before that, you would have <strong>{amount}</strong>."
             )
             return format_html(
                 text,

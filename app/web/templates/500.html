@@ -8,6 +8,6 @@
 {% block back %}<span class="dot big">{% icon "warn" %}</span>{% endblock %}
 {% block content %}
 <p>{% translate "Something went wrong on the server. Check in the bank whether the last step was saved before you repeat it." %}</p>
-<p class="help">{% translate "If it happens again, whoever runs the server finds the reason in its log." %}</p>
+<p class="help">{% translate "If it happens again, whoever runs the server can find the reason in its log." %}</p>
 <a href="{% url 'home' %}" class="btn primary big">{% translate "Back to the home page" %}</a>
 {% endblock %}

@@ -1,4 +1,4 @@
-"""Every page of the app, one after another, as the browser shows it.
+"""Every page of the app, one after another, as the browser shows it in its language.
 
 The addresses are read from `mfb.urls` (see tests/e2e/test_access.py), so that a new page is
 covered without a change here. What no address alone shows is opened by hand below.
@@ -237,7 +237,8 @@ def tour(page: Page, bank: Bank, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
         yield f"refused: {url}"
     show(page, f"/children/{bank.eva.profile_id}/history?text=nothing")
     yield "an empty filter"
-    show(page, "/simulator?question=goal&balance=1&deposit=100&rate=1&goal=100000000")
+    show(page, "/simulator?question=goal&balance=1&deposit=100&rate=1&goal=50000000")
+    assert page.locator("#result strong").count() == 1
     yield "an answer of the simulator"
     yield from jobs_of_backups(page, tmp_path)
 

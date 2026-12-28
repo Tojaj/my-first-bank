@@ -99,7 +99,7 @@ def test_opr_029_child_renamed_meanwhile(parent: Client):
     fields = inputs(main(parent.get(url)))
     Profile.objects.filter(name="Eva").update(name="<Evka>")
     page = main(parent.post(url, fields | {"name": "Evička"}))
-    assert "The name was changed meanwhile. It is now: &lt;Evka&gt;" in page
+    assert "The name has changed in the meantime. It is now: &lt;Evka&gt;" in page
     assert "Nothing was saved." in page
     again = {name: html.unescape(value) for name, value in inputs(page).items()}
     assert (again["name"], again["seen_name"]) == ("Evička", "<Evka>")
@@ -165,7 +165,7 @@ def test_opr_029_envelope_changed_meanwhile(parent: Client):
     Envelope.objects.filter(name="Hrad").update(**changed)
     page = main(parent.post(url, fields | {"goal": "70", "description": "Můj"}))
     text = words(page)
-    assert "The envelope was changed meanwhile." in text
+    assert "The envelope has changed in the meantime." in text
     assert "Name: Zámek. Goal: 50 Kč. Caption: none." in text
     assert "Nothing was saved." in text
     again = inputs(page)
@@ -208,7 +208,7 @@ def test_opr_029_change_during_unlocking_is_noticed(parent: Client):
     assert ENTRIES_KEPT in page
     assert inputs(page)["description"] == "Můj"
     page = main(parent.post(url, inputs(page)))
-    assert "The envelope was changed meanwhile." in page
+    assert "The envelope has changed in the meantime." in page
 
 
 # Names and captions
