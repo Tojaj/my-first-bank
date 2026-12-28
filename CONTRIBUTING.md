@@ -52,8 +52,12 @@ picture can still be made; it does not compare them with the committed ones.
 ## The website
 
 <https://tojaj.github.io/my-first-bank/> is built by [Zensical](https://zensical.org/) from the
-guides and the runbook in `docs/`, two sections of `README.md`, and the home pages in `site/`.
-`make site` builds it into `build/site/` and fails on a broken link. To look at it:
+guides and the runbook in `docs/`, two sections of `README.md`, and the home pages in `site/`. The
+section "How it is built" of the English site shows `ARCHITECTURE.md`, `THREAT_MODEL.md`, the
+decision records and the two documents about development; a new decision record appears by itself.
+`make site` builds it into `build/site/` and fails on a broken link. It downloads the Mermaid that
+draws the diagrams from the npm registry, checked against the hash in `tools/build_site.py`;
+Dependabot does not update it. To look at the site:
 
 ```bash
 python3 -m http.server --directory build/site 8080    # then open http://localhost:8080/en/
