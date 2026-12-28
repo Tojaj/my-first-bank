@@ -18,7 +18,7 @@ HTMX = {"HX-Request": "true"}
 
 def ask(browser: Client, url: str = "/simulator", **typed: str) -> str:
     """The page after the form was sent; by default 0 Kč, 10 Kč each week, no interest."""
-    if url == "/simulator":
+    if url.endswith("/simulator") and not url.startswith("/envelopes/"):
         typed = {"question": "goal", "balance": "0", "deposit": "10", "rate": "0"} | typed
     return main(browser.get(url, typed))
 
@@ -230,17 +230,62 @@ def test_us_2_5_links_and_child_view(parent: Client):
     url = envelope_url("Hrad")
     assert f'href="{url}/simulator"' in main(parent.get(url))
     eva = main(parent.get(child_url("Eva")))
-    assert 'href="/simulator"' in eva
-    for address in ("/simulator", f"{url}/simulator"):
+    of_eva = f"{child_url('Eva')}/simulator"
+    assert f'href="{of_eva}"' in eva
+    for address in ("/simulator", of_eva, f"{url}/simulator"):
         page = main(parent.get(address))
         assert '<button type="submit">Calculate</button>' in page
         assert "disabled" not in page
     assert f'href="{url}"' in main(parent.get(f"{url}/simulator"))
 
 
-def test_us_2_6_the_child_page_of_an_archived_child_links_the_simulator(parent: Client):
+def back_link(page: str) -> tuple[str, str]:
+    """Where the link above the heading leads, and what it says."""
+    [(url, text)] = re.findall(r'<a href="([^"]*)">((?:(?!</a>).)*)</a>\s*<h1', page, re.S)
+    return url, words(text)
+
+
+def test_us_2_6_the_simulator_leads_back_to_the_child(parent: Client):
+    eva = child_url("Eva")
+    url = f"{eva}/simulator"
+    for page in (
+        main(parent.get(url)),
+        # Without a script the form is sent to the same address, which a reload asks again.
+        ask(parent, url, goal="10"),
+        main(parent.get(url, {"goal": "10"}, headers=HTMX)),
+    ):
+        assert back_link(page) == (eva, "All envelopes: Eva")
+        assert f'action="{url}"' in page
+        assert f'hx-get="{url}"' in page
+
+
+def test_us_2_6_the_simulator_of_a_child_works_as_the_one_without(parent: Client):
+    url = f"{child_url('Eva')}/simulator"
+    page = main(parent.get(url))
+    assert not field_errors(page)
+    assert result(page) == ""
+    assert re.search(r'<input[^>]* name="rate" value="1"', page)
+    assert (
+        result(ask(parent, url, goal="10")) == f"You will have it in 1 week, with 10 Kč. {ESTIMATE}"
+    )
+
+
+def test_us_2_6_without_a_child_it_leads_to_the_home_page(parent: Client):
+    assert back_link(main(parent.get("/simulator"))) == ("/", "Back to the home page")
+
+
+def test_us_2_6_an_archived_child_has_the_simulator(parent: Client):
     Profile.objects.filter(name="Eva").update(archived=True)
-    assert 'href="/simulator"' in main(parent.get(child_url("Eva")))
+    eva = child_url("Eva")
+    assert f'href="{eva}/simulator"' in main(parent.get(eva))
+    page = ask(parent, f"{eva}/simulator", goal="10")
+    assert back_link(page) == (eva, "All envelopes: Eva")
+    assert result(page).startswith("You will have it in 1 week")
+
+
+def test_us_2_6_unknown_child(parent: Client):
+    url = "/children/00000000-0000-4000-8000-000000000000/simulator"
+    assert parent.get(url).status_code == 404
 
 
 def test_us_2_5_unknown_envelope(parent: Client):
@@ -251,6 +296,7 @@ def test_us_2_5_unknown_envelope(parent: Client):
 def test_section_6_9_nothing_is_saved(parent: Client):
     before = stored_rows()
     ask(parent, goal="100")
+    ask(parent, f"{child_url('Eva')}/simulator", goal="100")
     ask(parent, simulator_url("Hrad"), deposit="5", goal="100")
     assert stored_rows() == before
 

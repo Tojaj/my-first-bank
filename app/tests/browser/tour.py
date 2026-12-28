@@ -60,6 +60,7 @@ def addresses(bank: Bank) -> list[str]:
         f"/children/{long}",
         f"/children/{long}/history",
         f"/children/{long}/deposit",
+        f"/children/{long}/simulator",
         f"/envelopes/{long_envelope}",
         f"/envelopes/{exceeded}",
         f"/envelopes/{long_envelope}/withdrawal",

@@ -21,7 +21,7 @@
 <div class="cards">{% for envelope in child.envelopes %}{% include "web/parts/envelope_card.html" with look=forloop.counter0|look_at %}{% endfor %}</div>
 {% include "web/parts/metrics.html" with metrics=child.metrics with_ring=True %}
 {% translate "History of all envelopes" as text %}{% url 'child-history' child.id as url %}{% include "web/parts/link.html" with name="history" %}
-{% translate "Savings simulator" as text %}{% url 'simulator' as url %}{% include "web/parts/link.html" with name="simulator" %}
+{% translate "Savings simulator" as text %}{% url 'child-simulator' child.id as url %}{% include "web/parts/link.html" with name="simulator" %}
 {% if child.archived_envelopes %}
 <section class="archive"><h2>{% icon "archive" %}{% translate "Archived envelopes" %}</h2>
 <div class="cards">{% for envelope in child.archived_envelopes %}{% include "web/parts/envelope_card.html" with look="archived" %}{% endfor %}</div></section>
