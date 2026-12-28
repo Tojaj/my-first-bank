@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start deploy/compose.yaml under Podman or Docker and check /healthz, the UID, the
-# healthcheck, the migrated database, a restart and a new container on the same volume, and the
-# copy of the database that backup.sh writes.
+# healthcheck, the migrated database, the locks of the container, a restart and a new container on
+# the same volume, and the copy of the database that backup.sh writes.
 # It builds the image; with MFB_SMOKE_IMAGE set it runs that image and builds nothing.
 # Usage: make container-smoke [CONTAINER=podman|docker] [COMPOSE="podman-compose"]
 set -euo pipefail
@@ -106,6 +106,53 @@ encoding=$(curl -fsS -o /dev/null -w '%header{content-encoding}' -H 'Host: local
 uid=$("$engine" exec "$container" id -u)
 [ "$uid" != 0 ] || fail "process runs as root"
 has_app_state || fail "/data/db.sqlite3 has no app_state table"
+# Whoever breaks into the app gets no rights and can write only to the volume and /tmp.
+"$engine" exec -i "$container" python - <<'PYTHON' || fail "the container is not locked down"
+import os, sys, tempfile
+from pathlib import Path
+
+problems = []
+# PID 1 is the server. An exec has the same limits, but only PID 1 proves it for the server.
+status = dict(line.split(":\t", 1) for line in Path("/proc/1/status").read_text().splitlines())
+for name in ("CapInh", "CapPrm", "CapEff", "CapBnd", "CapAmb"):
+    if int(status[name], 16):
+        problems.append(f"the server has capabilities: {name} {status[name]}")
+if status["NoNewPrivs"] != "1":
+    problems.append("the server may gain new privileges")
+
+mounts = {}
+for line in Path("/proc/mounts").read_text().splitlines():
+    _, path, kind, options, *_ = line.split()
+    mounts[path] = (kind, options.split(","))
+if "ro" not in mounts["/"][1]:
+    problems.append("the root file system is not read-only")
+kind, options = mounts.get("/tmp", ("nothing", []))
+if kind != "tmpfs" or "noexec" not in options or not any(o.startswith("size=") for o in options):
+    problems.append("/tmp is not a tmpfs with noexec and a size limit")
+
+def writable(directory):
+    try:
+        with tempfile.TemporaryFile(dir=directory):
+            return True
+    except OSError:
+        return False
+
+for directory in ("/data", "/tmp"):
+    if not writable(directory):
+        problems.append(f"{directory} is not writable")
+# Every directory, because the engines add mounts of their own, such as /dev/shm. In /proc and
+# /sys no files can be made, and /dev/mqueue takes only message queues.
+for directory, names, _ in os.walk("/"):
+    names[:] = [
+        name for name in names
+        if os.path.join(directory, name) not in ("/data", "/tmp", "/proc", "/sys", "/dev/mqueue")
+    ]
+    if writable(directory):
+        problems.append(f"{directory} is writable")
+
+print(*problems, sep="\n", file=sys.stderr)
+sys.exit(bool(problems))
+PYTHON
 "$engine" exec "$container" python -c "from zoneinfo import ZoneInfo; ZoneInfo('Europe/Prague')" ||
   fail "the image has no time zone database"
 # Argon2 is a native library; hashing proves that it loads on this architecture.

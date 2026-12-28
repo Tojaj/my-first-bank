@@ -77,8 +77,8 @@ Repository settings, applied once (the repository is public, so CodeQL, dependen
 ## 4. Supply-chain and secrets hygiene
 
 Lockfile committed; dependencies pinned and added by issue; base image pinned by
-digest; non-root container; no secrets in repo or image (env file on the Pi);
-gitleaks in hooks and CI; deploy uses a pinned image digest per the spec.
+digest; non-root container, read-only and without capabilities; no secrets in
+repo or image (env file on the Pi); gitleaks in hooks and CI; deploy uses a pinned image digest per the spec.
 
 ## 5. Sequencing
 

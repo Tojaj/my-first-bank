@@ -387,6 +387,7 @@ new password twice, also unlocks the account, and changes nothing in the bank.
 | `The database could not be copied before the update` | Nothing was changed. Usually the disk is full: free space and start again. |
 | `database or disk is full` | Free space on the server, see below. |
 | `No space left on device` | The same. |
+| `backup failed` and `database or disk is full` | The database is larger than the 256 MB that `/tmp` of the container can hold. Use the command for an app that does not run, see [Back up](#back-up); it works while the app runs too. |
 | `Startup check` | The data of the bank are damaged or could not be read: the app allows no changes. Copy the database, then restore an earlier copy. |
 | `address already in use` | Another program has the port. Set `MFB_PORT` in `.env`. |
 | `Control server error` | Harmless, at every start ([issue 209](https://github.com/Tojaj/my-first-bank/issues/209)). |

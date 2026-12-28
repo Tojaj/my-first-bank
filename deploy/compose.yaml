@@ -19,6 +19,20 @@ services:
     volumes:
       - mfb-data:/data
     restart: always
+    # Whoever breaks into the app gets no rights and can write only to the volume and /tmp.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges
+    tmpfs:
+      # In memory, but it takes only what is in it. backup.sh puts a copy of the database here, and
+      # 256 MB is about twice the database of the largest bank that a ZIP backup can hold.
+      - /tmp:size=256m,mode=1777,noexec,nosuid,nodev
+      # Podman would make these writable, most of them without a limit.
+      - /run/lock:ro
+      - /var/tmp:ro
+      - /dev/shm:ro
     # The app always allows the Host header localhost.
     healthcheck:
       # CMD-SHELL with one string: podman-compose 1.0.x mangles the list (CMD) form.
