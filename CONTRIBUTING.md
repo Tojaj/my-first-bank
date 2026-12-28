@@ -151,6 +151,23 @@ git tag vX.Y.Z <commit of the release>
 git push origin vX.Y.Z
 ```
 
+## When the image scan is red
+
+Grype scans every image published from `main` (job `scan` of `image.yaml`) and, every night, the
+newest release (job `scan` of `nightly.yaml`). It is red when the image holds a High or Critical
+vulnerability that already has a fix; the log lists the package and the fixed version. It never
+holds back an image or a release.
+
+1. Merge the Dependabot PR that brings the fix: the base image for Debian packages and Python
+   itself, `app/uv.lock` for Python packages. If there is none yet, start it under Insights,
+   Dependency graph, Dependabot. That may bring nothing yet: Dependabot waits 7 days after a new
+   version appears, and a fix in Debian reaches us only with a new base image.
+2. When the scan of the new image is green, release it (see "Releases"). The nightly scan stays
+   red until then, because the released image still has the hole.
+
+The fix may exist only in a newer Python than the 3.13 we use. Then open an issue: the owner decides
+between moving to that Python and an exception for this one vulnerability.
+
 ## Validating the specifications
 
 ```bash

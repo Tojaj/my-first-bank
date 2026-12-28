@@ -57,3 +57,19 @@ jobs:
             uv run python ../tools/rule_coverage.py
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The image that people run now: a hole can become known long after the release. What to do when
+  # this is red is in "When the image scan is red" in CONTRIBUTING.md.
+  scan:
+    name: scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: Scan the latest release for known vulnerabilities that have a fix
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: registry:ghcr.io/tojaj/my-first-bank:latest
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table
