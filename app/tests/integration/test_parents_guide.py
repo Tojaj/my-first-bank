@@ -13,7 +13,7 @@ from django.utils import translation
 
 from domain.interest import RatePeriod, weekly_interest
 from domain.matching import MatchingRule, MatchingTerms, assess_deposit
-from domain.simulator import BalanceAfter, balance_after
+from domain.simulator import BalanceAfter, Reached, balance_after, weeks_to_goal
 from web.templatetags.bank import money
 
 pytestmark = pytest.mark.docs
@@ -39,6 +39,13 @@ class Guide:
     @property
     def text(self) -> str:
         return self.path.read_text(encoding="utf-8")
+
+    @property
+    def sections(self) -> list[str]:
+        return re.split(r"^## ", self.text, flags=re.M)[1:]
+
+    def section(self, number: int) -> str:
+        return self.sections[number - 1]
 
 
 CZECH = Guide(
@@ -85,13 +92,22 @@ def test_amounts_are_calculated_by_the_app(guide: Guide):
     ).interest_halers
     years = [balance_after(start, 0, one_percent, period, 52) for period in RatePeriod]
 
-    inputs = [whole, part, coefficient, 100, start]
+    # The picture of the simulator.
+    saved, goal, weekly = 78_063, 150_000, 5_000
+    reached = weeks_to_goal(saved, weekly, one_percent, week, goal)
+    assert isinstance(reached, Reached)
+    # In the text and in the description of the picture.
+    weeks = re.findall(r"(\d+) (?:weeks|týdnů)", one_spaced(guide.section(7)))
+    assert weeks == [str(reached.weeks)] * 2
+
+    inputs = [whole, part, coefficient, 100, start, saved, goal, weekly]
     results = [
         whole - part,
         bonus,
         part + bonus,
         first.interest_halers,
         second,
+        reached.balance_halers,
         *(year.balance_halers for year in years if isinstance(year, BalanceAfter)),
     ]
     amounts = re.findall(guide.amount, one_spaced(guide.text))
@@ -106,9 +122,25 @@ def test_pictures_are_small_and_described(guide: Guide):
     assert {name: size for name, size in sizes.items() if size >= MAX_PICTURE_BYTES} == {}
 
 
-def test_both_guides_have_the_same_number_of_sections():
-    sections = [len(re.findall(r"^## ", guide.text, re.M)) for guide in (CZECH, ENGLISH)]
-    assert sections[0] == sections[1] > 5
+def pictures_by_section(guide: Guide) -> list[list[str]]:
+    """The names of the pictures without the language, which must be that of the guide."""
+    pattern = rf'<img src="images/([a-z-]+)-{guide.language}\.webp"'
+    return [re.findall(pattern, section) for section in guide.sections]
+
+
+def test_both_guides_have_the_same_pictures_in_the_same_sections():
+    czech, english = pictures_by_section(CZECH), pictures_by_section(ENGLISH)
+    assert czech == english
+    assert len(czech) == 11
+    # None is in another language or before the first section.
+    for guide in (CZECH, ENGLISH):
+        assert sum(map(len, czech)) == guide.text.count("<img")
+
+
+def test_every_picture_made_for_the_guides_is_used(guide: Guide):
+    made = {path.name for path in (REPO_ROOT / "docs/images").glob(f"*-{guide.language}.*")}
+    used = re.findall(r'<img src="images/([^"]+)"', guide.text)
+    assert sorted(used) == sorted(made)
 
 
 def test_each_guide_links_to_the_other_at_the_top():
