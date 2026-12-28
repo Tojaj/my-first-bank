@@ -3,7 +3,7 @@
 {% block title %}{% if envelope %}{{ envelope.name }} – {{ page.child_name }}{% else %}{% translate "Savings simulator" %}{% endif %}{% endblock %}
 {% block heading %}{% if envelope %}{% translate "In how many weeks will I reach my goal?" %}{% else %}{% translate "Savings simulator" %}{% endif %}{% endblock %}
 {% block look %} {{ look }}{% endblock %}
-{% block back %}{% if envelope %}<a href="{% url 'envelope' envelope.id %}" class="back">{% icon "back" %}{% blocktranslate with name=envelope.name %}Back to the envelope {{ name }}{% endblocktranslate %}</a>{% else %}<a href="{% url 'home' %}" class="back">{% icon "back" %}{% translate "Back to the home page" %}</a>{% endif %}{% endblock %}
+{% block back %}{% if envelope %}<a href="{% url 'envelope' envelope.id %}" class="back">{% icon "back" %}{% blocktranslate with name=envelope.name %}Back to the envelope {{ name }}{% endblocktranslate %}</a>{% elif child %}<a href="{% url 'child' child.id %}" class="back">{% icon "back" %}{% blocktranslate with name=child.name %}All envelopes: {{ name }}{% endblocktranslate %}</a>{% else %}<a href="{% url 'home' %}" class="back">{% icon "back" %}{% translate "Back to the home page" %}</a>{% endif %}{% endblock %}
 {% block content %}
 {% if envelope %}
 <p>{{ envelope.name }} – {{ page.child_name }}</p>

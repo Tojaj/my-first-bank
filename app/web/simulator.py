@@ -138,8 +138,20 @@ class EstimateForm(forms.Form):
 
 @require_safe
 @settles_due_interest
-def simulator(request: HttpRequest) -> HttpResponse:
-    """All values are typed; the rate starts with the global one (US2.6)."""
+def simulator(request: HttpRequest, profile_id: UUID | None = None) -> HttpResponse:
+    """All values are typed; the rate starts with the global one (US2.6).
+
+    The child only says where the page leads back to. It is a part of the path, not of the
+    query, which holds what was typed into the form.
+    """
+    context: dict[str, Any] = {}
+    url = reverse("simulator")
+    if profile_id is not None:
+        try:
+            context["child"] = services.overview.child(str(profile_id))
+        except UnknownId:
+            raise Http404 from None
+        url = reverse("child-simulator", args=[profile_id])
     bank = _bank_settings()
     form = EstimateForm(
         request.GET,
@@ -155,7 +167,7 @@ def simulator(request: HttpRequest) -> HttpResponse:
             result = _sentence(balance_after(*inputs, data["weeks"]), data["weeks"])
         else:
             result = _sentence(weeks_to_goal(*inputs, data["goal"]))
-    return _page(request, reverse("simulator"), form, result, {"bank": bank})
+    return _page(request, url, form, result, context | {"bank": bank})
 
 
 @require_safe

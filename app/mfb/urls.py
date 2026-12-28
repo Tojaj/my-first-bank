@@ -19,6 +19,7 @@ urlpatterns = [
         name="envelope-simulator",
     ),
     path("simulator", simulator.simulator, name="simulator"),
+    path("children/<uuid:profile_id>/simulator", simulator.simulator, name="child-simulator"),
     path("envelopes/<uuid:envelope_id>/edit", views.edit_envelope, name="edit-envelope"),
     path("envelopes/<uuid:envelope_id>/rate", rate_changes.envelope_rate, name="envelope-rate"),
     path("envelopes/<uuid:envelope_id>/bonus", operations.bonus, name="bonus"),
