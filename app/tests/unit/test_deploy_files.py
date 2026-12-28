@@ -233,6 +233,27 @@ def test_nfr_2_1_project_and_volume_names_do_not_depend_on_the_directory():
     )
 
 
+def test_nfr_2_1_compose_locks_the_container_down():
+    text = _settings(DEPLOY / "compose.yaml")
+    assert re.search(r"^    read_only: true$", text, flags=re.MULTILINE)
+    assert re.search(r"^    cap_drop:\n      - ALL$", text, flags=re.MULTILINE)
+    assert re.search(r"^    security_opt:\n      - no-new-privileges$", text, flags=re.MULTILINE)
+    assert "cap_add" not in text
+    assert "privileged:" not in text
+
+
+def test_nfr_2_1_only_tmp_is_writable_in_memory_and_has_a_limit():
+    text = _settings(DEPLOY / "compose.yaml")
+    block = re.search(r"^    tmpfs:\n((?:      - .*\n)+)", text, flags=re.MULTILINE)
+    assert block, "compose.yaml needs a tmpfs at /tmp"
+    mounts = dict(line.strip(" -").split(":") for line in block[1].splitlines())
+    options = mounts.pop("/tmp").split(",")  # noqa: S108 - a path in the container
+    assert {"noexec", "nosuid", "nodev"} <= set(options)
+    assert any(re.fullmatch(r"size=\d+m", option) for option in options)
+    # Podman makes these writable in a read-only container, most of them without a limit.
+    assert mounts == {"/run/lock": "ro", "/var/tmp": "ro", "/dev/shm": "ro"}  # noqa: S108 - as above
+
+
 def test_compose_build_file_holds_only_the_build():
     assert _settings(DEPLOY / "compose.build.yaml").split() == [
         "services:",
