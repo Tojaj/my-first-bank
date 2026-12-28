@@ -41,6 +41,14 @@ To use a Chromium that is already installed, set `MFB_CHROMIUM` to its path. A n
 covered by its address; add to `tests/browser/tour.py` what an address alone does not show,
 such as a summary or a banner.
 
+## Pictures of the guides
+
+`make guide-pictures` makes the pictures `docs/images/*.webp` for the parents' guides again, in both
+languages. It needs the same Chromium and `MFB_CHROMIUM`. Run it after a change of the design or
+of a page that is in a picture, look at the results and commit them. The sample family and the list
+of pictures are in `app/tests/browser/guide_pictures.py`. `make browser-test` only checks that every
+picture can still be made; it does not compare them with the committed ones.
+
 ## Changing the tables
 
 Every migration is tested on databases that older versions left behind, in

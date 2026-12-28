@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor check test docs-test browser-test fix messages messages-check spec rule new-adr container-smoke \
+.PHONY: help setup doctor check test docs-test browser-test guide-pictures fix messages messages-check spec rule new-adr container-smoke \
 	mutation ci
 
 UV_RUN := cd app && uv run
@@ -66,6 +66,9 @@ docs-test: $(MO) ## Only the tests that read documentation (all CI runs when onl
 
 browser-test: $(MO) ## Check the pages in Chromium (once before: see CONTRIBUTING.md)
 	$(UV_RUN) --group browser pytest tests/browser
+
+guide-pictures: $(MO) ## Make the pictures of the parents' guides again, in docs/images/
+	cd app && MFB_GUIDE_PICTURES=../docs/images uv run --group browser pytest tests/browser/test_guide_pictures.py -q
 
 fix: ## Apply ruff format and safe lint fixes
 	$(UV_RUN) ruff format . ../tools
