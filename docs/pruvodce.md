@@ -1,4 +1,4 @@
-_This is the guide for parents, in Czech like the app. For everything else see the [README](../README.md)._
+_In English: [a guide for parents](parents-guide.md). Vše ostatní je v anglickém [README](../README.md)._
 
 # Dětská Rodičovská Banka: průvodce pro rodiče
 
@@ -11,6 +11,8 @@ máte u sebe vy. Když si dítě peníze vybere, vyplatíte je také vy, i s úr
 Aplikace běží na domácím serveru a otevírá se v prohlížeči v telefonu nebo v počítači. Adresu vám
 řekne ten, kdo se o server stará. Přihlásíte se svým jménem a heslem. Účet vám vytvoří rodič, který
 už ho má: **Nastavení** → **Přidat dalšího rodiče**. Všichni rodiče mají stejná práva.
+Jazyk změníte na přihlašovací stránce nebo později v **Nastavení** v části **Jazyk**. Každé zařízení
+si pamatuje svůj.
 
 ## První dítě a obálky
 
