@@ -59,3 +59,10 @@ def test_section_6_8_unknown_name_lists_the_accounts():
     with pytest.raises(CommandError, match="Existing: eva, petr"):
         call_command("removeparent", "tom")
     assert names() == ["eva", "petr"]
+
+
+def test_section_6_8_name_that_is_not_utf_8():
+    """As the shell hands over bytes that are not UTF-8."""
+    with pytest.raises(CommandError, match="not valid UTF-8"):
+        call_command("removeparent", "petr\udcff")
+    assert names() == ["eva", "petr"]
