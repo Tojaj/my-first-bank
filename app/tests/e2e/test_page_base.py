@@ -336,7 +336,7 @@ def test_section_7_7_field_names_its_help_and_error(client: Client, sign_in: Sig
 def test_section_7_text_inside_a_part_is_escaped(client: Client, sign_in: SignIn):
     sign_in()
     new = {"sign_in_name": "adam", "display_name": "<b>Adam</b>"}
-    passwords = {"new_password": PASSWORD, "confirmation": PASSWORD}
+    passwords = dict.fromkeys(("new_password", "confirmation", "own_password"), PASSWORD)
     page = client.post("/accounts/new", new | passwords, follow=True).content.decode()
     assert (
         '<div class="banner ok" role="status"><p>&lt;b&gt;Adam&lt;/b&gt; can sign in now.</p></div>'

@@ -14,6 +14,7 @@ a step says otherwise. The bank is in the volume `mfb-data`, not in that directo
 - [Undo an import](#undo-an-import)
 - [Move to another server](#move-to-another-server)
 - [Forgotten password](#forgotten-password)
+- [Remove a parent account](#remove-a-parent-account)
 - [If it does not start](#if-it-does-not-start)
 - [Look inside and troubleshoot](#look-inside-and-troubleshoot)
 - [Move a trial installation from a clone](#move-a-trial-installation-from-a-clone)
@@ -365,6 +366,18 @@ podman compose exec web python manage.py changepassword NAME
 
 `NAME` is the sign-in name; for an unknown one the command lists those that exist. It asks for the
 new password twice, also unlocks the account, and changes nothing in the bank.
+
+## Remove a parent account
+
+The settings of the app list all parents with their sign-in names. To remove one while the app runs:
+
+```bash
+cd ~/mfb
+podman compose exec web python manage.py removeparent NAME
+```
+
+The account is signed out on all its devices at once, and nothing changes in the bank. The only
+account cannot be removed. If you did not create the account yourself, change your own password too.
 
 ## If it does not start
 

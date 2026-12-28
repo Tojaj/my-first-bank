@@ -12,6 +12,7 @@ from domain.errors import AccountsExist
 from persistence.accounts import ParentAccounts
 from persistence.models import BankConfiguration, ParentAccount
 from tests.e2e.conftest import PASSWORD, SignIn, T
+from tests.e2e.test_children_and_envelopes import submit as submit_form
 
 pytestmark = pytest.mark.django_db
 
@@ -35,7 +36,9 @@ def set_up(client: Client, **changed: str) -> Any:
 
 
 def add_parent(client: Client, **changed: str) -> Any:
-    return client.post("/accounts/new", new_account("adam", "Adam Nový", **changed))
+    """Submit the page of another parent, by default correctly for Eva."""
+    data = new_account("adam", "Adam Nový", own_password=PASSWORD) | changed
+    return client.post("/accounts/new", data)
 
 
 def new_account(sign_in_name: str, display_name: str, /, **changed: str) -> dict[str, str]:
@@ -217,14 +220,60 @@ def test_nfr_2_2_parent_adds_a_parent(client: Client, sign_in: SignIn):
     assert goes_to(add_parent(other, sign_in_name="jana"), "/")
 
 
+def test_section_6_1_new_account_needs_the_own_password(client: Client, sign_in: SignIn):
+    """An account outlasts the session, so write mode is not enough."""
+    sign_in()
+    page: Any = client.get("/accounts/new")
+    assert re.findall(r'<input[^>]* name="(\w+)"', page.text.split("<h1>")[1]) == [
+        "csrfmiddlewaretoken",
+        "sign_in_name",
+        "display_name",
+        "new_password",
+        "confirmation",
+        "own_password",
+    ]
+    for own_password, message in ((WRONG, "Your own password is wrong."), ("", "required")):
+        page = add_parent(client, own_password=own_password)
+        errors = field_errors(page)
+        assert list(errors) == ["own_password"]
+        assert message in errors["own_password"]
+        assert NOTHING_SAVED in page.text
+        assert WRONG not in page.text
+    assert ParentAccount.objects.count() == 1
+
+
+def test_section_6_6_wrong_own_passwords_lock_the_account(client: Client, sign_in: SignIn):
+    sign_in()
+    for _ in range(4):
+        add_parent(client, own_password=WRONG)
+    alert = "Nothing was saved. Too many failed attempts. Try again in 15 minutes."
+    for page in (add_parent(client, own_password=WRONG), add_parent(client)):
+        assert alert in page.text
+    assert ParentAccount.objects.count() == 1
+    assert is_signed_in(client)
+
+
+def test_section_6_1_settings_list_the_parents(client: Client, sign_in: SignIn):
+    sign_in()
+    add_parent(client, display_name="<b>Adam</b>")
+    client.post("/lock")
+    page: Any = client.get("/settings")
+    names = re.findall(r'<li class="setting">.*?<span>(.*?)</span></li>', page.text)
+    assert names == [
+        "&lt;b&gt;Adam&lt;/b&gt; (sign-in name adam)",
+        "Eva Nová (sign-in name eva)",
+    ]
+
+
 def test_section_6_4_new_account_extends_write_mode(
     client: Client, sign_in: SignIn, clock: FakeClock
 ):
     sign_in()
     clock.advance(10 * MINUTE)
-    add_parent(client, confirmation=WRONG)
-    page: Any = client.get("/settings")
-    assert "5 more minutes" in page.text
+    for refused in ({"confirmation": WRONG}, {"own_password": WRONG}):
+        add_parent(client, **refused)
+        page: Any = client.get("/settings")
+        assert "5 more minutes" in page.text
     add_parent(client)
     page = client.get("/settings")
     assert "15 more minutes" in page.text
@@ -350,22 +399,27 @@ def test_section_6_6_wrong_current_passwords_lock_the_account(client: Client, si
     assert is_signed_in(client)
 
 
-def test_section_6_4_password_change_restarts_write_mode(
-    client: Client, sign_in: SignIn, clock: FakeClock
+@pytest.mark.parametrize("submit_page", [change_password, add_parent])
+def test_section_6_4_entered_password_restarts_write_mode(
+    parent: Client, clock: FakeClock, submit_page: Any
 ):
-    sign_in()
+    """Also its 60 minutes, which no saved change extends."""
+
+    def add_child() -> Any:
+        return submit_form(parent, "/children/new", name=f"child {clock.now_utc_ms()}")
+
     for _ in range(5):
         clock.advance(10 * MINUTE)
-        add_parent(client, sign_in_name=f"parent {clock.now_utc_ms()}")
+        assert add_child().status_code == 302
     clock.advance(9 * MINUTE)
-    change_password(client)
+    assert goes_to(submit_page(parent), "/")
     for _ in range(4):
         clock.advance(14 * MINUTE)
-        assert goes_to(add_parent(client, sign_in_name=f"parent {clock.now_utc_ms()}"), "/")
+        assert add_child().status_code == 302
     clock.advance(4 * MINUTE)
-    assert in_write_mode(client)
+    assert in_write_mode(parent)
     clock.advance(1)
-    assert not in_write_mode(client)
+    assert not in_write_mode(parent)
 
 
 def test_section_6_3_password_change_does_not_extend_the_session(

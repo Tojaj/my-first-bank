@@ -131,6 +131,10 @@ class UnknownAccount(DomainError):
         self.sign_in_names = sign_in_names
 
 
+class OnlyAccount(DomainError):
+    """The only account cannot be removed: the setup page would open again (section 6 point 8)."""
+
+
 class UnknownId(DomainError):
     """No envelope, profile or ledger item has this ID."""
 

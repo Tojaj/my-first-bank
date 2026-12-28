@@ -55,9 +55,13 @@ def _sentence(error: DomainError) -> str:
             return "The password is too common."
         case ControlCharacterError():
             return "The password contains a control character, such as Tab."
-        case UnknownAccount(sign_in_names=()):
-            return "There is no parent account yet."
         case UnknownAccount():
-            return f"No account has this sign-in name. Existing: {', '.join(error.sign_in_names)}."
+            return unknown_account(error)
         case _:
             raise error
+
+
+def unknown_account(error: UnknownAccount) -> str:
+    if not error.sign_in_names:
+        return "There is no parent account yet."
+    return f"No account has this sign-in name. Existing: {', '.join(error.sign_in_names)}."

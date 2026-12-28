@@ -472,6 +472,12 @@ msgstr "Zobrazované jméno"
 msgid "An account with this sign-in name already exists. Choose another name."
 msgstr "Účet s tímto přihlašovacím jménem už existuje. Zvolte jiné jméno."
 
+msgid "Your own password"
+msgstr "Vaše vlastní heslo"
+
+msgid "So that nobody can add a parent on a device you left unlocked."
+msgstr "Aby nikdo nemohl přidat rodiče na zařízení, které necháte odemčené."
+
 msgid "Current password"
 msgstr "Současné heslo"
 
@@ -1497,6 +1503,9 @@ msgstr "Přidat dalšího rodiče"
 msgid "The new parent will have the same rights as you."
 msgstr "Nový rodič bude mít stejná práva jako vy."
 
+msgid "Nothing was saved."
+msgstr "Nic se neuložilo."
+
 msgid ""
 "Nothing was saved. Correct the marked fields and enter the passwords again."
 msgstr "Nic se neuložilo. Opravte označená pole a zadejte hesla znovu."
@@ -1753,6 +1762,16 @@ msgstr "Otevře se na internetu v nové kartě."
 
 msgid "Change when the interest is added"
 msgstr "Změnit, kdy se připisuje úrok"
+
+msgid "Parents"
+msgstr "Rodiče"
+
+#, python-format
+msgid "%(name)s (sign-in name %(sign_in_name)s)"
+msgstr "%(name)s (přihlašovací jméno %(sign_in_name)s)"
+
+msgid "Whoever runs the server can remove an account."
+msgstr "Účet může odebrat správce serveru."
 
 msgid "Sign out"
 msgstr "Odhlásit se"
@@ -2070,6 +2089,9 @@ msgstr "Přihlašovací jméno nebo heslo není správné."
 
 msgid "The password is wrong."
 msgstr "Heslo není správné."
+
+msgid "Your own password is wrong."
+msgstr "Vaše vlastní heslo není správné."
 
 #, python-format
 msgid "%(name)s can sign in now."

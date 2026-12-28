@@ -25,6 +25,12 @@
     {% if not bank_state.is_unverified %}<li><a href="{% url 'export' %}">{% icon "download" %}<span>{% translate "Back up the bank" %}</span></a></li>{% endif %}
     <li><a href="{% url 'import' %}">{% icon "upload" %}<span>{% translate "Restore the bank from a backup" %}</span></a></li>
 </ul></section>
+<section class="sheet stack"><h2>{% translate "Parents" %}</h2>
+<ul>{% for parent in parents %}
+    <li class="setting">{% icon "user" %}<span>{% blocktranslate with name=parent.display_name sign_in_name=parent.sign_in_name %}{{ name }} (sign-in name {{ sign_in_name }}){% endblocktranslate %}</span></li>{% endfor %}
+</ul>
+<p class="help">{% translate "Whoever runs the server can remove an account." %}</p>
+</section>
 <section class="sheet flush"><ul class="menu-list">
     <li><a href="{% url 'new-account' %}">{% icon "add" %}<span>{% translate "Add another parent" %}</span></a></li>
     <li><a href="{% url 'change-password' %}">{% icon "key" %}<span>{% translate "Change my password" %}</span></a></li>
