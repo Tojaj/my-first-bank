@@ -18,7 +18,7 @@ from django.template.defaultfilters import filesizeformat
 from django.urls import reverse
 from django.utils.dates import WEEKDAYS
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.translation import gettext, ngettext
+from django.utils.translation import get_language, gettext, ngettext
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST, require_safe
 
@@ -111,6 +111,12 @@ from web.templatetags.bank import crowns, local_time, money, old_and_new, rate_p
 
 # For the pages about signing in, which show no data of the bank; also with a session.
 _NO_BANNER = {"bank_state": None}
+
+# The guide for parents on the project website; the app only links to it (tools/build_site.py).
+_GUIDES = {
+    "en": "https://tojaj.github.io/my-first-bank/en/parents-guide/",
+    "cs": "https://tojaj.github.io/my-first-bank/cs/pruvodce/",
+}
 
 
 @login_not_required
@@ -477,6 +483,7 @@ def settings_page(request: HttpRequest) -> HttpResponse:
     context = {
         "bank": services.overview.settings(),
         "version": version.version_text(gettext("local build")),
+        "guide_url": _GUIDES["cs" if get_language() == "cs" else "en"],
     }
     return render(request, "web/settings.html", context)
 

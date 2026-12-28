@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mfb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 18:43+0000\n"
+"POT-Creation-Date: 2026-12-28 22:20+0000\n"
 "PO-Revision-Date: 2026-12-23 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
@@ -1744,6 +1744,12 @@ msgstr[3] "Změny jsou povolené ještě %(minutes)s minut."
 
 msgid "Child view: the bank can only be viewed."
 msgstr "Dětské zobrazení: banku lze jen prohlížet."
+
+msgid "Guide for parents"
+msgstr "Průvodce pro rodiče"
+
+msgid "Opens on the internet, in a new tab."
+msgstr "Otevře se na internetu v nové kartě."
 
 msgid "Change when the interest is added"
 msgstr "Změnit, kdy se připisuje úrok"

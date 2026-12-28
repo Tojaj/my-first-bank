@@ -22,6 +22,7 @@ from persistence.models import ParentAccount
 from tests.e2e.conftest import PASSWORD, SignIn, T
 from tests.e2e.test_access import paths_of_the_app
 from tests.e2e.test_bank_pages import without_look
+from tests.unit.test_site import build_site
 
 WEB = Path(settings.APP_DIR) / "web"
 TEMPLATES = sorted((WEB / "templates").rglob("*.html"))
@@ -256,6 +257,7 @@ def test_section_7_settings_page(server: None, client: Client, sign_in: SignIn, 
     assert "11 more minutes" in page
     assert 'action="/sign-out"' in page
     assert re.findall(r'<li><a href="([^"]*)"', page) == [
+        "https://tojaj.github.io/my-first-bank/en/parents-guide/",
         "/export",
         "/import",
         "/accounts/new",
@@ -266,6 +268,50 @@ def test_section_7_settings_page(server: None, client: Client, sign_in: SignIn, 
     page = client.get("/settings").content.decode()
     assert "Child view" in page
     assert "more minute" not in page
+
+
+@pytest.mark.parametrize("locked", [False, True], ids=["unlocked", "locked"])
+@pytest.mark.parametrize(
+    ("language", "source", "text", "warning"),
+    [
+        (
+            "en",
+            "docs/parents-guide.md",
+            "Guide for parents",
+            "Opens on the internet, in a new tab.",
+        ),
+        (
+            "cs",
+            "docs/pruvodce.md",
+            "Průvodce pro rodiče",
+            "Otevře se na internetu v nové kartě.",
+        ),
+    ],
+)
+@pytest.mark.django_db
+def test_loc_003_settings_link_to_the_guide(
+    client: Client,
+    sign_in: SignIn,
+    settings: Any,
+    language: str,
+    source: str,
+    text: str,
+    warning: str,
+    locked: bool,
+):
+    settings.LANGUAGE_CODE = language
+    sign_in()
+    if locked:
+        client.post("/lock")
+    page = client.get("/settings").content.decode()
+    [(attributes, shown)] = re.findall(r'<a (href="https:[^>]*)>(.*?)</a>', page, re.S)
+    # The address that `make site` gives to the guide of this language.
+    address = build_site.SITE_URL + build_site.BY_SOURCE[source].address
+    assert f'href="{address}"' in attributes
+    assert 'target="_blank"' in attributes
+    assert 'rel="noopener noreferrer"' in attributes
+    assert text in shown
+    assert warning in shown
 
 
 # Form fields
