@@ -76,6 +76,8 @@ Repository settings, applied once (the repository is public, so CodeQL, dependen
 
 ## 4. Supply-chain and secrets hygiene
 
+When each security step happens, and why: `development-strategy.md` §7.
+
 Lockfile committed; dependencies pinned and added by issue; base image pinned by
 digest; non-root container, read-only and without capabilities; no secrets in
 repo or image (env file on the Pi); gitleaks in hooks and CI; deploy uses a pinned image digest per the spec.
@@ -84,6 +86,8 @@ repo or image (env file on the Pi); gitleaks in hooks and CI; deploy uses a pinn
 
 | When | Items |
 |---|---|
-| M0 | README, LICENSE, CONTRIBUTING, AGENTS.md, SECURITY.md, CODE_OF_CONDUCT.md, ARCHITECTURE (first cut), THREAT_MODEL (first cut), `ci.yaml` with the aggregate gate, hooks, Dependabot, repo settings, private advisories |
-| M1-M5 | Keep ARCHITECTURE and THREAT_MODEL current per PR; CodeQL, dependency review, nightly mutation |
-| M6 | runbook, image workflow with attestations, release automation, docs site |
+| M0 | README, LICENSE, CONTRIBUTING, AGENTS.md, SECURITY.md, CODE_OF_CONDUCT.md, ARCHITECTURE (first cut), THREAT_MODEL (first cut), `ci.yaml` with the aggregate gate, hooks, repo settings; security steps of the strategy (§7.1) |
+| M1-M5 | Keep ARCHITECTURE and THREAT_MODEL current per PR; nightly mutation |
+| M6 | runbook, image workflow with attestations, release automation |
+| M8 | Guides for parents, website |
+| M9 | Image scan, locked container, security review; a new project does them earlier (strategy, §7) |

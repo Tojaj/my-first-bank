@@ -165,14 +165,15 @@ instead of iterating a third time.
 Labels: `tier:*`, `area:*` (domain, persistence, web, auth, time, io, deploy, ci),
 `ready`, `blocked`, `spec-question`, `needs-owner`.
 Issues are grouped under epics (one tracking issue with a checklist) and
-milestones M0–M7 below.
+the milestones of the roadmap (§5).
 
 The PR template asks for: linked issue, red-test evidence, rules covered, risk
 notes, and the `Assisted-by:` trailer.
 
 ## 5. Roadmap
 
-Vertical slices, thin first, the riskiest rules earliest.
+Vertical slices, thin first, the riskiest rules earliest. Security work is not one of the
+slices: §7 says when each step of it happens.
 
 - **M0 Foundations**: app skeleton, CI, `Clock`, tooling scripts, Dockerfile,
   walking skeleton (login page deployed to the Pi). Mostly Haiku, Opus-reviewed.
@@ -187,6 +188,10 @@ Vertical slices, thin first, the riskiest rules earliest.
 - **M5 UI and localization**: Czech catalog, HTMX screens, banners, accessibility.
 - **M6 Deployment**: GHCR workflow, pinned digest, Pi runbook.
 - **M7 English**: English beside Czech, chosen per device (ADR 0007); formats, parents' guide.
+- **M8 Guides and site**: guides for parents in both languages with pictures made by a command,
+  project website.
+- **M9 Security hardening**: scan of the images, locked container, security review, §7 of this
+  file. A new project does these steps earlier, as §7 says.
 
 The coordinator keeps only the next ~2 milestones broken into issues; later ones
 stay as epics so the backlog does not rot while the spec is fixed.
@@ -207,3 +212,49 @@ stay as epics so the backlog does not rot while the spec is fixed.
   them; the owner approves any new runtime dependency.
 - Secrets: never in repo, issues or agent prompts; agents run without deploy
   credentials. Deployment to the Pi is an owner action.
+
+## 7. Security
+
+§7.1 holds for any project and can be copied as it is. §7.2 is about this one.
+
+### 7.1 When each step happens (any project)
+
+A security milestone at the end is not enough: each step has a moment when it is cheapest.
+
+| When | Steps |
+|---|---|
+| First milestone (M0) | First threat model: assets, trust assumptions, adversaries, boundaries, accepted risks. A private way to report vulnerabilities. Secret scanning in hooks, in CI and at push. CodeQL, dependency review, and Dependabot with a cooldown. Actions pinned by commit; each workflow job gets only the rights it needs. The container starts locked: not root, read-only, no capabilities, with a test that checks it while it runs |
+| Every PR | A change of a boundary, a control or an assumption changes the threat model in the same PR. Everything that comes from outside (forms, addresses, files) gets tests with hostile data: too large, damaged, forged, repeated, sent without the right to do it. The reviewer checks both |
+| First published image | Signed provenance and a list of contents (SBOM); servers pin the digest. A scan for known vulnerabilities of every new image and, every night, of the released one, because new holes are found in old images. Written steps for a red scan |
+| Before the first real use | A security review of the whole app against the threat model (below). Again after a large change of a boundary, such as access from the internet |
+
+**The security review** is done by a capable model at high effort, in a fresh session that built
+none of the code. It tries to break each control on a running copy with invented data, and also
+looks for what the threat model does not mention. Its result is a list of findings with severity and
+proof, the risks the owner may accept, and what held up. The owner decides about each risk;
+the accepted ones go to the threat model.
+
+**Findings stay private until the fix is released.** A problem that can be exploited goes to the
+owner and into a draft security advisory, never into a public issue, PR, commit message or
+file. The public texts of a fix say what changes, not how the old version could be attacked. A
+merged fix can be read by anyone, so its release follows soon.
+
+### 7.2 In this project
+
+The threat model is [`THREAT_MODEL.md`](../THREAT_MODEL.md), private reports are described in
+[`SECURITY.md`](../SECURITY.md), and the workflows and settings behind §7.1 are in
+[`repository-blueprint.md`](repository-blueprint.md) (§3 and §4). Left out on purpose: automated
+attack scanners and security scorecards, which bring little for an app in a home network.
+
+Three steps came only in M9. What we would do earlier:
+
+- **Lock the container in M0 (#266).** Added late, it meant a search for every place where the app,
+  the backup script and the restore write, and new trials of each of them. The smoke test
+  that tries to write in every directory found one that nobody had thought of.
+- **Scan from the first published image, in M6 (#258).** The scan makes a run red but blocks no
+  image or release, because a hole that becomes known today says nothing about today's change.
+  It needs no rights at all. A new third-party action must first be allowed in the repository
+  settings, otherwise GitHub refuses the whole workflow, publishing included.
+- **Review before the first release that a family uses, not after many (#267).** Its results can
+  change the specification, pages and texts in both languages, not only code. Plan time for the
+  owner's decisions and for the changes that follow.
