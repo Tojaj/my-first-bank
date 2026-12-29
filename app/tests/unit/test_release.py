@@ -176,6 +176,18 @@ def test_first_release(repo: Repository):
     assert "--notes-start-tag" not in create
 
 
+def test_note_of_a_version_is_at_the_top_of_its_release_only(
+    repo: Repository, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(release, "NOTES", {"0.9.0": "**Read this first.**"})
+    repo.commit("0.1.0")
+    repo.release(repo.commit("0.9.0"))
+    repo.release(repo.commit("0.9.1"))
+    env_line = "```\nMFB_IMAGE="
+    assert repo.releases["v0.9.0"].startswith(f"**Read this first.**\n\n{env_line}")
+    assert repo.releases["v0.9.1"].startswith(env_line)
+
+
 def test_release_has_the_installer_of_its_image(repo: Repository):
     repo.commit("0.1.0")
     repo.release(repo.commit("0.9.0"))
