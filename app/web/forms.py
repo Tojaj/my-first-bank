@@ -175,6 +175,18 @@ class NewAccountForm(_NewPasswordForm):
             super().refuse(error)
 
 
+class AnotherParentForm(NewAccountForm):
+    """Filled in by a parent, who confirms it with their own password."""
+
+    field_order = ("sign_in_name", "display_name", "new_password", "confirmation", "own_password")
+
+    own_password = _password(
+        "current-password",
+        label=_("Your own password"),
+        help_text=_("So that nobody can add a parent on a device you left unlocked."),
+    )
+
+
 class ChangePasswordForm(_NewPasswordForm):
     field_order = ("current_password", "new_password", "confirmation")
 

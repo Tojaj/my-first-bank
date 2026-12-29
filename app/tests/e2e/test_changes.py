@@ -304,6 +304,7 @@ WITHOUT_TEXT = {
     "WrongCredentials": "account pages",
     "SignInLocked": "account pages",
     "UnknownAccount": "only the operator's command",
+    "OnlyAccount": "only the operator's command",
     # The pages for import and deletion have their own texts.
     "DeletionNotConfirmed": "deletion page",
     "BackupOutdated": "deletion page",

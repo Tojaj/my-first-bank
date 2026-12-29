@@ -15,6 +15,7 @@ from domain.errors import (
     AccountsExist,
     CommonPassword,
     DomainError,
+    OnlyAccount,
     SignInLocked,
     SignInNameTaken,
     UnknownAccount,
@@ -31,6 +32,9 @@ class ParentAccounts:
 
     def has_accounts(self) -> bool:
         return ParentAccount.objects.exists()
+
+    def all(self) -> list[ParentAccount]:
+        return list(ParentAccount.objects.order_by("sign_in_name"))
 
     def create(
         self, sign_in_name: str, display_name: str, password: str, confirmation: str
@@ -75,8 +79,20 @@ class ParentAccounts:
             password=new_hash, failed_attempts=0, locked_until_utc_ms=None
         )
         if not updated:
-            names = ParentAccount.objects.order_by("sign_in_name")
-            raise UnknownAccount(sign_in_names=tuple(names.values_list("sign_in_name", flat=True)))
+            raise self._unknown_account()
+
+    def remove(self, sign_in_name: str) -> None:
+        """Remove an account, which also ends its sessions, for the operator only (point 8)."""
+        with transaction.atomic(durable=True):
+            account = ParentAccount.objects.filter(sign_in_name=_stored_name(sign_in_name)).first()
+            if account is None:
+                raise self._unknown_account()
+            if ParentAccount.objects.count() == 1:
+                raise OnlyAccount
+            account.delete()
+
+    def _unknown_account(self) -> UnknownAccount:
+        return UnknownAccount(sign_in_names=tuple(a.sign_in_name for a in self.all()))
 
     def _create(
         self,

@@ -6,7 +6,8 @@
 {% block back %}<a href="{% url 'home' %}" class="back">{% icon "back" %}{% translate "Back to the home page" %}</a>{% endblock %}
 {% block content %}
 <p>{% translate "The new parent will have the same rights as you." %}</p>
-{% if form.errors %}{% warning %}{% translate "Nothing was saved. Correct the marked fields and enter the passwords again." %}{% endwarning %}{% endif %}
+{% if error %}{% warning %}{% translate "Nothing was saved." %} {{ error }}{% endwarning %}
+{% elif form.errors %}{% warning %}{% translate "Nothing was saved. Correct the marked fields and enter the passwords again." %}{% endwarning %}{% endif %}
 <form method="post">
   {% csrf_token %}
   {% include "web/parts/fields.html" %}

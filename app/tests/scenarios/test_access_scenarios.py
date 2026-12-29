@@ -60,6 +60,11 @@ def new_account(sign_in_name: str, display_name: str) -> dict[str, str]:
     }
 
 
+def another_parent(sign_in_name: str, display_name: str) -> dict[str, str]:
+    """With the password of the parent who adds them."""
+    return new_account(sign_in_name, display_name) | {"own_password": PASSWORD}
+
+
 def set_up(browser: Client) -> None:
     """Create the first parent, which also signs them in."""
     response: Any = browser.post("/setup", new_account("eva", "Eva Nová"))
@@ -89,7 +94,7 @@ def lock_account() -> None:
 def test_section_6_child_view_after_15_minutes(clock: FakeClock):
     eva = Client()
     set_up(eva)
-    assert eva.post("/accounts/new", new_account("adam", "Adam Nový")).status_code == 302
+    assert eva.post("/accounts/new", another_parent("adam", "Adam Nový")).status_code == 302
 
     clock.advance(16 * MINUTE)
 
@@ -98,7 +103,7 @@ def test_section_6_child_view_after_15_minutes(clock: FakeClock):
     assert 'action="/unlock"' in home.text
     assert eva.get("/accounts/new").status_code == 200
 
-    third = new_account("babi", "Babička")
+    third = another_parent("babi", "Babička")
     refused: Any = eva.post("/accounts/new", third)
     assert (refused.status_code, refused["Location"]) == (303, "/unlock?next=/accounts/new")
     unlocked: Any = eva.post(refused["Location"], {"password": PASSWORD})

@@ -51,8 +51,9 @@ def test_links_to_its_own_sections_exist(runbook: str):
 def test_scripts_and_commands_that_it_runs_exist(runbook: str):
     assert "/srv/backup.sh" in runbook
     assert "COPY deploy/backup.sh /srv/backup.sh" in _read(DEPLOY / "Dockerfile")
-    assert "manage.py changepassword" in runbook
-    assert (APP / "persistence/management/commands/changepassword.py").is_file()
+    for command in ("changepassword", "removeparent"):
+        assert f"manage.py {command}" in runbook
+        assert (APP / f"persistence/management/commands/{command}.py").is_file()
     assert "from mfb.version import version_text" in runbook
     assert "def version_text(" in _read(APP / "mfb/version.py")
 

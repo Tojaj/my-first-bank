@@ -81,6 +81,7 @@ from web.changes import (
 from web.charts import balance_chart
 from web.decorators import allowed_in_child_view, fresh_password_required, settles_due_interest
 from web.forms import (
+    AnotherParentForm,
     BankSetupForm,
     ChangePasswordForm,
     DeleteBankForm,
@@ -482,6 +483,7 @@ def edit_envelope(request: HttpRequest, envelope_id: UUID) -> HttpResponse:
 def settings_page(request: HttpRequest) -> HttpResponse:
     context = {
         "bank": services.overview.settings(),
+        "parents": services.accounts.all(),
         "version": version.version_text(gettext("local build")),
         "guide_url": _GUIDES["cs" if get_language() == "cs" else "en"],
     }
@@ -741,17 +743,27 @@ def unlock(request: HttpRequest) -> HttpResponse:
 
 
 def new_account(request: HttpRequest) -> HttpResponse:
-    form = NewAccountForm(request.POST or None)
+    """An account lasts, so write mode alone is not enough: the parent also enters the password."""
+    form = AnotherParentForm(request.POST or None)
+    error = None
     if form.is_valid():
         try:
+            own_account = services.accounts.verify_password(
+                request.user.get_username(), form.cleaned_data["own_password"]
+            )
             account = services.accounts.create(*form.values())
-        except DomainError as error:
-            form.refuse(error)
+        except WrongCredentials:
+            form.add_error("own_password", gettext("Your own password is wrong."))
+        except SignInLocked as locked:
+            error = _locked_message(locked)
+        except DomainError as refused:
+            form.refuse(refused)
         else:
+            session.unlock(request, own_account)
             message = gettext("%(name)s can sign in now.") % {"name": account.display_name}
             messages.success(request, message)
             return session.saved(request, reverse("home"))
-    return render(request, "web/new_account.html", {"form": form})
+    return render(request, "web/new_account.html", {"form": form, "error": error})
 
 
 def change_password(request: HttpRequest) -> HttpResponse:
