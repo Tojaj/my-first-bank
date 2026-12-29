@@ -25,4 +25,7 @@ toc.permalink = true
 # The same addresses of headings as on GitHub, with diacritics.
 toc.slugify = { object = "pymdownx.slugs.slugify", kwds = { case = "lower" } }
 pymdownx.highlight = {}
-pymdownx.superfences = {}
+# A block of Mermaid is marked for the script that draws it (theme/main.html).
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]

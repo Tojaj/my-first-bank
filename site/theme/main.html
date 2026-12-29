@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{# Our own copy of Mermaid, only on a page with a diagram. It comes before the script of the theme,
+   which would otherwise load it from unpkg.com. #}
+{% block scripts %}
+  {% if page.meta and page.meta.mermaid %}
+    <script src="{{ 'assets/mermaid.min.js' | url }}"></script>
+  {% endif %}
+  {{ super() }}
+{% endblock %}

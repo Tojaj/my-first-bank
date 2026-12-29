@@ -9,4 +9,12 @@ nav = [
   { "Guide for parents" = "parents-guide.md" },
   { "Install and run" = "install.md" },
   { "Runbook" = "runbook.md" },
+  { "How it is built" = [
+    { "Overview" = "how-it-is-built.md" },
+    { "Architecture" = "architecture.md" },
+    { "Threat model" = "threat-model.md" },
+    { "Decision records" = ["decisions.md", "@decisions@"] },
+    { "Development strategy" = "development-strategy.md" },
+    { "Engineering environment" = "engineering-environment.md" },
+  ] },
 ]

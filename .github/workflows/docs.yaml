@@ -5,6 +5,8 @@ on:
     paths: &sources
       - docs/**
       - README.md
+      - ARCHITECTURE.md
+      - THREAT_MODEL.md
       - site/**
       - tools/build_site.py
       - Makefile

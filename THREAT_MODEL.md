@@ -57,7 +57,7 @@ private infrastructure details appear here.
 | Break-in through the app to the rest of the container and the Pi | `compose.yaml`: read-only root file system, no Linux capabilities, `no-new-privileges`, user 10001; writable are only the volume and `/tmp`, which is in memory, at most 256 MB and without execution of files; `make container-smoke` checks this in the running container | NFR2.1 |
 | Release | Only a commit on `main` that changes the version; one job with the token of the run, which may write tags, releases and packages; it waits for `CI` of that commit, verifies the provenance of the image (this repository, `image.yaml`, this commit) and tags that digest without building; it never moves an existing version to another image | NFR2.1 |
 | Installer (`install.sh`) | Attached by the release job with the digest of the image; it takes `compose.yaml` from the git tag, makes random secrets, and stops before it overwrites settings or a bank; an update keeps the settings and leaves a copy of the database, readable only by its user, outside the volume | NFR2.1 |
-| Build and dependencies | Lockfile, SHA-pinned actions, least-privilege workflows, gitleaks, zizmor, Dependabot with cooldown, non-root image, Grype scan of every new image and nightly of the newest release | `docs/repository-blueprint.md` |
+| Build and dependencies | Lockfile, SHA-pinned actions, least-privilege workflows, gitleaks, zizmor, Dependabot with cooldown, non-root image, Grype scan of every new image and nightly of the newest release; the website serves its own copy of Mermaid, downloaded at build time and checked against a pinned SHA-512 | `docs/repository-blueprint.md` |
 
 ## Threats and residual risks
 

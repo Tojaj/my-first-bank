@@ -1,8 +1,12 @@
 """The project website (issue #261): tools/build_site.py and its workflow, without Zensical."""
 
+import base64
+import hashlib
 import importlib
+import io
 import re
 import sys
+import tarfile
 import tomllib
 from pathlib import Path
 
@@ -170,3 +174,121 @@ def test_only_main_is_deployed():
     assert f"    {condition}\n" in _job("deploy")
     assert "deploy-pages" not in _job("build")
     assert "    needs: build\n" in _job("deploy")
+
+
+# "How it is built" (issue #262)
+
+
+def _record(root: Path, name: str, title: str) -> None:
+    path = root / "docs/adr" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = f"---\nstatus: accepted\ndate: 2027-01-02\n---\n\n# {title}\n\nWhy.\n"
+    path.write_text(text, encoding="utf-8")
+
+
+def test_a_new_decision_record_gets_a_page_and_a_line_in_the_list(tmp_path: Path):
+    _record(tmp_path, "0001-first.md", "First")
+    _record(tmp_path, "0002-second.md", "Second")
+    pages = build_site.decision_pages(tmp_path)
+    assert [page.name for page in pages] == ["0001-first.md", "0002-second.md"]
+    assert build_site.decision_list(tmp_path).splitlines()[-1] == (
+        "| 0002 | [Second](../../docs/adr/0002-second.md) | accepted | 2027-01-02 |"
+    )
+
+
+@pytest.mark.docs
+def test_every_decision_record_is_listed_and_in_the_menu(tmp_path: Path):
+    names = sorted(path.name for path in (REPO_ROOT / "docs/adr").glob("[0-9]*.md"))
+    listed = build_site.page_text(build_site.BY_SOURCE["site/en/decisions.md"], lambda path: None)
+    build_site.write_project("en", tmp_path, mermaid=(b"js", b"license"))
+    config = (tmp_path / "zensical.toml").read_text(encoding="utf-8")
+    nav = str(tomllib.loads(config)["project"]["nav"])
+    for name in names:
+        assert f"]({name})" in listed
+        assert name in nav
+
+
+@pytest.mark.docs
+def test_a_decision_record_shows_its_status_instead_of_its_front_matter():
+    page = build_site.BY_SOURCE["docs/adr/0001-english-spec-czech-ui.md"]
+    text = build_site.page_text(page, lambda path: None)
+    assert "\nstatus:" not in text
+    assert "UI language is Czech\n\n_Status: accepted, 2026-12-21_\n" in text
+
+
+@pytest.mark.docs
+def test_how_it_is_built_is_last_in_the_menu_and_only_in_english():
+    nav = {}
+    for language in ("en", "cs"):
+        text = (REPO_ROOT / "site" / language / "zensical.toml").read_text(encoding="utf-8")
+        nav[language] = tomllib.loads(text)["project"]["nav"]
+    assert list(nav["en"][-1]) == ["How it is built"]
+    assert "How it is built" not in str(nav["cs"])
+    home = (REPO_ROOT / "site/en/index.md").read_text(encoding="utf-8")
+    assert home.count("how-it-is-built.md") == 1
+    assert "how-it-is-built.md" in home.rstrip().splitlines()[-3]
+
+
+def test_the_files_about_the_project_are_pages_and_the_specification_is_not():
+    for source in (
+        "ARCHITECTURE.md",
+        "THREAT_MODEL.md",
+        "docs/development-strategy.md",
+        "docs/engineering-environment.md",
+    ):
+        assert build_site.BY_SOURCE[source].language == "en"
+    assert not [page for page in build_site.PAGES if page.source.startswith("web-spec")]
+
+
+def test_a_change_of_any_source_of_a_page_runs_the_workflow():
+    paths = re.findall(r"^      - (\S+)$", WORKFLOW.split("push:")[0], re.M)
+    for page in build_site.PAGES:
+        assert any(
+            page.source == path or (path.endswith("/**") and page.source.startswith(path[:-2]))
+            for path in paths
+        ), page.source
+
+
+@pytest.mark.docs
+def test_only_a_page_with_a_diagram_asks_for_the_library():
+    for source, wanted in (("ARCHITECTURE.md", True), ("THREAT_MODEL.md", False)):
+        text = build_site.page_text(build_site.BY_SOURCE[source], lambda path: None)
+        assert ("\nmermaid: true\n" in text) is wanted
+
+
+def test_a_diagram_without_the_library_fails_the_finished_site(tmp_path: Path):
+    _write(tmp_path, en='<pre class="mermaid"><code>x</code></pre>', cs="")
+    problems = build_site.check_built(tmp_path)
+    assert len(problems) == 1
+    assert "the theme would load it from another server" in problems[0]
+
+
+def _package(script: bytes) -> bytes:
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as archive:
+        for name, content in (("dist/mermaid.min.js", script), ("LICENSE", b"MIT")):
+            member = tarfile.TarInfo(f"package/{name}")
+            member.size = len(content)
+            archive.addfile(member, io.BytesIO(content))
+    return data.getvalue()
+
+
+def test_the_library_is_downloaded_once_and_only_if_it_is_the_pinned_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    package = _package(b"js")
+    calls: list[str] = []
+
+    def download(url: str) -> bytes:
+        calls.append(url)
+        return package
+
+    digest = base64.b64encode(hashlib.sha512(package).digest()).decode()
+    monkeypatch.setattr(build_site, "MERMAID_SHA512", digest)
+    assert build_site.mermaid_files(tmp_path, download) == (b"js", b"MIT")
+    assert build_site.mermaid_files(tmp_path, download) == (b"js", b"MIT")
+    assert len(calls) == 1
+
+    monkeypatch.setattr(build_site, "MERMAID_SHA512", "other")
+    with pytest.raises(build_site.SiteError, match="is not the pinned package"):
+        build_site.mermaid_files(tmp_path, download)

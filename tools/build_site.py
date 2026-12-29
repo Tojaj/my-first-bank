@@ -8,26 +8,43 @@ way it changes what differs between the two:
 
 - a link to a file that is a page of the site leads to that page, any other link to GitHub,
 - lists get the deeper indentation that Zensical needs,
+- the front matter of a decision record becomes a line under its title,
 - the first line, which leads to the guide in the other language, is left out: the header has it.
 
-A page in site/ takes a section of another file with `<!-- include: FILE.md#heading -->`.
+A page in site/ takes a section of another file with `<!-- include: FILE.md#heading -->`, and the
+list of all decision records with `<!-- decisions -->`.
+
+Diagrams are drawn in the browser by Mermaid. The theme would fetch it from unpkg.com, so a pinned
+copy is downloaded from the npm registry, checked and published with the site.
 """
 
+import base64
+import hashlib
+import io
 import posixpath
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
+from urllib.request import urlopen
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SITE_URL = "https://tojaj.github.io/my-first-bank/"
 GITHUB_URL = "https://github.com/Tojaj/my-first-bank"
 LANGUAGES = {"en": "English", "cs": "Česky"}
+ADR_DIR = "docs/adr"
+# The major version must be the one that the theme of Zensical asks unpkg.com for.
+MERMAID_VERSION = "12.4.1"
+# "integrity" of https://registry.npmjs.org/mermaid/<version>, without the "sha512-".
+MERMAID_SHA512 = (
+    "8uCLCSeow+N6CrNzAB54lbNFipC1DOPXZeOTeSlfvJaNUohg0A9eebmJNxs4Ik/OyEDqmF2thvyCzkwkmNnTtg=="
+)
 
 
 class SiteError(Exception):
@@ -47,6 +64,48 @@ class Page:
         """From the root of the site."""
         name = self.name.removesuffix(".md")
         return f"{self.language}/" if name == "index" else f"{self.language}/{name}/"
+
+
+def _project_page(source: str, name: str, description: str) -> Page:
+    """A page about how the project is built; there is no Czech one."""
+    return Page(source, "en", name, "site/cs/index.md", description)
+
+
+def _front_matter(text: str) -> tuple[dict[str, str], str]:
+    match = re.match(r"---\n(.*?)\n---\n+", text, re.S)
+    if not match:
+        return {}, text
+    lines = (line.partition(":") for line in match[1].splitlines())
+    return {key: value.strip() for key, _, value in lines}, text[match.end() :]
+
+
+def _records(root: Path) -> list[Path]:
+    return sorted((root / ADR_DIR).glob("[0-9][0-9][0-9][0-9]-*.md"))
+
+
+def decision_pages(root: Path) -> list[Page]:
+    """One page for each decision record, also for a new one."""
+    return [
+        _project_page(
+            f"{ADR_DIR}/{path.name}",
+            path.name,
+            f"Architecture decision record {path.name[:4]} of My First Bank.",
+        )
+        for path in _records(root)
+    ]
+
+
+def decision_list(root: Path) -> str:
+    """The table of all decision records, with links as written in site/en/decisions.md."""
+    rows = ["| Number | Decision | Status | Date |", "| --- | --- | --- | --- |"]
+    for path in _records(root):
+        head, body = _front_matter(path.read_text(encoding="utf-8"))
+        title = re.search(r"^# (.+)$", body, re.M)
+        if not title or not {"status", "date"} <= head.keys():
+            raise SiteError(f"{path.name}: needs a title, a status and a date")
+        link = f"[{title[1]}](../../{ADR_DIR}/{path.name})"
+        rows.append(f"| {path.name[:4]} | {link} | {head['status']} | {head['date']} |")
+    return "\n".join(rows)
 
 
 PAGES = (
@@ -91,6 +150,37 @@ PAGES = (
         "pruvodce.md",
         "docs/parents-guide.md",
         "Jak založit rodinnou banku a používat ji s dítětem.",
+    ),
+    _project_page(
+        "site/en/how-it-is-built.md",
+        "how-it-is-built.md",
+        "How My First Bank was designed and built.",
+    ),
+    _project_page(
+        "ARCHITECTURE.md",
+        "architecture.md",
+        "How the code of My First Bank is organized and which rules keep it correct.",
+    ),
+    _project_page(
+        "THREAT_MODEL.md",
+        "threat-model.md",
+        "What My First Bank protects, against whom, and what it does not protect against.",
+    ),
+    _project_page(
+        "site/en/decisions.md",
+        "decisions.md",
+        "The architecture decision records of My First Bank.",
+    ),
+    *decision_pages(REPO_ROOT),
+    _project_page(
+        "docs/development-strategy.md",
+        "development-strategy.md",
+        "How AI agents build My First Bank, test first.",
+    ),
+    _project_page(
+        "docs/engineering-environment.md",
+        "engineering-environment.md",
+        "The quality gates of the repository of My First Bank.",
     ),
 )
 BY_SOURCE = {page.source: page for page in PAGES}
@@ -178,6 +268,11 @@ def page_text(page: Page, use_image: Callable[[str], None]) -> str:
         return deepen_lists(change_links(text, source, page, use_image))
 
     text = _without_first_line((REPO_ROOT / page.source).read_text(encoding="utf-8"))
+    if page.source.startswith(f"{ADR_DIR}/"):
+        head, text = _front_matter(text)
+        line = f"_Status: {head['status']}, {head['date']}_"
+        text = re.sub(r"^(# .+)$", rf"\1\n\n{line}", text, count=1, flags=re.M)
+    text = text.replace("<!-- decisions -->", decision_list(REPO_ROOT))
     parts: list[str] = []
     for line in convert(text, page.source).splitlines():
         if include := INCLUDE.match(line):
@@ -194,12 +289,40 @@ def page_text(page: Page, use_image: Callable[[str], None]) -> str:
         "alternate_link": posixpath.relpath(other.address, page.address) + "/",
     }
     head = [f'{key}: "{value}"' for key, value in front_matter.items()]
+    if any(line.startswith("```mermaid") for line in parts):
+        head += ["mermaid: true"]
     if page.name == "index.md":
         head += ["hide: [navigation, toc, footer]"]
     return "\n".join(["---", *head, "---", "", *parts]) + "\n"
 
 
-def write_project(language: str, project: Path) -> None:
+def _download(url: str) -> bytes:
+    with urlopen(url, timeout=60) as response:  # noqa: S310 - a fixed https address
+        return response.read()
+
+
+def mermaid_files(cache: Path, download: Callable[[str], bytes] = _download) -> tuple[bytes, bytes]:
+    """The script and the licence of the pinned Mermaid, from its package on the npm registry."""
+    package = cache / f"mermaid-{MERMAID_VERSION}.tgz"
+    url = f"https://registry.npmjs.org/mermaid/-/mermaid-{MERMAID_VERSION}.tgz"
+    data = package.read_bytes() if package.is_file() else download(url)
+    if base64.b64encode(hashlib.sha512(data).digest()).decode() != MERMAID_SHA512:
+        raise SiteError(f"{url}: what came, or {package}, is not the pinned package")
+    cache.mkdir(parents=True, exist_ok=True)
+    package.write_bytes(data)
+
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+
+        def read(name: str) -> bytes:
+            member = archive.extractfile(f"package/{name}")
+            if member is None:
+                raise SiteError(f"{url}: there is no {name} in it")
+            return member.read()
+
+        return read("dist/mermaid.min.js"), read("LICENSE")
+
+
+def write_project(language: str, project: Path, mermaid: tuple[bytes, bytes]) -> None:
     """Write the sources of one language as a project of Zensical."""
     site = REPO_ROOT / "site"
     docs = project / "docs"
@@ -215,8 +338,13 @@ def write_project(language: str, project: Path) -> None:
     shutil.copy(site / "site.css", docs / "assets")
     shutil.copy(site / "icon.svg", docs / "assets")
     shutil.copytree(site / "theme", project / "theme")
+    if language == "en":
+        (docs / "assets/mermaid.min.js").write_bytes(mermaid[0])
+        (docs / "assets/mermaid.LICENSE.txt").write_bytes(mermaid[1])
     common = (site / "common.toml").read_text(encoding="utf-8")
     own = (site / language / "zensical.toml").read_text(encoding="utf-8")
+    records = ", ".join(f'"{page.name}"' for page in decision_pages(REPO_ROOT))
+    own = own.replace('"@decisions@"', records)
     config = f"{own}\n{common.replace('@language@', language)}"
     (project / "zensical.toml").write_text(config, encoding="utf-8")
 
@@ -229,10 +357,13 @@ class _Html(HTMLParser):
         self.links: list[str] = []
         self.loads: list[str] = []
         self.ids: set[str] = set()
+        self.diagrams = False
         self.feed(text)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {name: value or "" for name, value in attrs}
+        if "mermaid" in values.get("class", "").split():
+            self.diagrams = True
         if "id" in values:
             self.ids.add(values["id"])
         if "href" in values:
@@ -258,6 +389,11 @@ def check_built(root: Path) -> list[str]:
             for load in html.loads
             if not load.startswith("data:") and not urljoin(address, load).startswith(SITE_URL)
         ]
+        if html.diagrams and not any(load.endswith("mermaid.min.js") for load in html.loads):
+            problems.append(
+                f"{name}: a diagram without the library, "
+                "the theme would load it from another server"
+            )
         for link in {*html.links, *html.loads}:
             url = urljoin(address, link)
             if not url.startswith(SITE_URL):
@@ -278,9 +414,10 @@ def build(target: Path, work: Path) -> None:
     for directory in (target, work):
         shutil.rmtree(directory, ignore_errors=True)
     target.mkdir(parents=True)
+    mermaid = mermaid_files(work.parent)
     for language in LANGUAGES:
         project = work / language
-        write_project(language, project)
+        write_project(language, project, mermaid)
         subprocess.run(
             [sys.executable, "-m", "zensical", "build", "--clean", "--strict"],
             cwd=project,

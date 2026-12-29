@@ -12,4 +12,6 @@
 
 </div>
 
+[How it is built](how-it-is-built.md), for developers.
+
 </div>
