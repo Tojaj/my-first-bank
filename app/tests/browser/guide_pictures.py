@@ -111,7 +111,7 @@ def _token(kind: FormKind, clock: FakeClock) -> str:
     return issue_token(kind, clock)
 
 
-def _set_up_bank(clock: FakeClock) -> None:
+def set_up_bank(clock: FakeClock) -> None:
     schedule = Schedule(ZONE, 7, time(18, 0))
     services.configuration.activate(
         _token(FormKind.ACTIVATE, clock),
@@ -120,7 +120,7 @@ def _set_up_bank(clock: FakeClock) -> None:
     )
 
 
-def _save_for_weeks(clock: FakeClock, family: Family) -> None:
+def save_for_weeks(clock: FakeClock, family: Family) -> None:
     """Fill the child's envelopes. The interest of the last week is new to the parents."""
     child = Profile.objects.get().id
     savings = Envelope.objects.get().id
@@ -209,10 +209,10 @@ def make_pictures(new_context: NewContext, clock: FakeClock, family: Family) -> 
     made["interest-period"] = draw_parts(
         canvas, [take_part(page, "main .choices", "main .table", around=16)]
     )
-    _set_up_bank(clock)
+    set_up_bank(clock)
     made["new-child"] = draw_steps(canvas, list(_new_child(page, family)))
 
-    _save_for_weeks(clock, family)
+    save_for_weeks(clock, family)
     # Weeks have passed, so the parent is signed out.
     sign_in(page)
     child = f"/children/{Profile.objects.get().id}"

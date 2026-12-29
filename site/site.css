@@ -17,7 +17,8 @@
 .md-typeset{line-height:1.6}
 .md-typeset h1,.md-typeset h2,.md-typeset h3{color:#2b1a3d;font-weight:800;letter-spacing:-.02em}
 .md-typeset :is(p,li) a{text-decoration:underline}
-.md-typeset img{border-radius:.8rem}
+.md-typeset :is(img,video){border-radius:.8rem}
+.md-typeset video{display:block;width:100%;height:auto}
 :focus-visible{outline:.15rem solid #2b1a3d;outline-offset:.15rem}
 
 .language{display:inline-flex;align-items:center;min-height:2.4rem;padding-inline:.6rem;color:var(--action);font-size:.7rem;font-weight:700}
