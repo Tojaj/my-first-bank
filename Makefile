@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup doctor check test docs-test browser-test guide-pictures fix messages messages-check spec rule new-adr container-smoke \
+.PHONY: help setup doctor check test docs-test browser-test guide-pictures demo-video fix messages messages-check spec rule new-adr container-smoke \
 	mutation site ci
 
 UV_RUN := cd app && uv run
@@ -69,6 +69,9 @@ browser-test: $(MO) ## Check the pages in Chromium (once before: see CONTRIBUTIN
 
 guide-pictures: $(MO) ## Make the pictures of the parents' guides again, in docs/images/
 	cd app && MFB_GUIDE_PICTURES=../docs/images uv run --group browser pytest tests/browser/test_guide_pictures.py -q
+
+demo-video: $(MO) ## Record the video for the README and the website again, in docs/video/ (needs ffmpeg)
+	cd app && MFB_DEMO_VIDEO=../docs/video uv run --group browser pytest tests/browser/test_demo_video.py -q
 
 site: ## Build the project website into build/site/, fail on a broken link
 	cd app && uv run --locked --only-group site python ../tools/build_site.py

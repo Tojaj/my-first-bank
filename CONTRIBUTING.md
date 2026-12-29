@@ -49,6 +49,15 @@ of a page that is in a picture, look at the results and commit them. The sample 
 of pictures are in `app/tests/browser/guide_pictures.py`. `make browser-test` only checks that every
 picture can still be made; it does not compare them with the committed ones.
 
+## The video
+
+`make demo-video` records the video `docs/video/demo-*.mp4` for the website again, in both languages,
+and the animation `demo-en.webp` for `README.md`, because GitHub does not play a video file from the
+repository there. It takes about five minutes and also needs `ffmpeg` with `libx264` and `libwebp`,
+FluidSynth and the sounds FluidR3 GM (the packages `fluidsynth` and `fluid-soundfont-gm`). Run it after a larger change of the design, watch the result and commit it. The
+texts and scenes are in `app/tests/browser/demo_video.py`, and the music in `demo_music.py` beside it
+follows the scenes: after a change of their lengths, change its bars too. No file may be over 2 MB.
+
 ## The website
 
 <https://tojaj.github.io/my-first-bank/> is built by [Zensical](https://zensical.org/) from the

@@ -1,0 +1,112 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Draws the video of demo_video.py: a text on the left, a phone with pages of the app on the right. -->
+<style>
+@font-face{font-family:Jakarta;src:url(plus-jakarta-sans-latin-wght-normal.woff2);font-weight:200 800}
+@font-face{font-family:Jakarta;src:url(plus-jakarta-sans-latin-ext-wght-normal.woff2);font-weight:200 800;unicode-range:U+0100-02BA}
+*{box-sizing:border-box}
+body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:Jakarta;color:#2a1a3e;background:linear-gradient(150deg,#ffd9c0 0%,#fbd0e0 38%,#e9e0fa 70%,#cfe6fc 100%)}
+#text{position:absolute;left:84px;top:0;width:640px;height:720px;display:flex;flex-direction:column;justify-content:center}
+h1{font-size:58px;line-height:1.12;font-weight:800;margin:0 0 22px;letter-spacing:-.025em;text-wrap:balance}
+ul{font-size:27px;line-height:1.55;font-weight:700;margin:14px 0 0;padding-left:1.1em}
+li::marker{color:#6a2c91}
+#note{font-size:20px;margin-top:26px}
+#large{font-size:33px;font-weight:800;color:#6a2c91;margin-top:34px}
+#small{position:absolute;left:84px;bottom:30px;font-size:17px;font-weight:600;color:#8d6fa8}
+:empty:is(ul,p){display:none}
+p{font-size:27px;line-height:1.4;margin:0;color:#5b4a72;font-weight:500;text-wrap:balance}
+#phone{position:absolute;left:842px;top:32px;width:332px;height:656px;border-radius:46px;background:#2a1a3e;box-shadow:0 26px 60px #4b2a7a55}
+#screen{position:absolute;left:10px;top:8px;width:312px;height:640px;border-radius:38px;overflow:hidden}
+.page{position:absolute;inset:0;overflow:hidden;background:#f7f3ff}
+.page img{position:absolute;left:0;top:0;width:312px}
+/* The header of the app stays in place while the page scrolls */
+.header{position:absolute;inset:0 0 auto;height:57.6px;overflow:hidden}
+#finger{position:absolute;width:52px;height:52px;margin:-26px;border-radius:50%;background:#6b2c91;border:3px solid #fff}
+</style>
+<div id="text"><h1></h1><p></p><ul></ul><p id="note"></p><p id="large"></p></div>
+<div id="small"></div>
+<div id="phone"><div id="screen">
+  <div class="page" id="before"><img><div class="header"><img></div></div>
+  <div class="page" id="now"><img><div class="header"><img></div></div>
+  <div id="finger"></div>
+</div></div>
+<script>
+// The phone is 312 px wide and the pages 390 px.
+const SCALE = .8;
+const [text, before, now, finger, note, large, small] =
+  ['text', 'before', 'now', 'finger', 'note', 'large', 'small'].map(id => document.getElementById(id));
+let scenes, texts, address, pointTimes;
+
+function start(story) {
+  ({scenes, texts, address, points: pointTimes} = story);
+  let second = 0;
+  for (const scene of scenes) { scene.from = second; second += scene.seconds; scene.to = second; }
+  return document.fonts.ready;
+}
+
+// From 0 to 1, slow at both ends.
+function ease(x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }
+
+function show(element, page, scrolled) {
+  for (const image of element.querySelectorAll('img'))
+    if (image.getAttribute('src') !== page + '.png') image.src = page + '.png';
+  element.firstElementChild.style.top = -scrolled * SCALE + 'px';
+}
+
+function drawPages(second, index) {
+  const scene = scenes[index], passed = second - scene.from;
+  const wait = scene.change ? .45 : .25, moving = Math.min(1.8, scene.seconds * .62);
+  show(now, scene.page, scene.start + (scene.end - scene.start) * ease((passed - wait) / moving));
+  const done = scene.change ? ease(passed / .4) : 1;
+  before.hidden = done === 1;
+  now.style.transform = scene.change === 'push' ? `translateX(${312 * (1 - done)}px)` : '';
+  now.style.opacity = scene.change === 'fade' ? done : 1;
+  if (done === 1) return;
+  show(before, scenes[index - 1].page, scenes[index - 1].end);
+  before.style.transform = scene.change === 'push' ? `translateX(${-90 * done}px)` : '';
+}
+
+function drawFinger(second, scene) {
+  const pressed = 1 - (scene.to - second) / .5;
+  finger.hidden = !scene.press || pressed <= 0;
+  if (finger.hidden) return;
+  finger.style.left = scene.press[0] * SCALE + 'px';
+  finger.style.top = (scene.press[1] - scene.end) * SCALE + 'px';
+  finger.style.opacity = .6 * Math.sin(Math.PI * pressed);
+  finger.style.transform = `scale(${1.25 - .5 * ease(pressed * 1.6)})`;
+}
+
+// No line ends inside an amount or after a word of one letter, as Czech wants it.
+function whole(words) { return words.replace(/ (?=Kč)|(?<= \p{L}) /gu, '\u00a0'); }
+
+function drawText(second, index) {
+  const same = scenes.filter(scene => scene.text === index);
+  const appeared = index === 0 ? 1 : ease((second - same[0].from) / .4);
+  const left = index === texts.length - 1 ? 1 : ease((same.at(-1).to - second) / .25);
+  text.style.opacity = Math.min(appeared, left);
+  text.style.transform = `translateY(${14 * (1 - appeared)}px)`;
+  const {title, line, points, note: print} = texts[index], last = index === texts.length - 1;
+  text.querySelector('h1').textContent = title;
+  text.querySelector('p').textContent = whole(line);
+  text.querySelector('ul').replaceChildren(...points.map((point, number) => {
+    const item = document.createElement('li');
+    item.textContent = point;
+    item.style.opacity = ease((second - pointTimes[0] - number * pointTimes[1]) / .25);
+    return item;
+  }));
+  note.textContent = whole(print);
+  // At the end the address is large instead of small.
+  large.textContent = last ? address : '';
+  small.textContent = address;
+  small.style.opacity = last ? 1 - appeared : 1;
+}
+
+function draw(second) {
+  const found = scenes.findIndex(scene => second < scene.to);
+  const index = found < 0 ? scenes.length - 1 : found;
+  drawPages(second, index);
+  drawFinger(second, scenes[index]);
+  drawText(second, scenes[index].text);
+  return Promise.all([...document.images].filter(image => image.src).map(image => image.decode()));
+}
+</script>

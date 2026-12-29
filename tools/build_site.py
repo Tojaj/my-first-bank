@@ -188,7 +188,9 @@ BY_SOURCE = {page.source: page for page in PAGES}
 FENCE = re.compile(r"^\s*```")
 INCLUDE = re.compile(r"^<!-- include: (\S+?)#(\S+) -->$")
 # Code stays as it is: the first alternative takes it before the links can match.
-LINK = re.compile(r"(?P<code>`[^`]*`)|(?P<before>\]\(|\b(?:src|href)=\")(?P<target>[^)\"\s]+)")
+LINK = re.compile(
+    r"(?P<code>`[^`]*`)|(?P<before>\]\(|\b(?:src|href|poster)=\")(?P<target>[^)\"\s]+)"
+)
 
 
 def _outside_code(text: str) -> Iterable[tuple[str, bool]]:
@@ -234,7 +236,7 @@ def _without_first_line(text: str) -> str:
     return re.sub(r"\A_.*_\n+(?=# )", "", text)
 
 
-def change_links(text: str, source: str, page: Page, use_image: Callable[[str], None]) -> str:
+def change_links(text: str, source: str, page: Page, use_file: Callable[[str], None]) -> str:
     """Point the links of a text from the file `source` to where they lead from `page`."""
 
     def change(match: re.Match[str]) -> str:
@@ -250,8 +252,8 @@ def change_links(text: str, source: str, page: Page, use_image: Callable[[str], 
             if linked.language == page.language:
                 return f"{match['before']}{linked.name}{anchor}"
             return f"{match['before']}{SITE_URL}{linked.address}{anchor}"
-        if path.endswith((".webp", ".png", ".svg")):
-            use_image(path)
+        if path.endswith((".webp", ".png", ".svg", ".mp4")):
+            use_file(path)
             return f"{match['before']}images/{posixpath.basename(path)}"
         kind = "tree" if (REPO_ROOT / path).is_dir() else "blob"
         return f"{match['before']}{GITHUB_URL}/{kind}/main/{path}{anchor}"
@@ -261,11 +263,11 @@ def change_links(text: str, source: str, page: Page, use_image: Callable[[str], 
     )
 
 
-def page_text(page: Page, use_image: Callable[[str], None]) -> str:
+def page_text(page: Page, use_file: Callable[[str], None]) -> str:
     """The Markdown of a page for Zensical."""
 
     def convert(text: str, source: str) -> str:
-        return deepen_lists(change_links(text, source, page, use_image))
+        return deepen_lists(change_links(text, source, page, use_file))
 
     text = _without_first_line((REPO_ROOT / page.source).read_text(encoding="utf-8"))
     if page.source.startswith(f"{ADR_DIR}/"):
@@ -328,12 +330,12 @@ def write_project(language: str, project: Path, mermaid: tuple[bytes, bytes]) ->
     docs = project / "docs"
     (docs / "images").mkdir(parents=True)
 
-    def use_image(path: str) -> None:
+    def use_file(path: str) -> None:
         shutil.copy(REPO_ROOT / path, docs / "images")
 
     for page in PAGES:
         if page.language == language:
-            (docs / page.name).write_text(page_text(page, use_image), encoding="utf-8")
+            (docs / page.name).write_text(page_text(page, use_file), encoding="utf-8")
     shutil.copytree(REPO_ROOT / "docs/design/fonts", docs / "assets/fonts")
     shutil.copy(site / "site.css", docs / "assets")
     shutil.copy(site / "icon.svg", docs / "assets")
@@ -370,6 +372,8 @@ class _Html(HTMLParser):
             self.links.append(values["href"])
         if "src" in values:
             self.loads.append(values["src"])
+        if "poster" in values:
+            self.loads.append(values["poster"])
         if tag == "link" and not {"canonical", "alternate"} & set(values.get("rel", "").split()):
             self.loads.append(values["href"])
 

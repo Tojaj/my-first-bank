@@ -55,6 +55,15 @@ def test_a_picture_is_taken_into_the_site():
     assert used == ["docs/images/header-en.webp"]
 
 
+def test_a_video_and_its_first_picture_are_taken_into_the_site():
+    used: list[str] = []
+    page = build_site.BY_SOURCE["site/en/index.md"]
+    text = '<video src="../../docs/video/demo-en.mp4" poster="../../docs/video/poster-en.webp">'
+    changed = build_site.change_links(text, page.source, page, used.append)
+    assert changed == '<video src="images/demo-en.mp4" poster="images/poster-en.webp">'
+    assert used == ["docs/video/demo-en.mp4", "docs/video/poster-en.webp"]
+
+
 @pytest.mark.parametrize("target", ["missing.md", "images/missing.webp", "../../outside.md"])
 def test_a_link_to_a_missing_file_stops_the_build(target: str):
     with pytest.raises(build_site.SiteError, match="does not exist"):
@@ -119,6 +128,7 @@ def test_the_finished_site_may_link_between_its_languages_and_to_other_sites(tmp
         (f'<a href="{build_site.SITE_URL}cs/gone/">x</a>', "leads to no page"),
         ('<a href="../cs/#gone">x</a>', "leads to no heading"),
         ('<img src="gone.webp">', "leads to no page"),
+        ('<video poster="gone.webp"></video>', "leads to no page"),
         ('<script src="https://example.org/x.js"></script>', "from another server"),
         ('<link rel="stylesheet" href="https://example.org/x.css">', "from another server"),
     ],
