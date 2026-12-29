@@ -7,10 +7,9 @@ Nothing here is checked against anything else. A value may come from a file, so 
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
-from zoneinfo import ZoneInfo
 
 from domain.bank_store import BankConfiguration, EnvelopeSettings
-from domain.clock import utc_ms_to_datetime
+from domain.clock import utc_ms_to_local
 from domain.ledger import PostedOperation
 from domain.matching import MatchingTerms, TerminationReason
 from domain.settlement import CycleRow
@@ -142,13 +141,5 @@ def summarize(bank: BankData) -> BankSummary:
         balance_halers=sum(
             item.delta_halers for operation in bank.operations for item in operation.items
         ),
-        last_entry_on=_date_in(zone_id, max(entries)) if entries else None,
+        last_entry_on=utc_ms_to_local(max(entries), zone_id).date() if entries else None,
     )
-
-
-def _date_in(zone_id: str, utc_ms: int) -> date:
-    try:
-        return utc_ms_to_datetime(utc_ms).astimezone(ZoneInfo(zone_id)).date()
-    except OverflowError:
-        # The format allows instants after the year 9999.
-        return date.max

@@ -280,7 +280,7 @@ form:has([name=source][value=shared]:checked) :is(.field:has([name=rate]),form>.
   .years tbody td{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .75rem;padding-block:.25rem;border:0}
   .years tbody td::before{content:attr(data-label);color:var(--quiet)}
 }
-.setting{display:flex;gap:.625rem;font-weight:600}.setting .icon{color:var(--action)}.setting.ok{color:var(--ok)}.setting.ok .icon{color:inherit}
+.setting{display:flex;gap:.625rem;font-weight:600}.setting>span{min-width:0;overflow-wrap:anywhere}.setting .icon{color:var(--action)}.setting.ok{color:var(--ok)}.setting.ok .icon{color:inherit}
 .languages,main>form.languages{display:flex;flex-flow:row wrap;gap:.5rem}.languages [aria-current]{background:var(--action-soft)}
 .plain li{font-weight:700}
 main.oops{align-items:center;padding-top:3rem;text-align:center}

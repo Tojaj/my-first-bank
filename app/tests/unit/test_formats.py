@@ -61,6 +61,14 @@ def test_loc_006_local_date() -> None:
     assert local_date(WINTER, "UTC") == "4. ledna 2026"
 
 
+def test_loc_006_instant_after_the_year_9999() -> None:
+    """A backup may hold any 64-bit instant (SCH-001), and its history must still open."""
+    last_ms = 253_402_300_799_999  # still 9999 in UTC, already the year 10000 in Prague
+    for utc_ms in (last_ms, last_ms + 1, 2**63 - 1):
+        assert local_time(utc_ms, PRAGUE) == "31. prosince 9999 23:59"
+        assert local_date(utc_ms, PRAGUE) == "31. prosince 9999"
+
+
 def test_loc_006_day() -> None:
     assert day(date(2026, 7, 19)) == "19. července 2026"
 

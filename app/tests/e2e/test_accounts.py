@@ -242,6 +242,14 @@ def test_section_6_1_new_account_needs_the_own_password(client: Client, sign_in:
     assert ParentAccount.objects.count() == 1
 
 
+def test_section_6_3_new_account_gives_the_session_a_new_key(client: Client, sign_in: SignIn):
+    sign_in()
+    old_cookie = client.cookies["sessionid"].value
+    add_parent(client)
+    assert client.cookies["sessionid"].value != old_cookie
+    assert is_signed_in(client)
+
+
 def test_section_6_6_wrong_own_passwords_lock_the_account(client: Client, sign_in: SignIn):
     sign_in()
     for _ in range(4):

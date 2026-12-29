@@ -3,6 +3,7 @@
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Protocol
+from zoneinfo import ZoneInfo
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
@@ -41,6 +42,18 @@ class FakeClock:
 def utc_ms_to_datetime(ms: int) -> datetime:
     """Aware UTC datetime for Unix UTC milliseconds."""
     return _EPOCH + timedelta(milliseconds=ms)
+
+
+def utc_ms_to_local(ms: int, zone_id: str) -> datetime:
+    """The moment on the wall clock of this zone, to show it.
+
+    Python has no year 10000, but a backup may hold such a moment: it becomes the last one of 9999.
+    """
+    zone = ZoneInfo(zone_id)
+    try:
+        return utc_ms_to_datetime(ms).astimezone(zone)
+    except OverflowError:
+        return datetime.max.replace(tzinfo=zone)
 
 
 def datetime_to_utc_ms(dt: datetime) -> int:

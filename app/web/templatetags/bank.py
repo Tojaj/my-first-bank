@@ -6,7 +6,6 @@ below are Czech. The formats of English dates are in mfb/formats/.
 
 from datetime import date
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 from django import template
 from django.utils.formats import date_format, get_format, number_format
@@ -14,7 +13,7 @@ from django.utils.html import format_html
 from django.utils.safestring import SafeString
 from django.utils.translation import gettext
 
-from domain.clock import utc_ms_to_datetime
+from domain.clock import utc_ms_to_local
 from domain.interest import RatePeriod
 from domain.money import parse_amount
 
@@ -142,20 +141,16 @@ def between(value: int, limits: str) -> int:
     return min(max(value, lowest), highest)
 
 
-def _local(utc_ms: int, zone_id: str):
-    return utc_ms_to_datetime(utc_ms).astimezone(ZoneInfo(zone_id))
-
-
 @register.filter
 def local_time(utc_ms: int, zone_id: str) -> str:
     """Date and time of a moment in this zone."""
-    return date_format(_local(utc_ms, zone_id), "DATETIME_FORMAT")
+    return date_format(utc_ms_to_local(utc_ms, zone_id), "DATETIME_FORMAT")
 
 
 @register.filter
 def local_date(utc_ms: int, zone_id: str) -> str:
     """Date of a moment in this zone."""
-    return day(_local(utc_ms, zone_id).date())
+    return day(utc_ms_to_local(utc_ms, zone_id).date())
 
 
 @register.filter
