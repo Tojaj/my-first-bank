@@ -14,7 +14,9 @@ asks for a release, and only the owner merges it.
 2. Choose the number from those changes. Say which one you chose and why.
 3. On a branch from `origin/main`, change `version` in `app/pyproject.toml`.
 4. Run `uv lock` in `app/`; the lock file holds the version too.
-5. Check that only these two files changed, then run `make check`.
+5. If operators have to know something special, add it for this version to `NOTES` in
+   `tools/release.py`: the text of a release cannot be edited from a session afterwards. Check that
+   nothing else changed, then run `make check`.
 6. See whether the database changes:
    `git diff --name-only --diff-filter=A vX.Y.Z origin/main -- app/persistence/migrations/`.
 7. Open a PR titled `chore(repo): release X.Y.Z` with nothing else in it. Its text lists what

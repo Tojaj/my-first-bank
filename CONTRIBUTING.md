@@ -154,7 +154,9 @@ Leave bypassing via `--no-verify` for emergencies.
 ## Releases
 
 The version is in `app/pyproject.toml`. To release, the owner merges a small PR that only changes
-it (and `app/uv.lock`), prepared with the `release` skill. Merging any other PR releases nothing.
+it (and `app/uv.lock`), prepared with the `release` skill. If operators have to know something
+special, the PR also adds a note for the top of the release text to `NOTES` in `tools/release.py`.
+Merging any other PR releases nothing.
 
 The job `release` of `.github/workflows/image.yaml` then waits for `CI` of that commit, verifies
 the provenance of the image already published for it, adds the tags `X.Y.Z` and `latest` to that

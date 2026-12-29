@@ -28,6 +28,21 @@ CI_PAUSE = 30
 _NUMBER = r"(0|[1-9][0-9]*)"
 _VERSION = re.compile(rf"{_NUMBER}\.{_NUMBER}\.{_NUMBER}")
 
+# What an operator has to know about a version, for the top of the text of its release. A paragraph
+# is one line, because GitHub shows every line break in it.
+NOTES = {
+    "0.13.0": (
+        "**The container is locked down.** The app can now write only to its volume and to `/tmp`. "
+        "The installer replaces `compose.yaml` for you. If you update by hand, take `compose.yaml` "
+        "from this version. This was tested with Podman and Docker on Ubuntu, but not yet with "
+        'SELinux (Fedora) or on a Raspberry Pi. If the app does not start, see "If it does not '
+        'start" and "Go back to the previous version" in the '
+        "[runbook](https://github.com/Tojaj/my-first-bank/blob/v0.13.0/docs/runbook.md).\n\n"
+        "**Adding a parent asks for your own password too.** The settings list all parents, and "
+        'whoever runs the server can remove one, see "Remove a parent account" in the runbook.'
+    ),
+}
+
 Run = Callable[[list[str]], "subprocess.CompletedProcess[str]"]
 
 
@@ -153,7 +168,7 @@ def _new_migrations(run: Run, since: str, sha: str) -> list[str]:
     ).split()
 
 
-def release_text(env_line: str, previous: str | None, migrations: list[str]) -> str:
+def release_text(version: str, env_line: str, previous: str | None, migrations: list[str]) -> str:
     """The start of the text of a release; GitHub adds the list of changes below."""
     if previous is None:
         database = "This is the first release, so there is no earlier one to go back to."
@@ -161,7 +176,8 @@ def release_text(env_line: str, previous: str | None, migrations: list[str]) -> 
         database = "This version changes the database. To go back, see the runbook."
     else:
         database = "This version does not change the database."
-    return f"```\n{env_line}\n```\n\n{database}\n"
+    note = f"{NOTES[version]}\n\n" if version in NOTES else ""
+    return f"{note}```\n{env_line}\n```\n\n{database}\n"
 
 
 def installer(script: str, reference: str) -> str:
@@ -228,6 +244,7 @@ def release(
     if published is not None:
         return f"{version} is already released."
     env_line = f"MFB_IMAGE={reference}"
+    text = release_text(version, env_line, previous, migrations)
     since = ["--notes-start-tag", previous] if previous else []
     try:
         with tempfile.TemporaryDirectory() as directory:
@@ -238,7 +255,7 @@ def release(
                 run,
                 *("gh", "release", "create", tag, str(attached)),
                 *("--repo", repository, "--target", sha),
-                *("--title", version, "--notes", release_text(env_line, previous, migrations)),
+                *("--title", version, "--notes", text),
                 "--generate-notes",
                 *since,
             )
